@@ -7,6 +7,7 @@
 #[cfg(windows)]
 mod capture;
 pub mod img;
+pub mod ocr;
 pub mod recognize;
 #[cfg(windows)]
 mod win;
@@ -34,6 +35,15 @@ pub struct Config {
   pub save_samples: bool,
   /// 英雄 id → tank / damage / support（網站的 meta.json）
   pub roles: HashMap<String, String>,
+  /// 地圖 id 與各語言名稱（辨識計分面板右上角的地圖名）
+  #[serde(default)]
+  pub maps: Vec<MapCfg>,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
+pub struct MapCfg {
+  pub id: String,
+  pub names: Vec<String>,
 }
 
 enum Cmd {
@@ -79,6 +89,8 @@ pub struct MatchOut {
   ally: Vec<SlotOut>,
   enemy: Vec<SlotOut>,
   me: Option<usize>,
+  /// 地圖 id（讀計分面板右上角的文字）
+  map: Option<String>,
   /// 按下 Tab 到抓到計分面板的時間
   capture_ms: u64,
   /// 辨識花的時間
@@ -227,6 +239,7 @@ struct Game {
   enemy: Vec<Track>,
   bans: Vec<String>,
   me: Option<usize>,
+  map: Option<String>,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
 }
@@ -238,6 +251,7 @@ impl Game {
       enemy: vec![Track::default(); 5],
       bans: vec![],
       me: None,
+      map: None,
       pending_taken: HashMap::new(),
     }
   }
@@ -249,11 +263,15 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   #[cfg(windows)]
   let mut cap = capture::Capture::new();
   let mut game = Game::new();
+  let mut maps: Vec<ocr::MapNames> = vec![];
+  #[cfg(windows)]
+  let mut reader: Option<ocr::Ocr> = None;
 
   for cmd in rx {
     match cmd {
       Cmd::Configure(c) => {
         let roles_changed = c.roles.len() != cfg.roles.len() || db.is_none();
+        maps = c.maps.iter().map(|m| ocr::MapNames { id: m.id.clone(), names: m.names.clone() }).collect();
         cfg = c;
         if roles_changed && !cfg.roles.is_empty() {
           let roles: HashMap<String, Role> = cfg.roles.iter().filter_map(|(k, v)| Some((k.clone(), Role::parse(v)?))).collect();
@@ -339,13 +357,21 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         let Some(board) = recognize::analyze(d, &frame) else {
           continue;
         };
-        let analyze_ms = t1.elapsed().as_millis() as u64;
 
         if cfg.save_samples {
           let p = dirs.samples.join(format!("{}.jpg", now_ms()));
           let _ = frame.to_image().save(&p);
         }
+        // 地圖換了 → 新的一場
+        let map = read_map(&mut reader, &maps, &frame);
+        if map.is_some() && game.map.is_some() && map != game.map {
+          game = Game::new();
+        }
+        if map.is_some() {
+          game.map = map;
+        }
         apply(&mut game, &board);
+        let analyze_ms = t1.elapsed().as_millis() as u64;
         save_pending(d, &board, &dirs, &mut game.pending_taken);
 
         let out = MatchOut {
@@ -353,6 +379,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
           ally: game.ally.iter().map(Track::out).collect(),
           enemy: game.enemy.iter().map(Track::out).collect(),
           me: game.me,
+          map: game.map.clone(),
           capture_ms,
           analyze_ms,
           at: now_ms(),
@@ -370,12 +397,34 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   }
 }
 
+/// 讀計分面板右上角的地圖名（第一次用到才建立文字辨識器）
+#[cfg(windows)]
+fn read_map(reader: &mut Option<ocr::Ocr>, maps: &[ocr::MapNames], frame: &img::Rgb) -> Option<String> {
+  if maps.is_empty() {
+    return None;
+  }
+  let r = reader.get_or_insert_with(ocr::Ocr::new);
+  if !r.available() {
+    return None;
+  }
+  let hdr = ocr::header(&recognize::View::new(frame));
+  let mut found = None;
+  let texts = r.read_with(&hdr, |s| {
+    found = ocr::match_map(s, maps);
+    found.is_some()
+  });
+  win::dlog(&format!("地圖 {found:?} 文字 {texts:?}"));
+  found.map(|f| f.0)
+}
+
 /// 把一次辨識結果融合進目前這場
 fn apply(game: &mut Game, board: &Board) {
   // 被禁英雄換了 → 新的一場
   let bans: Vec<String> = board.bans.iter().map(|p| p.id.clone()).collect();
   if !bans.is_empty() && !game.bans.is_empty() && bans != game.bans {
+    let map = game.map.take();
     *game = Game::new();
+    game.map = map;
   }
   if !bans.is_empty() {
     game.bans = bans;

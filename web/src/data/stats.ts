@@ -72,6 +72,6 @@ export type Relations = {
   counters: [string, string, number, string, string | null][]
   /** [搭檔, 被搭配的英雄, 強度 1~3, 原因] */
   synergies: [string, string, number, string | null][]
-  maps: Record<string, { tags: Record<string, string | boolean>; desc: string | null; heroes: [string, string | null][] }>
+  maps: Record<string, { nameCn?: string; tags: Record<string, string | boolean>; desc: string | null; heroes: [string, string | null][] }>
 }
 export const loadRelations = () => getJSON<Relations>('relations.json')

@@ -57,7 +57,7 @@ export default function Draft() {
   }
 
   // ---- 桌面版：按 Tab 辨識計分面板，自動填入 ----
-  const vision = useVision(meta)
+  const vision = useVision(meta, rel)
   const visionAt = vision.match?.at ?? 0
   const autoFill = vision.settings.autoFill
   useEffect(() => {
@@ -72,6 +72,7 @@ export default function Draft() {
       b: m.bans.join(','),
     }
     if (me != null) patch.role = SLOT_ROLES[me]
+    if (m.map) patch.map = m.map
     set(patch)
     // 只在有新結果時填入；之後手動修改不會被蓋掉
     // eslint-disable-next-line react-hooks/exhaustive-deps

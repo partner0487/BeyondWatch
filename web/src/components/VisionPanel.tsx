@@ -20,6 +20,7 @@ export default function VisionPanel({ vision, meta, heroById }: Props) {
 
   const me = match?.me != null ? match.ally[match.me]?.hero : null
   const meHero = me ? heroById.get(me) : undefined
+  const mapName = match?.map ? meta?.maps.find((m) => m.id === match.map)?.name : undefined
 
   return (
     <div className="vision">
@@ -56,6 +57,7 @@ export default function VisionPanel({ vision, meta, heroById }: Props) {
 
           {match && (
             <div className="vision-row vision-found">
+              {mapName && <span className="chip">地圖：{mapName}</span>}
               {meHero && (
                 <span className="chip">
                   你：<img src={meHero.portrait} alt="" />

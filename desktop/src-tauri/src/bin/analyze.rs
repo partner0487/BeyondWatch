@@ -1,9 +1,11 @@
 //! 開發用：對圖片檔跑計分面板辨識。
 //! cargo run --release --bin analyze -- <meta.json> <圖片...>
+//! 地圖的國服名稱讀 meta.json 同資料夾的 relations.json
 use std::collections::HashMap;
 use std::time::Instant;
 
 use beyondwatch_lib::vision::img::Rgb;
+use beyondwatch_lib::vision::ocr::{self, MapNames};
 use beyondwatch_lib::vision::recognize::{Db, Role, analyze};
 
 fn main() {
@@ -15,6 +17,27 @@ fn main() {
     .iter()
     .filter_map(|h| Some((h["id"].as_str()?.to_string(), Role::parse(h["role"].as_str()?)?)))
     .collect();
+  let rel: serde_json::Value = std::path::Path::new(&args[0])
+    .parent()
+    .and_then(|d| std::fs::read_to_string(d.join("relations.json")).ok())
+    .and_then(|s| serde_json::from_str(&s).ok())
+    .unwrap_or_default();
+  let maps: Vec<MapNames> = meta["maps"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .filter_map(|m| {
+      let id = m["id"].as_str()?.to_string();
+      let mut names: Vec<String> = [&m["name"], &m["nameEn"], &rel["maps"][&id]["nameCn"]]
+        .iter()
+        .filter_map(|v| v.as_str().map(String::from))
+        .collect();
+      names.dedup();
+      Some(MapNames { id, names })
+    })
+    .collect();
+  #[cfg(windows)]
+  let reader = ocr::Ocr::new();
   let t = Instant::now();
   let mut db = Db::new(roles).expect("pack");
   if std::env::var("BW_NO2D").is_ok() {
@@ -52,6 +75,17 @@ fn main() {
         );
         println!("  ally : {}", b.ally.iter().map(fmt).collect::<Vec<_>>().join(" "));
         println!("  enemy: {}", b.enemy.iter().map(fmt).collect::<Vec<_>>().join(" "));
+        #[cfg(windows)]
+        {
+          let t = Instant::now();
+          let hdr = ocr::header(&beyondwatch_lib::vision::recognize::View::new(&frame));
+          let mut found = None;
+          let texts = reader.read_with(&hdr, |s| {
+            found = ocr::match_map(s, &maps);
+            found.is_some()
+          });
+          println!("  map  : {:?}  {:?} ({:?})", found, texts, t.elapsed());
+        }
       }
     }
   }

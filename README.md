@@ -66,6 +66,7 @@ npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的�
 
 - 我方、敵方英雄（依計分面板順序：1 坦、2 輸出、2 輔助），自己是哪一列（自動選「我要玩」的位置）
 - 本場被禁的英雄（推薦裡會排除）
+- 地圖：用 Windows 內建的文字辨識讀計分面板右上角的地圖名，台服、英文、國服名稱都認得（系統要裝繁中、簡中或英文其中一種語言；地圖換了就當作新的一場）
 - 局內換角也跟得上：每按一次 Tab 就更新；陣亡、不確定的格子沿用上一次的結果
 - 從按下到抓到畫面通常 10 ms 內，辨識約 0.1 秒
 
@@ -76,14 +77,15 @@ npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的�
 - **教它認英雄**：只有部分英雄有遊戲內頭像模板，其他英雄先用官網立繪粗略比對，猜的格子會出現在這裡讓你確認，確認後就學起來
 - **新的一場**：清掉這場累積的結果
 
-限制：只支援 16:9、遊戲畫面填滿整個螢幕（全螢幕或無邊框視窗）；地圖還不會自動辨識。
+限制：只支援 16:9、遊戲畫面填滿整個螢幕（全螢幕或無邊框視窗）。
 
 辨識用的模板在 `desktop/src-tauri/assets/vision.pack`，由參考錄影產生（錄影太大，不進 git）：
 
 ```bash
 python vision/build_assets.py Rank_ref.mp4        # 重建模板包
 cd desktop/src-tauri
-cargo run --release --bin analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖
+cargo run --release --bin analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖（含地圖）
+cargo test --lib                                                              # 地圖名稱比對的測試
 ```
 
 除錯紀錄：`%TEMP%\beyondwatch-vision.log`；學到的頭像、待確認、截圖在 `%APPDATA%\app.beyondwatch.desktop\vision\`。

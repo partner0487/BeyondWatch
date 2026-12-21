@@ -57,6 +57,7 @@ type CHero = { id: string; name: string; nickname?: string }
 type CRel = { source: string; target: string; strength?: number; type?: string }
 type CMap = {
   id: string
+  name: string
   type: string
   dimensions: Record<string, string | boolean>
   recommendedHeroes: string[]
@@ -153,6 +154,8 @@ async function main() {
     const id = mapId(m.id)
     if (!mapIds.has(id)) throw new Error(`地圖對不到官方 ID：${m.id} → ${id}`)
     maps[id] = {
+      // 國服簡體地圖名（不轉台灣用語）：桌面版辨識國服畫面上的地圖名稱用
+      nameCn: m.name,
       tags: m.dimensions,
       desc: localize(m.description?.zh),
       heroes: m.recommendedHeroes.map((h) => [heroId(h), localize(m.heroReasons[h]?.zh)]),

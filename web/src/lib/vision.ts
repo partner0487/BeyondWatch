@@ -3,7 +3,7 @@
  * 網站版不會載入 Tauri 的程式（都用動態 import）。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { loadMeta, type Meta, type Role } from '../data/stats.ts'
+import { loadMeta, loadRelations, type Meta, type Relations, type Role } from '../data/stats.ts'
 import { isDesktop } from './desktop.ts'
 
 export type VisionSlot = { hero: string | null; sure: boolean }
@@ -13,6 +13,8 @@ export type VisionMatch = {
   enemy: VisionSlot[]
   /** 自己在我方第幾列 */
   me: number | null
+  /** 地圖 id（讀計分面板右上角的地圖名） */
+  map: string | null
   captureMs: number
   analyzeMs: number
   at: number
@@ -63,19 +65,26 @@ async function listen<T>(event: string, cb: (payload: T) => void): Promise<() =>
   return listen<T>(event, (e) => cb(e.payload))
 }
 
-function configure(meta: Meta, settings: VisionSettings) {
+function configure(meta: Meta, rel: Relations | null, settings: VisionSettings) {
   const roles = Object.fromEntries(meta.heroes.map((h) => [h.id, h.role]))
-  return invoke('vision_configure', { config: { enabled: settings.enabled, testMode: settings.testMode, saveSamples: settings.saveSamples, roles } })
+  // 台服、英文、國服的地圖名都給辨識程式比對（遊戲語言不一定是繁中）
+  const maps = meta.maps.map((m) => ({
+    id: m.id,
+    names: [m.name, m.nameEn, rel?.maps[m.id]?.nameCn].filter((n): n is string => !!n),
+  }))
+  return invoke('vision_configure', {
+    config: { enabled: settings.enabled, testMode: settings.testMode, saveSamples: settings.saveSamples, roles, maps },
+  })
 }
 
 /** 桌面版一開就啟動辨識（不管停在哪一頁，按 Tab 都會辨識；結果到陣容推薦頁再填入） */
 export function bootVision() {
   if (!isDesktop) return
-  loadMeta().then((meta) => configure(meta, loadSettings()), () => {})
+  Promise.all([loadMeta(), loadRelations().catch(() => null)]).then(([meta, rel]) => configure(meta, rel, loadSettings()), () => {})
 }
 
-/** 辨識狀態、最新結果、設定；meta 載入後才會把英雄角色交給辨識程式 */
-export function useVision(meta: Meta | null) {
+/** 辨識狀態、最新結果、設定；meta 載入後才會把英雄角色、地圖名稱交給辨識程式 */
+export function useVision(meta: Meta | null, rel: Relations | null) {
   const [settings, setSettings] = useState<VisionSettings>(loadSettings)
   const [status, setStatus] = useState<VisionStatus | null>(null)
   const [match, setMatch] = useState<VisionMatch | null>(null)
@@ -95,8 +104,8 @@ export function useVision(meta: Meta | null) {
   useEffect(() => {
     if (!isDesktop || !meta) return
     localStorage.setItem(KEY, JSON.stringify(settings))
-    void configure(meta, settings)
-  }, [meta, settings])
+    void configure(meta, rel, settings)
+  }, [meta, rel, settings])
 
   const refreshPending = useCallback(() => {
     if (isDesktop) invoke<PendingFace[]>('vision_pending').then(setPending, () => {})
