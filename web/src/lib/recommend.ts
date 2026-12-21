@@ -1,22 +1,22 @@
 /**
  * 陣容推薦：每隻候選英雄的分數 =
- *   官方勝率（與 50% 的差）＋ 克制敵方 − 被敵方克制 ＋ 與隊友配合 ＋ 地圖推薦
+ *   官方勝率（與 50% 的差）＋ 對上敵方 ＋ 與隊友配合 ＋ 地圖分數
+ * 克制、配合、地圖的分數來自 Overpicker（-2..2）；原因文字來自 cyrus 整理的克制關係（方向一致時才顯示）。
  * 每一項都留下原因，畫面上逐條列出。
  */
-import type { Hero, HeroStat, Relations, Role } from '../data/stats.ts'
+import type { Hero, HeroStat, Overpicker, Relations, Role } from '../data/stats.ts'
 
 export const WEIGHTS = {
   /** 勝率每高 1%，加幾分 */
   winrate: 0.8,
-  /** 克制一隻敵方英雄：強度（1~3）× 此值 */
-  counter: 2,
-  /** 被一隻敵方英雄克制：強度 × 此值（扣分） */
-  countered: 2,
-  /** 與一位隊友配合：強度 × 此值 */
-  synergy: 1.2,
-  /** 地圖推薦（推薦名單前半 / 後半） */
-  mapTop: 3,
-  mapRest: 2,
+  /** 克制敵方：Overpicker 分數（1 或 2）× 此值 */
+  counter: 3,
+  /** 被敵方克制：分數 × 此值（扣分） */
+  countered: 3,
+  /** 與隊友配合（-2..2）× 此值 */
+  synergy: 1.5,
+  /** 地圖分數（-2..2）× 此值 */
+  map: 1.5,
 }
 
 export type ReasonKind =
@@ -30,33 +30,54 @@ export type ReasonKind =
   | 'answered'
   | 'pickrate'
   | 'banrate'
+/** strength：Overpicker 分數的絕對值（1 = 有優勢、2 = 強烈） */
 export type Reason = { kind: ReasonKind; points: number; hero?: string; strength?: number; text: string | null }
 export type Recommendation = { hero: Hero; score: number; reasons: Reason[] }
 
 export type RelationIndex = {
-  /** key `${克制者}>${被克制者}` */
-  counter: Map<string, { s: number; type: string; reason: string | null }>
-  /** key 為兩隻英雄 ID 排序後以 + 連接；兩個方向取強度高的 */
-  synergy: Map<string, { s: number; reason: string | null }>
-  maps: Relations['maps']
+  /** a 對上 b 的分數，-2..2（正數 = a 克制 b） */
+  vs: (a: string, b: string) => number
+  /** a 和 b 同隊的配合分數，-2..2 */
+  syn: (a: string, b: string) => number
+  /** 英雄在地圖上的分數，-2..2 */
+  onMap: (map: string, hero: string) => number
+  /** 原因文字（cyrus）：a 克制 b 的原因 */
+  counterReason: (a: string, b: string) => string | null
+  synergyReason: (a: string, b: string) => string | null
+  mapReason: (map: string, hero: string) => string | null
+  heroes: string[]
 }
 
 const pair = (a: string, b: string) => (a < b ? `${a}+${b}` : `${b}+${a}`)
 
-export function indexRelations(rel: Relations): RelationIndex {
-  const counter: RelationIndex['counter'] = new Map()
-  for (const [a, b, s, type, reason] of rel.counters) {
-    const k = `${a}>${b}`
-    const prev = counter.get(k)
-    if (!prev || s > prev.s) counter.set(k, { s, type, reason: reason ?? prev?.reason ?? null })
+export function indexRelations(op: Overpicker, rel: Relations | null): RelationIndex {
+  const at = new Map(op.heroes.map((id, i) => [id, i]))
+  const cell = (g: number[][], a: string, b: string) => {
+    const i = at.get(a)
+    const j = at.get(b)
+    return i == null || j == null ? 0 : g[i]?.[j] ?? 0
   }
-  const synergy: RelationIndex['synergy'] = new Map()
-  for (const [a, b, s, reason] of rel.synergies) {
-    const k = pair(a, b)
-    const prev = synergy.get(k)
-    if (!prev || s > prev.s || (s === prev.s && !prev.reason && reason)) synergy.set(k, { s, reason: reason ?? prev?.reason ?? null })
+  const counterText = new Map<string, string>()
+  for (const [a, b, , , reason] of rel?.counters ?? []) if (reason && !counterText.has(`${a}>${b}`)) counterText.set(`${a}>${b}`, reason)
+  const synergyText = new Map<string, string>()
+  for (const [a, b, , reason] of rel?.synergies ?? []) if (reason && !synergyText.has(pair(a, b))) synergyText.set(pair(a, b), reason)
+  return {
+    vs: (a, b) => cell(op.counter, a, b),
+    // 配合表大致對稱，兩個方向取絕對值大的
+    syn: (a, b) => {
+      const x = cell(op.synergy, a, b)
+      const y = cell(op.synergy, b, a)
+      return Math.abs(y) > Math.abs(x) ? y : x
+    },
+    onMap: (map, hero) => {
+      const i = at.get(hero)
+      return i == null ? 0 : op.maps[map]?.[i] ?? 0
+    },
+    counterReason: (a, b) => counterText.get(`${a}>${b}`) ?? null,
+    synergyReason: (a, b) => synergyText.get(pair(a, b)) ?? null,
+    mapReason: (map, hero) => rel?.maps[map]?.heroes.find(([h]) => h === hero)?.[1] ?? null,
+    heroes: op.heroes,
   }
-  return { counter, synergy, maps: rel.maps }
 }
 
 export type DraftInput = {
@@ -71,7 +92,6 @@ export type DraftInput = {
 }
 
 export function recommend({ heroes, idx, stats, allies, enemies, map, role }: DraftInput): Recommendation[] {
-  const mapHeroes = map ? idx.maps[map]?.heroes ?? [] : []
   const out: Recommendation[] = []
   for (const hero of heroes) {
     if (role && hero.role !== role) continue
@@ -82,24 +102,20 @@ export function recommend({ heroes, idx, stats, allies, enemies, map, role }: Dr
     if (win != null) reasons.push({ kind: 'winrate', points: (win - 50) * WEIGHTS.winrate, text: `${win.toFixed(1)}%` })
 
     for (const e of enemies) {
-      const c = idx.counter.get(`${hero.id}>${e}`)
-      if (c) reasons.push({ kind: 'counter', points: c.s * WEIGHTS.counter, hero: e, strength: c.s, text: c.reason })
-      const d = idx.counter.get(`${e}>${hero.id}`)
-      if (d) reasons.push({ kind: 'countered', points: -d.s * WEIGHTS.countered, hero: e, strength: d.s, text: d.reason })
+      const v = idx.vs(hero.id, e)
+      if (v > 0) reasons.push({ kind: 'counter', points: v * WEIGHTS.counter, hero: e, strength: v, text: idx.counterReason(hero.id, e) })
+      if (v < 0) reasons.push({ kind: 'countered', points: v * WEIGHTS.countered, hero: e, strength: -v, text: idx.counterReason(e, hero.id) })
     }
 
     for (const a of allies) {
-      const s = idx.synergy.get(pair(hero.id, a))
-      if (s) reasons.push({ kind: 'synergy', points: s.s * WEIGHTS.synergy, hero: a, strength: s.s, text: s.reason })
+      const v = idx.syn(hero.id, a)
+      if (v !== 0)
+        reasons.push({ kind: 'synergy', points: v * WEIGHTS.synergy, hero: a, strength: v, text: v > 0 ? idx.synergyReason(hero.id, a) : null })
     }
 
-    const mi = mapHeroes.findIndex(([h]) => h === hero.id)
-    if (mi >= 0) {
-      reasons.push({
-        kind: 'map',
-        points: mi < mapHeroes.length / 2 ? WEIGHTS.mapTop : WEIGHTS.mapRest,
-        text: mapHeroes[mi][1],
-      })
+    if (map) {
+      const v = idx.onMap(map, hero.id)
+      if (v !== 0) reasons.push({ kind: 'map', points: v * WEIGHTS.map, strength: v, text: v > 0 ? idx.mapReason(map, hero.id) : null })
     }
 
     const score = reasons.reduce((s, r) => s + r.points, 0)
@@ -122,10 +138,10 @@ export const BAN_WEIGHTS = {
   pickrate: 0.15,
   /** 禁用率每 1%（大家都覺得強） */
   banrate: 0.05,
-  /** 克制你的一隻常用英雄：強度 × 此值 */
+  /** 克制你的一隻常用英雄：Overpicker 分數（1 或 2）× 此值 */
   threat: 2.5,
-  /** 你的常用英雄克制牠：強度 × 此值（扣分，不必禁） */
-  answered: 1,
+  /** 你的常用英雄克制牠：分數 × 此值（扣分，不必禁） */
+  answered: 1.5,
 }
 
 export type BanInput = {
@@ -146,10 +162,11 @@ export function recommendBans({ heroes, idx, stats, pool }: BanInput): Recommend
     const reasons: Reason[] = []
     const [win, pick, ban] = stats?.[hero.id] ?? [null, null, null]
     for (const p of pool) {
-      const c = idx.counter.get(`${hero.id}>${p}`)
-      if (c) reasons.push({ kind: 'threat', points: c.s * BAN_WEIGHTS.threat * scale, hero: p, strength: c.s, text: c.reason })
-      const d = idx.counter.get(`${p}>${hero.id}`)
-      if (d) reasons.push({ kind: 'answered', points: -d.s * BAN_WEIGHTS.answered * scale, hero: p, strength: d.s, text: d.reason })
+      const v = idx.vs(hero.id, p)
+      if (v > 0)
+        reasons.push({ kind: 'threat', points: v * BAN_WEIGHTS.threat * scale, hero: p, strength: v, text: idx.counterReason(hero.id, p) })
+      if (v < 0)
+        reasons.push({ kind: 'answered', points: v * BAN_WEIGHTS.answered * scale, hero: p, strength: -v, text: idx.counterReason(p, hero.id) })
     }
     reasons.sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
     if (win != null) reasons.push({ kind: 'winrate', points: (win - 50) * BAN_WEIGHTS.winrate, text: `${win.toFixed(1)}%` })
@@ -160,12 +177,12 @@ export function recommendBans({ heroes, idx, stats, pool }: BanInput): Recommend
   return out.sort((a, b) => b.score - a.score)
 }
 
-/** 某隻英雄的剋星（依強度、再依剋星的勝率排序） */
+/** 某隻英雄的剋星（依分數、再依剋星的勝率排序） */
 export function countersOf(heroId: string, idx: RelationIndex, stats: Record<string, HeroStat> | null) {
   const list: { hero: string; s: number; reason: string | null }[] = []
-  for (const [k, v] of idx.counter) {
-    const [a, b] = k.split('>')
-    if (b === heroId) list.push({ hero: a, s: v.s, reason: v.reason })
+  for (const h of idx.heroes) {
+    const v = idx.vs(h, heroId)
+    if (v > 0) list.push({ hero: h, s: v, reason: idx.counterReason(h, heroId) })
   }
   const win = (id: string) => stats?.[id]?.[0] ?? 50
   return list.sort((x, y) => y.s - x.s || win(y.hero) - win(x.hero))

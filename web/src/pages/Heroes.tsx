@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router'
 import { INPUT_LABEL, MODE_LABEL, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
-import { loadMeta, loadStats, type Hero, type HeroStat, type Meta, type Query } from '../data/stats.ts'
+import { loadMeta, loadOverpicker, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Query, type Tier } from '../data/stats.ts'
 import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
 
-type SortKey = 'name' | 'win' | 'pick' | 'ban'
+type SortKey = 'name' | 'tier' | 'win' | 'pick' | 'ban'
+
+const TIER_RANK: Record<Tier, number> = { S: 5, A: 4, B: 3, C: 2, D: 1 }
 const DEFAULTS = {
   mode: 'comp',
   input: 'PC',
@@ -24,15 +26,16 @@ const ALLOWED: Partial<Record<Param, readonly string[]>> = {
   region: Object.keys(REGION_LABEL),
   tier: Object.keys(TIER_LABEL),
   role: ['all', ...ROLE_ORDER],
-  sort: ['name', 'win', 'pick', 'ban'],
+  sort: ['name', 'tier', 'win', 'pick', 'ban'],
   dir: ['asc', 'desc'],
 }
 
-type Row = { hero: Hero; win: number | null; pick: number | null; ban: number | null }
+type Row = { hero: Hero; tier: number | null; win: number | null; pick: number | null; ban: number | null }
 
 export default function Heroes() {
   const [params, setParams] = useSearchParams()
   const [meta, setMeta] = useState<Meta | null>(null)
+  const [op, setOp] = useState<Overpicker | null>(null)
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -72,6 +75,8 @@ export default function Heroes() {
 
   useEffect(() => {
     loadMeta().then(setMeta, (e: Error) => setError(e.message))
+    // 分級是附加資訊：讀不到就不顯示那一欄
+    loadOverpicker().then(setOp, () => {})
   }, [])
 
   // 條件變了而新數據還沒回來時，stats 是 undefined（顯示載入中）
@@ -89,6 +94,8 @@ export default function Heroes() {
     }
   }, [statsKey])
 
+  /** Overpicker 分級：選了階級就用該階級的，否則用 Overpicker 自評 */
+  const tiers = op ? (op.tiers[f.tier] ?? op.tiers.All) : null
   const rows = useMemo<Row[]>(() => {
     if (!meta || !stats) return []
     const q = search.trim().toLowerCase()
@@ -97,7 +104,8 @@ export default function Heroes() {
       .filter((h) => !q || h.name.toLowerCase().includes(q) || h.nameEn.toLowerCase().includes(q))
       .map((hero) => {
         const s = stats[hero.id]
-        return { hero, win: s?.[0] ?? null, pick: s?.[1] ?? null, ban: s?.[2] ?? null }
+        const t = tiers?.[hero.id]
+        return { hero, tier: t ? TIER_RANK[t] : null, win: s?.[0] ?? null, pick: s?.[1] ?? null, ban: s?.[2] ?? null }
       })
     const sign = f.dir === 'asc' ? 1 : -1
     const val = (r: Row) => (f.sort === 'name' ? null : r[f.sort])
@@ -108,9 +116,11 @@ export default function Heroes() {
       if (va == null && vb == null) return 0
       if (va == null) return 1 // 沒資料永遠排最後
       if (vb == null) return -1
-      return sign * (va - vb) || a.hero.nameEn.localeCompare(b.hero.nameEn)
+      // 同分級再依勝率排
+      const tie = f.sort === 'tier' ? (b.win ?? 0) - (a.win ?? 0) : 0
+      return sign * (va - vb) || tie || a.hero.nameEn.localeCompare(b.hero.nameEn)
     })
-  }, [meta, stats, search, f.role, f.sort, f.dir])
+  }, [meta, stats, tiers, search, f.role, f.sort, f.dir])
 
   const maxPick = Math.max(1, ...rows.map((r) => r.pick ?? 0))
   const maxBan = Math.max(1, ...rows.map((r) => r.ban ?? 0))
@@ -218,6 +228,11 @@ export default function Heroes() {
                 <th className="col-hero" aria-sort={ariaSort('name')}>
                   <button onClick={() => toggleSort('name')}>英雄</button>
                 </th>
+                {tiers && (
+                  <th className="col-tier" aria-sort={ariaSort('tier')} title="Overpicker 分級（依所選階級；全部階級為 Overpicker 自評）">
+                    <button onClick={() => toggleSort('tier')}>分級</button>
+                  </th>
+                )}
                 <th className="col-num" aria-sort={ariaSort('win')}>
                   <button onClick={() => toggleSort('win')}>勝率</button>
                 </th>
@@ -248,6 +263,11 @@ export default function Heroes() {
                       </div>
                     </div>
                   </td>
+                  {tiers && (
+                    <td className="col-tier">
+                      {tiers[r.hero.id] ? <span className={`tier-badge t-${tiers[r.hero.id]}`}>{tiers[r.hero.id]}</span> : <span className="muted">—</span>}
+                    </td>
+                  )}
                   <td className="col-num">
                     <WinBar v={r.win} />
                   </td>

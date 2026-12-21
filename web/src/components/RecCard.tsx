@@ -44,20 +44,23 @@ export default function RecCard({ rec, rank, heroById, mapName, compact }: Props
 
 function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string, Hero>; mapName?: string }) {
   const who = r.hero ? heroById.get(r.hero)?.name ?? r.hero : ''
+  // strength 2 = 強烈（Overpicker ±20）
+  const hard = (r.strength ?? 0) >= 2
+  const neg = r.points < 0
   const head: Record<Reason['kind'], string> = {
-    counter: `克制 ${who}`,
-    countered: `被 ${who} 克制`,
-    synergy: `和 ${who} 配合`,
-    map: `${mapName ?? '地圖'}推薦`,
+    counter: `${hard ? '強烈克制' : '克制'} ${who}`,
+    countered: `被 ${who} ${hard ? '強烈克制' : '克制'}`,
+    synergy: neg ? `和 ${who} 不搭` : `和 ${who} ${hard ? '很搭' : '配合'}`,
+    map: neg ? `${mapName ?? '地圖'}不適合` : `${mapName ?? '地圖'}${hard ? '很適合' : '適合'}`,
     winrate: `官方勝率 ${r.text}`,
-    threat: `克制你的 ${who}`,
-    answered: `你的 ${who} 克制牠`,
+    threat: `${hard ? '強烈克制' : '克制'}你的 ${who}`,
+    answered: `你的 ${who} ${hard ? '強烈克制' : '克制'}牠`,
     pickrate: `選用率 ${r.text}`,
     banrate: `禁用率 ${r.text}`,
   }
   const showText = r.text && !['winrate', 'pickrate', 'banrate'].includes(r.kind)
   return (
-    <li className={`reason ${r.kind}`}>
+    <li className={`reason ${r.kind}${neg ? ' neg' : ''}`}>
       <span className="pts">{fmtPts(r.points)}</span>
       <span>
         <b>{head[r.kind]}</b>

@@ -28,6 +28,7 @@
 .reason.countered .pts, .reason.countered b { color: #f0767a; }
 .reason.synergy .pts { color: #6aa6ff; }
 .reason.map .pts { color: var(--accent); }
+.reason.synergy.neg .pts, .reason.map.neg .pts { color: #f0767a; }
 .reason.winrate .pts { color: var(--muted); }
 .reason.threat .pts, .reason.threat b { color: #f0767a; }
 .reason.answered .pts { color: #5fd49a; }

@@ -26,9 +26,19 @@ node scraper/scrape.ts   # Node 22.18 以上
 - `stats/{PC|Console}-{comp|qp}-{Americas|Asia|Europe}.json`：`{ "階級|地圖": { 英雄: [勝率, 選用率, 禁用率] } }`
   - 競技：各階級 × 全部地圖，加上全部階級 × 各地圖；快速對戰不分階級（官方的階級篩選對快速對戰無效）
 
-## 克制、配合與地圖推薦資料
+## 克制、配合、地圖分數與英雄分級
 
-`scraper/import-relations.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
+分數來自 [Overpicker](https://overpicker.com)（經作者同意使用）：`scraper/overpicker.ts` 讀各頁面裡的資料，輸出 `web/public/data/overpicker.json`，每天跟官方數據一起更新（抓失敗就沿用上次的檔案）。
+
+- 克制、配合：55×55 的分數表，-2～2（原站 -20～20 除以 10）
+- 地圖：每張地圖每隻英雄的分數，-2～2
+- 分級：S～D，Overpicker 自評、社群投票、青銅到宗師各階級各一份
+
+```bash
+node scraper/overpicker.ts
+```
+
+推薦卡上的原因文字另外由 `scraper/import-relations.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
 
 ```bash
 cd scraper && npm install
@@ -38,9 +48,11 @@ node import-relations.ts       # 要更新時先改 relations-source.ts 的 COMM
 
 技能名稱：自動配對（`skill-glossary.json`）＋人工修正（`skill-aliases.json`：修正配錯的、刪掉和一般用詞撞名的如「飞行」「收割」、補上「睡眠针」「铃铛」這類簡稱）。單字技能名（源氏「闪」等）不替換。
 
-陣容推薦分數＝官方勝率（與 50% 的差 × 0.8）＋ 克制敵方（強度 × 2）− 被克制（強度 × 2）＋ 與隊友配合（強度 × 1.2）＋ 地圖推薦（2～3），權重在 `web/src/lib/recommend.ts`。
+Overpicker 分數和原因文字方向一致時才顯示原因（例如 Overpicker 說 A 克制 B，且原因資料裡也有 A 克制 B）。
 
-禁用推薦分數＝官方勝率（與 50% 的差）＋ 選用率 × 0.15 ＋ 禁用率 × 0.05 ＋ 克制你的常用英雄（強度 × 2.5）− 被你的常用英雄克制（強度 × 1）；常用英雄超過 3 隻時，克制分依比例縮小。常用英雄存在瀏覽器 localStorage。
+陣容推薦分數＝官方勝率（與 50% 的差 × 0.8）＋ 對上敵方（分數 × 3，克制加分、被克制扣分）＋ 與隊友配合（分數 × 1.5）＋ 地圖（分數 × 1.5），權重在 `web/src/lib/recommend.ts`。
+
+禁用推薦分數＝官方勝率（與 50% 的差）＋ 選用率 × 0.15 ＋ 禁用率 × 0.05 ＋ 克制你的常用英雄（分數 × 2.5）− 被你的常用英雄克制（分數 × 1.5）；常用英雄超過 3 隻時，克制分依比例縮小。常用英雄存在瀏覽器 localStorage。
 
 ## 桌面版（Tauri）
 

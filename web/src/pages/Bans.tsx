@@ -4,7 +4,7 @@ import HeroGrid from '../components/HeroGrid.tsx'
 import RecCard from '../components/RecCard.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import { REGION_LABEL, ROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
-import { loadMeta, loadRelations, loadStats, type HeroStat, type Meta, type Query, type Relations } from '../data/stats.ts'
+import { loadMeta, loadOverpicker, loadRelations, loadStats, type HeroStat, type Meta, type Query, type Overpicker, type Relations } from '../data/stats.ts'
 import { usePool } from '../lib/pool.ts'
 import { countersOf, indexRelations, recommendBans } from '../lib/recommend.ts'
 import './Bans.css'
@@ -16,6 +16,7 @@ export default function Bans() {
   const [params, setParams] = useSearchParams()
   const [meta, setMeta] = useState<Meta | null>(null)
   const [rel, setRel] = useState<Relations | null>(null)
+  const [op, setOp] = useState<Overpicker | null>(null)
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pool, setPool] = usePool()
@@ -35,9 +36,10 @@ export default function Bans() {
   }
 
   useEffect(() => {
-    Promise.all([loadMeta(), loadRelations()]).then(
-      ([m, r]) => {
+    Promise.all([loadMeta(), loadOverpicker(), loadRelations().catch(() => null)]).then(
+      ([m, o, r]) => {
         setMeta(m)
+        setOp(o)
         setRel(r)
       },
       (e: Error) => setError(e.message),
@@ -58,7 +60,7 @@ export default function Bans() {
     }
   }, [statsKey])
 
-  const idx = useMemo(() => (rel ? indexRelations(rel) : null), [rel])
+  const idx = useMemo(() => (op ? indexRelations(op, rel) : null), [op, rel])
   const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
 
   if (error) return <p className="state error">讀取資料失敗：{error}</p>
@@ -226,11 +228,15 @@ export default function Bans() {
       )}
 
       <p className="credit muted">
-        克制資料由{' '}
-        <a href={rel!.source.repo} target="_blank" rel="noreferrer">
+        克制、配合、地圖分數與英雄分級來自{' '}
+        <a href="https://overpicker.com" target="_blank" rel="noreferrer">
+          Overpicker
+        </a>
+        ；原因說明由{' '}
+        <a href="https://github.com/cyrus123456/Overwatch-2-Hero-Counters" target="_blank" rel="noreferrer">
           cyrus123456 / Overwatch-2-Hero-Counters
         </a>{' '}
-        整理，經作者同意使用；勝率、選用率、禁用率為官方統計。
+        整理。皆經作者同意使用，謝謝！勝率、選用率、禁用率為官方統計。
       </p>
     </section>
   )

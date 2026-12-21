@@ -75,3 +75,20 @@ export type Relations = {
   maps: Record<string, { nameCn?: string; tags: Record<string, string | boolean>; desc: string | null; heroes: [string, string | null][] }>
 }
 export const loadRelations = () => getJSON<Relations>('relations.json')
+
+/** Overpicker 的克制、配合、地圖分數與英雄分級（scraper/overpicker.ts 每天產生） */
+export type Tier = 'S' | 'A' | 'B' | 'C' | 'D'
+export type Overpicker = {
+  source: { site: string; author: string; updated: string | null; note: string }
+  /** 英雄 ID 順序，矩陣的列與欄都照這個順序 */
+  heroes: string[]
+  /** counter[i][j]：heroes[i] 對上 heroes[j]，-2..2，正數 = i 克制 j */
+  counter: number[][]
+  /** synergy[i][j]：同隊配合，-2..2 */
+  synergy: number[][]
+  /** 地圖 ID → 每隻英雄的地圖分數 -2..2 */
+  maps: Record<string, number[]>
+  /** All（Overpicker 自評）、Community（社群投票）、各階級 → 英雄 ID → 分級 */
+  tiers: Record<string, Record<string, Tier>>
+}
+export const loadOverpicker = () => getJSON<Overpicker>('overpicker.json')
