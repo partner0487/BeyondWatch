@@ -76,6 +76,13 @@ export type Relations = {
 }
 export const loadRelations = () => getJSON<Relations>('relations.json')
 
+/** 威能（OWPerks 社群投票）：pct 是投票比例，不是遊戲內選用率 */
+export type Perk = { id: string; name: string; desc: string; pct: number }
+export type HeroPerks = { minor: Perk[]; major: Perk[] }
+export type Perks = { updatedAt: string; source: string; heroes: Record<string, HeroPerks> }
+export const loadPerks = () => getJSON<Perks>('perks.json')
+export const perkIcon = (id: string) => `https://owperks.com/perks-icons/${id}.webp`
+
 /** Overpicker 的克制、配合、地圖分數與英雄分級（scraper/overpicker.ts 每天產生） */
 export type Tier = 'S' | 'A' | 'B' | 'C' | 'D'
 export type Overpicker = {

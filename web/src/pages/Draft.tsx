@@ -4,6 +4,7 @@ import { opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL } from '../
 import {
   loadMeta,
   loadOverpicker,
+  loadPerks,
   loadRelations,
   loadStats,
   type Hero,
@@ -11,12 +12,14 @@ import {
   type Meta,
   type Query,
   type Overpicker,
+  type Perks,
   type Relations,
   type Role,
 } from '../data/stats.ts'
 import HeroGrid from '../components/HeroGrid.tsx'
 import RecCard from '../components/RecCard.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
+import PerkPicks from '../components/PerkPicks.tsx'
 import { indexRelations, recommend, recommendBans, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import { usePool } from '../lib/pool.ts'
 import { isDesktop } from '../lib/desktop.ts'
@@ -39,6 +42,7 @@ export default function Draft() {
   const [params, setParams] = useSearchParams()
   const [meta, setMeta] = useState<Meta | null>(null)
   const [rel, setRel] = useState<Relations | null>(null)
+  const [perks, setPerks] = useState<Perks | null>(null)
   const [op, setOp] = useState<Overpicker | null>(null)
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -137,6 +141,8 @@ export default function Draft() {
       },
       (e: Error) => setError(e.message),
     )
+    // 威能資料讀不到也不影響推薦
+    loadPerks().then(setPerks, () => {})
   }, [])
 
   // 勝率：選了地圖用「所有階級 × 該地圖」，否則用「該階級 × 所有地圖」
@@ -261,6 +267,18 @@ export default function Draft() {
         </div>
       )}
 
+      {current && perks?.heroes[current.id] && (
+        <div className="my-perks" style={{ '--hero': current.color } as CSSProperties}>
+          <img src={current.portrait} alt="" />
+          <div>
+            <h2>
+              {current.name} 推薦威能 <small className="muted">社群投票</small>
+            </h2>
+            <PerkPicks perks={perks.heroes[current.id]} />
+          </div>
+        </div>
+      )}
+
       <div className="results">
         <div className="results-head">
           <h2>{effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '推薦英雄'}</h2>
@@ -274,7 +292,7 @@ export default function Draft() {
         ) : effectiveRole ? (
           <ol className="rec-list">
             {recs.slice(0, TOP_N).map((r, i) => (
-              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line />
+              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line perks={perks?.heroes[r.hero.id]} />
             ))}
           </ol>
         ) : (
@@ -289,7 +307,7 @@ export default function Draft() {
                   {byRole(role)
                     .slice(0, TOP_N)
                     .map((r, i) => (
-                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line />
+                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line perks={perks?.heroes[r.hero.id]} />
                     ))}
                 </ol>
               </div>
@@ -465,7 +483,11 @@ export default function Draft() {
         <a href="https://github.com/cyrus123456/Overwatch-2-Hero-Counters" target="_blank" rel="noreferrer">
           cyrus123456 / Overwatch-2-Hero-Counters
         </a>{' '}
-        整理，謝謝！勝率、選用率、禁用率為官方統計。
+        整理；威能投票比例來自{' '}
+        <a href="https://owperks.com/zh-TW" target="_blank" rel="noreferrer">
+          OWPerks
+        </a>
+        ，謝謝！勝率、選用率、禁用率為官方統計。
       </p>
     </section>
   )

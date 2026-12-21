@@ -1,0 +1,17 @@
+.perk-picks { display: grid; gap: 0.35rem; font-size: 0.82rem; }
+.perk-row { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.perk-type { width: 2.4rem; color: var(--muted); font-size: 0.75rem; }
+.perk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem 0.15rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+}
+.perk img { width: 22px; height: 22px; object-fit: contain; }
+.perk-pct { font-variant-numeric: tabular-nums; }
+.perk.best { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: rgba(249, 158, 26, 0.08); }
+.perk.best .perk-pct { color: var(--accent); font-weight: 600; }
+.perk-picks.compact .perk img { width: 18px; height: 18px; }

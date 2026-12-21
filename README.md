@@ -35,6 +35,19 @@ node scraper/scrape.ts   # Node 22.18 以上
     和官方「所有階級」的勝率平均只差 0.03～0.04 個百分點。分級（Overpicker）沒有區間，沿用最低那個牌位的。
     抓完會自動算；只想用現有資料重算：`node scraper/rank-ranges.ts`
 
+## 威能（特殊能力）
+
+`scraper/owperks.ts` 抓 [OWPerks](https://owperks.com/zh-TW) 首頁（一頁就有全部英雄 × 4 個威能），輸出 `web/public/data/perks.json`，
+每天跟官方數據一起更新（抓失敗就沿用上次的檔案）。百分比是 OWPerks 的社群投票比例，不是遊戲內的實際選用率；
+名稱與說明是 OWPerks 的台灣中文，圖示直接用 OWPerks 的圖。非商業使用。
+
+陣容推薦頁：桌面版認出你正在玩的英雄時，上方顯示那隻的推薦威能（次要、主要各列兩個，票數高的在前）；
+推薦英雄點開也會列出票數最高的威能。
+
+```bash
+node scraper/owperks.ts
+```
+
 ## 克制、配合、地圖分數與英雄分級
 
 分數來自 [Overpicker](https://overpicker.com)：`scraper/overpicker.ts` 讀各頁面裡的資料，輸出 `web/public/data/overpicker.json`，每天跟官方數據一起更新（抓失敗就沿用上次的檔案）。

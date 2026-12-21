@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react'
-import type { Hero } from '../data/stats.ts'
+import type { Hero, HeroPerks } from '../data/stats.ts'
+import PerkPicks from './PerkPicks.tsx'
 import type { Reason, Recommendation } from '../lib/recommend.ts'
 import './RecCard.css'
 
@@ -13,10 +14,12 @@ type Props = {
   compact?: boolean
   /** 一行：名字、分數、前兩個原因的重點；點一下展開全部原因 */
   line?: boolean
+  /** 展開時一起列推薦威能 */
+  perks?: HeroPerks
 }
 
 /** 一張推薦卡：名次、頭像、總分、逐條原因（太多時可展開） */
-export default function RecCard({ rec, rank, heroById, mapName, compact, line }: Props) {
+export default function RecCard({ rec, rank, heroById, mapName, compact, line, perks }: Props) {
   const [open, setOpen] = useState(false)
   if (line) {
     const summary = rec.reasons
@@ -38,6 +41,11 @@ export default function RecCard({ rec, rank, heroById, mapName, compact, line }:
               <ReasonLine key={i} r={r} heroById={heroById} mapName={mapName} />
             ))}
           </ul>
+        )}
+        {open && perks && (
+          <div className="rec-perks">
+            <PerkPicks perks={perks} compact />
+          </div>
         )}
       </li>
     )

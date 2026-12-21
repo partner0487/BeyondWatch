@@ -114,3 +114,19 @@
 .ban-chip:hover { text-decoration: line-through; }
 /* 粗略比對出來的英雄 */
 .slot.filled.guessed { outline: 2px dashed color-mix(in srgb, var(--hero, #fff) 70%, transparent); outline-offset: -2px; }
+
+/* 你正在玩的英雄的推薦威能 */
+.my-perks {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  margin-top: 1.2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--hero);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.my-perks > img { width: 52px; height: 52px; border-radius: 9px; object-fit: cover; }
+.my-perks h2 { margin: 0 0 0.45rem; font-size: 1.05rem; }
+.my-perks h2 small { font-size: 0.75rem; font-weight: 400; margin-left: 0.3rem; }

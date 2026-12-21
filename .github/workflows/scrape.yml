@@ -23,12 +23,15 @@ jobs:
       # Overpicker 抓失敗就沿用上次的檔案，不影響官方數據
       - run: node scraper/overpicker.ts
         continue-on-error: true
+      # OWPerks 威能投票比例：同上，抓失敗沿用舊檔（內容沒變不會改檔）
+      - run: node scraper/owperks.ts
+        continue-on-error: true
       - name: 有變動才 commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # meta.json 只有 updatedAt 變了不算變動
-          if git diff --quiet -- web/public/data/stats web/public/data/overpicker.json && [ "$(git diff --numstat -- web/public/data/meta.json | awk '{print $1+$2}')" -le 2 ]; then
+          if git diff --quiet -- web/public/data/stats web/public/data/overpicker.json web/public/data/perks.json && [ "$(git diff --numstat -- web/public/data/meta.json | awk '{print $1+$2}')" -le 2 ]; then
             echo "數據沒有變動"; exit 0
           fi
           git add web/public/data

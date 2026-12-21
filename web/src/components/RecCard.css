@@ -67,3 +67,6 @@
   .rec-portrait { width: 44px; height: 44px; }
   .rec-rank { line-height: 44px; font-size: 1.1rem; }
 }
+
+.rec-perks { margin: 0 0.7rem 0.6rem calc(1.1rem + 32px + 1.8rem); }
+@media (max-width: 640px) { .rec-perks { margin-left: 0.7rem; } }
