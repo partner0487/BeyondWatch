@@ -19,6 +19,7 @@
   cursor: pointer;
 }
 .role-tab small { font-size: 0.72rem; opacity: 0.7; }
+.role-tab .role-svg { color: var(--c); }
 .role-tab.role-tank { --c: var(--tank); }
 .role-tab.role-damage { --c: var(--damage); }
 .role-tab.role-support { --c: var(--support); }
@@ -64,18 +65,7 @@
 .hero-cell strong { display: block; font-weight: 500; }
 .hero-cell .sub { font-size: 0.75rem; color: var(--muted); }
 .hero-cell .sub em { font-style: normal; opacity: 0.7; }
-.sub.role-tank::before, .sub.role-damage::before, .sub.role-support::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 0.35rem;
-  border-radius: 50%;
-  vertical-align: 0.05em;
-}
-.sub.role-tank::before { background: var(--tank); }
-.sub.role-damage::before { background: var(--damage); }
-.sub.role-support::before { background: var(--support); }
+.hero-cell .sub .role-svg { color: var(--role); margin-right: 0.25rem; vertical-align: -0.15em; }
 
 /* 數值＋長條 */
 .metric { display: grid; grid-template-columns: 4.2rem 1fr; align-items: center; gap: 0.6rem; }

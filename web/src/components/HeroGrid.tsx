@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ROLE_LABEL, ROLE_ORDER } from '../data/labels.ts'
 import type { Hero } from '../data/stats.ts'
+import RoleIcon from './RoleIcon.tsx'
 import './HeroGrid.css'
 
 type Props = {
@@ -34,7 +35,10 @@ export default function HeroGrid({ heroes, hint, pressed, onPick, classFor, disa
       </div>
       {ROLE_ORDER.map((r) => (
         <div key={r} className="palette-role">
-          <h3 className={`role-${r}`}>{ROLE_LABEL[r]}</h3>
+          <h3 className={`role-${r}`}>
+            <RoleIcon role={r} size={16} />
+            {ROLE_LABEL[r]}
+          </h3>
           <div className="palette-grid">
             {heroes
               .filter((h) => h.role === r)
@@ -46,7 +50,7 @@ export default function HeroGrid({ heroes, hint, pressed, onPick, classFor, disa
                 return (
                   <button
                     key={h.id}
-                    className={`pick${on ? ' selected' : ''} ${classFor?.(h) ?? ''}`}
+                    className={`hero-pick${on ? ' selected' : ''} ${classFor?.(h) ?? ''}`}
                     disabled={why != null}
                     aria-pressed={on}
                     title={why ?? h.name}

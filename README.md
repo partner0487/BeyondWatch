@@ -32,8 +32,12 @@ node scraper/scrape.ts   # Node 22.18 以上
 `scraper/import-cyrus.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
 
 ```bash
-cd scraper && npm install && node import-cyrus.ts   # 要更新時先改檔案開頭的 COMMIT
+cd scraper && npm install
+node build-skill-glossary.ts   # 技能名稱對照：cyrus 的大陸譯名 ↔ 官網台灣技能名，輸出 skill-glossary.json
+node import-cyrus.ts           # 要更新時先改 cyrus.ts 的 COMMIT
 ```
+
+技能名稱：自動配對（`skill-glossary.json`）＋人工修正（`skill-aliases.json`：修正配錯的、刪掉和一般用詞撞名的如「飞行」「收割」、補上「睡眠针」「铃铛」這類簡稱）。單字技能名（源氏「闪」等）不替換。
 
 陣容推薦分數＝官方勝率（與 50% 的差 × 0.8）＋ 克制敵方（強度 × 2）− 被克制（強度 × 2）＋ 與隊友配合（強度 × 1.2）＋ 地圖推薦（2～3），權重在 `web/src/lib/recommend.ts`。
 

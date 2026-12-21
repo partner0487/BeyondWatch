@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router'
 import HeroGrid from '../components/HeroGrid.tsx'
 import RecCard from '../components/RecCard.tsx'
+import RoleIcon from '../components/RoleIcon.tsx'
 import { REGION_LABEL, ROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
 import { loadMeta, loadRelations, loadStats, type HeroStat, type Meta, type Query, type Relations } from '../data/stats.ts'
 import { usePool } from '../lib/pool.ts'
@@ -187,7 +188,10 @@ export default function Bans() {
                     <img src={h.portrait} alt="" />
                     <div>
                       <strong>{h.name}</strong>
-                      <span className="muted">{ROLE_LABEL[h.role]}</span>
+                      <span className={`muted fear-role role-${h.role}`}>
+                        <RoleIcon role={h.role} size={13} ring={false} />
+                        {ROLE_LABEL[h.role]}
+                      </span>
                     </div>
                     {ban != null && (
                       <span className={`ban-chance${ban >= 15 ? ' high' : ''}`} title="官方禁用率">

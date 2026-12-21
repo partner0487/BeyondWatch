@@ -4,7 +4,8 @@
  *
  * - 原始檔是 TypeScript，只用 TypeScript 編譯器「解析」成語法樹後讀字面值，不執行下載來的程式碼
  * - 克制原因寫在每筆關係的行尾註解（「A克制B：原因」），取冒號後面
- * - 英雄 ID、地圖 ID 對應到官方數據頁的 ID；英雄名稱換成台灣官方譯名，其餘文字用 OpenCC 簡轉繁（台灣用語）
+ * - 英雄 ID、地圖 ID 對應到官方數據頁的 ID；英雄名稱與技能名稱換成台灣官方譯名（skill-glossary.json、skill-aliases.json），
+ *   其餘文字用 OpenCC 簡轉繁（台灣用語）
  *
  * 輸出 web/public/data/relations.json：
  *   counters:  [克制者, 被克制者, 強度 1~3, 類型 skill|numeric|range|role, 原因]
@@ -18,17 +19,15 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as OpenCC from 'opencc-js'
 import ts from 'typescript'
+import { COMMIT, fetchSource, heroId, literal, parse, REPO } from './cyrus.ts'
 
-const REPO = 'cyrus123456/Overwatch-2-Hero-Counters'
-const COMMIT = '51ff671994326e7983eda86d5f8f5027906bfcab' // 固定版本，更新時改這裡
 const FILES = ['heroData.ts', 'synergyRelations.ts', 'synergyReasons.ts', 'mapData.ts']
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = join(HERE, '..')
 const OUT = join(ROOT, 'web', 'public', 'data', 'relations.json')
 
 /** cyrus 的英雄 ID → 官方 ID（其餘只是底線換連字號或完全相同） */
-const HERO_ID: Record<string, string> = { emrey: 'emre', feitianmao: 'jetpack-cat', soldier76: 'soldier-76' }
-const heroId = (id: string) => HERO_ID[id] ?? id.replace(/_/g, '-')
 const MAP_ID: Record<string, string> = {
   lijiang: 'lijiang-tower',
   grim_volcano: 'grimsvotn',
@@ -51,58 +50,6 @@ const ALIASES: Record<string, string> = {
   '巴蒂': 'baptiste',
   '卢西': 'lucio',
   '禅雅': 'zenyatta',
-}
-
-// ---------- 取檔 ----------
-async function fetchSource(file: string) {
-  const url = `https://raw.githubusercontent.com/${REPO}/${COMMIT}/src/data/${encodeURIComponent(file)}`
-  const res = await fetch(url)
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
-  return res.text()
-}
-
-// ---------- 只讀字面值的 TS 解析 ----------
-const UNRESOLVED = Symbol('unresolved')
-function literal(node: ts.Node): unknown {
-  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text
-  if (ts.isNumericLiteral(node)) return Number(node.text)
-  if (node.kind === ts.SyntaxKind.TrueKeyword) return true
-  if (node.kind === ts.SyntaxKind.FalseKeyword) return false
-  if (ts.isParenthesizedExpression(node) || ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) return literal(node.expression)
-  if (ts.isArrayLiteralExpression(node)) return node.elements.map(literal).filter((v) => v !== UNRESOLVED)
-  if (ts.isObjectLiteralExpression(node)) {
-    const o: Record<string, unknown> = {}
-    for (const p of node.properties) {
-      if (!ts.isPropertyAssignment(p)) continue
-      const key = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : null
-      if (key == null) continue
-      const v = literal(p.initializer)
-      if (v !== UNRESOLVED) o[key] = v
-    }
-    return o
-  }
-  return UNRESOLVED
-}
-
-function parse(file: string, text: string) {
-  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
-  const lines = text.split(/\r?\n/)
-  /** export const NAME = …：回傳初始值的語法節點 */
-  const decl = (name: string) => {
-    for (const st of sf.statements) {
-      if (!ts.isVariableStatement(st)) continue
-      for (const d of st.declarationList.declarations) {
-        if (ts.isIdentifier(d.name) && d.name.text === name && d.initializer) return d.initializer
-      }
-    }
-    throw new Error(`${file} 找不到 ${name}`)
-  }
-  /** 節點結尾那一行的行尾註解 */
-  const trailingComment = (node: ts.Node) => {
-    const line = lines[sf.getLineAndCharacterOfPosition(node.end).line] ?? ''
-    return line.match(/\/\/\s*(.*)$/)?.[1].trim() ?? ''
-  }
-  return { decl, trailingComment, value: (name: string) => literal(decl(name)) }
 }
 
 // ---------- 主程式 ----------
@@ -142,9 +89,25 @@ async function main() {
     if (h.nickname && h.nickname.length >= 2 && !/^[A-Za-z]+$/.test(h.nickname)) names.push([h.nickname, h.id])
   }
   for (const [alias, id] of Object.entries(ALIASES)) names.push([alias, id])
-  names.sort((a, b) => b[0].length - a[0].length) // 長的先換，避免「末日铁拳」被「铁拳」切開
-  const nameRe = new RegExp(names.map(([n]) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g')
-  const nameOf = new Map(names)
+
+  // 技能名稱：自動配對（build-skill-glossary.ts）＋ 人工修正（skill-aliases.json）
+  const glossary = JSON.parse(await readFile(join(HERE, 'skill-glossary.json'), 'utf8')) as { auto: Record<string, string> }
+  const manual = JSON.parse(await readFile(join(HERE, 'skill-aliases.json'), 'utf8')) as {
+    overrides: Record<string, string>
+    drop: string[]
+    aliases: Record<string, string>
+    singleChar: Record<string, string>
+  }
+  const skills: Record<string, string> = { ...glossary.auto, ...manual.overrides, ...manual.aliases }
+  for (const d of manual.drop) delete skills[d]
+
+  // 英雄名與技能名一起替換，長的先換：「守护天使」不會被「天使」（慈悲）切開，「末日铁拳」不會被「铁拳」切開
+  const replace = new Map<string, string>()
+  for (const [n, id] of names) replace.set(n, twName.get(heroId(id))!)
+  for (const [cn, tw] of Object.entries(skills)) if ([...cn].length >= 2) replace.set(cn, tw) // 單字技能名（源氏「闪」等）太容易誤換
+  const keys = [...replace.keys()].sort((a, b) => b.length - a.length)
+  const nameRe = new RegExp(keys.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g')
+  const singleRe = new RegExp(`[${Object.keys(manual.singleChar).join('')}]`, 'g')
   // 「美」單字：只在後面接常見動作或標點時才當成小美
   const meiRe = /(?<![完优甜精赞欧审健柔])美(?=[的冰大技可能被：:，,、用在和与配])/g
   const localize = (zh: string | undefined) => {
@@ -152,7 +115,11 @@ async function main() {
     const ph: string[] = []
     const marked = zh
       .replace(nameRe, (m) => {
-        ph.push(twName.get(heroId(nameOf.get(m)!))!)
+        ph.push(replace.get(m)!)
+        return `\u0001${ph.length - 1}\u0002`
+      })
+      .replace(singleRe, (m) => {
+        ph.push(manual.singleChar[m])
         return `\u0001${ph.length - 1}\u0002`
       })
       .replace(meiRe, () => {

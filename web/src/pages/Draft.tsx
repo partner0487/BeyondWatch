@@ -14,6 +14,7 @@ import {
 } from '../data/stats.ts'
 import HeroGrid from '../components/HeroGrid.tsx'
 import RecCard from '../components/RecCard.tsx'
+import RoleIcon from '../components/RoleIcon.tsx'
 import { indexRelations, recommend, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import './Draft.css'
 
@@ -169,6 +170,7 @@ export default function Draft() {
           <div className="seg" role="radiogroup" aria-labelledby="my-role">
             {(['auto', ...ROLE_ORDER] as MyRole[]).map((r) => (
               <button key={r} role="radio" aria-checked={myRole === r} onClick={() => setMyRole(r)}>
+                {r !== 'auto' && <RoleIcon role={r} size={15} />}
                 {r === 'auto' ? '不限' : ROLE_LABEL[r]}
               </button>
             ))}
@@ -229,7 +231,7 @@ export default function Draft() {
                     </button>
                   ) : (
                     <div key={`${r}-${i}`} className={`slot empty role-${r}`}>
-                      <RoleIcon role={r} />
+                      <RoleIcon role={r} size={26} />
                       <span>{ROLE_LABEL[r]}</span>
                     </div>
                   )
@@ -273,7 +275,10 @@ export default function Draft() {
           <div className="rec-columns">
             {ROLE_ORDER.map((role) => (
               <div key={role}>
-                <h3 className={`role-${role}`}>{ROLE_LABEL[role]}</h3>
+                <h3 className={`role-${role}`}>
+                  <RoleIcon role={role} size={18} />
+                  {ROLE_LABEL[role]}
+                </h3>
                 <ol className="rec-list">
                   {byRole(role)
                     .slice(0, 4)
@@ -307,12 +312,8 @@ function groupMaps(meta: Meta) {
 function MeSlot({ role, ghost }: { role: Role | null; ghost?: Hero }) {
   return (
     <div className={`slot me${role ? ` role-${role}` : ''}`} title={ghost ? `目前最推薦：${ghost.name}` : undefined}>
-      {ghost ? <img src={ghost.portrait} alt="" /> : <RoleIcon role={role} />}
+      {ghost ? <img src={ghost.portrait} alt="" /> : role ? <RoleIcon role={role} size={26} /> : null}
       <span>你{ghost ? `：${ghost.name}？` : ''}</span>
     </div>
   )
-}
-
-function RoleIcon({ role }: { role: Role | null }) {
-  return <i className={`role-icon role-${role ?? 'any'}`} aria-hidden="true" />
 }

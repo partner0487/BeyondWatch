@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router'
 import { INPUT_LABEL, MODE_LABEL, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
 import { loadMeta, loadStats, type Hero, type HeroStat, type Meta, type Query } from '../data/stats.ts'
+import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
 
 type SortKey = 'name' | 'win' | 'pick' | 'ban'
@@ -186,6 +187,7 @@ export default function Heroes() {
               className={`role-tab role-${r}`}
               onClick={() => set({ role: r })}
             >
+              {r !== 'all' && <RoleIcon role={r} size={16} />}
               {r === 'all' ? '全部' : ROLE_LABEL[r]}
               <small>{roleCount(r)}</small>
             </button>
@@ -239,6 +241,7 @@ export default function Heroes() {
                       <div>
                         <strong>{r.hero.name}</strong>
                         <span className={`sub role-${r.hero.role}`}>
+                          <RoleIcon role={r.hero.role} size={13} ring={false} />
                           {ROLE_LABEL[r.hero.role]} ‧ {SUBROLE_LABEL[r.hero.subrole] ?? r.hero.subrole}
                           {r.hero.nameEn !== r.hero.name && <em> ‧ {r.hero.nameEn}</em>}
                         </span>
