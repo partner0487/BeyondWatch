@@ -53,3 +53,14 @@ export async function loadStats(q: Query): Promise<Record<string, HeroStat> | nu
   const tier = q.mode === 'qp' ? 'All' : q.tier
   return file[`${tier}|${q.map}`] ?? null
 }
+
+/** 克制／配合／地圖推薦（scraper/import-cyrus.ts 產生，資料由 cyrus123456 整理） */
+export type Relations = {
+  source: { repo: string; commit: string; author: string; note: string }
+  /** [克制者, 被克制者, 強度 1~3, 類型, 原因] */
+  counters: [string, string, number, string, string | null][]
+  /** [搭檔, 被搭配的英雄, 強度 1~3, 原因] */
+  synergies: [string, string, number, string | null][]
+  maps: Record<string, { tags: Record<string, string | boolean>; desc: string | null; heroes: [string, string | null][] }>
+}
+export const loadRelations = () => getJSON<Relations>('relations.json')

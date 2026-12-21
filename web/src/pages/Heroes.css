@@ -1,33 +1,6 @@
-.muted { color: var(--muted); }
 .heroes h1 { margin: 0; font-size: 1.7rem; }
 .heroes-head p { margin: 0.35rem 0 0; font-size: 0.9rem; }
 
-/* 篩選 */
-.filters { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin-top: 1.5rem; align-items: flex-end; }
-.field { display: grid; gap: 0.4rem; }
-.field > span { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; }
-.seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
-.seg button {
-  padding: 0.38rem 0.85rem;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.seg button:hover { color: #fff; }
-.seg button[aria-checked='true'] { background: rgba(249, 158, 26, 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgba(249, 158, 26, 0.5); }
-.field select, .search {
-  height: 40px;
-  min-width: 150px;
-  padding: 0 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--text);
-  font: inherit;
-}
 .filters-note { margin: 0.6rem 0 0; font-size: 0.78rem; opacity: 0.8; }
 
 /* 角色分頁＋搜尋 */
@@ -51,7 +24,6 @@
 .role-tab.role-support { --c: var(--support); }
 .role-tab:hover { color: #fff; border-color: rgba(255, 255, 255, 0.2); }
 .role-tab[aria-selected='true'] { color: #fff; border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
-.search { min-width: 220px; }
 
 /* 表格 */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
@@ -119,8 +91,6 @@
 .metric.pick .track i { background: #6aa6ff; }
 .metric.ban .track i { background: #c792ea; }
 
-.state { padding: 2.5rem 1rem; text-align: center; }
-.state.error { color: #f0767a; }
 
 @media (max-width: 640px) {
   .heroes h1 { font-size: 1.4rem; }

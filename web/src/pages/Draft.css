@@ -1,0 +1,165 @@
+.draft h1 { margin: 0; font-size: 1.7rem; }
+.draft > header p { margin: 0.35rem 0 0; font-size: 0.9rem; }
+.draft-filters .field select { min-width: 140px; }
+.draft-filters select:disabled { opacity: 0.5; }
+
+/* ---- 雙方陣容 ---- */
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+.team {
+  --team: #5b9bd5;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.team-enemy { --team: #e0565b; }
+.team.is-active { border-color: var(--team); box-shadow: 0 0 0 1px var(--team), 0 0 24px color-mix(in srgb, var(--team) 18%, transparent); cursor: default; }
+.team-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.team-head h2 { margin: 0; font-size: 1.05rem; color: var(--team); order: -1; }
+.team-head .link { margin-left: auto; }
+.team-hint { font-size: 0.75rem; }
+.team-pick {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.team-pick[aria-pressed='true'] { border-color: var(--team); color: #fff; background: color-mix(in srgb, var(--team) 20%, transparent); }
+
+.slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }
+.slot {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  min-height: 92px;
+  padding: 0.45rem 0.25rem;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  text-align: center;
+}
+.slot img { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; }
+.slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot.empty { border: 1px dashed rgba(255, 255, 255, 0.14); color: var(--muted); }
+.slot.filled {
+  border: 1px solid color-mix(in srgb, var(--hero) 55%, transparent);
+  background: color-mix(in srgb, var(--hero) 14%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.slot.filled:hover { border-color: #f0767a; background: rgba(240, 118, 122, 0.12); }
+.slot.filled:hover span::before { content: '✕ '; color: #f0767a; }
+.slot.me { border: 1px solid var(--accent); background: rgba(249, 158, 26, 0.08); color: var(--accent); }
+.slot.me img { opacity: 0.55; filter: saturate(0.6); }
+
+.role-icon { display: block; width: 22px; height: 22px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.6; }
+.role-icon.role-tank { color: var(--tank); border-radius: 6px 6px 50% 50%; }
+.role-icon.role-damage { color: var(--damage); border-radius: 3px; transform: rotate(45deg) scale(0.85); }
+.role-icon.role-support { color: var(--support); }
+.role-icon.role-any { color: var(--accent); border-style: dashed; }
+
+/* ---- 英雄清單 ---- */
+.palette { margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.palette-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.palette-head p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.team-word { margin: 0 0.2rem; }
+.team-word.team-ally { color: var(--tank); }
+.team-word.team-enemy { color: #f0767a; }
+.palette-role { margin-top: 0.9rem; }
+.palette-role h3 { margin: 0 0 0.45rem; font-size: 0.8rem; font-weight: 500; }
+.role-tank { --role: var(--tank); }
+.role-damage { --role: var(--damage); }
+.role-support { --role: var(--support); }
+.palette-role h3, .rec-columns h3 { color: var(--role); }
+.palette-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 0.4rem; }
+.pick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.35rem 0.15rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font-size: 0.7rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pick img { width: 46px; height: 46px; border-radius: 7px; object-fit: cover; background: #0d111b; }
+.pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.pick:disabled { opacity: 0.28; cursor: not-allowed; }
+.pick.in-ally img { box-shadow: 0 0 0 2px var(--tank); }
+.pick.in-enemy img { box-shadow: 0 0 0 2px #e0565b; }
+.pick.in-ally.in-enemy img { box-shadow: 0 0 0 2px var(--tank), 0 0 0 4px #e0565b; }
+.pick.selected { color: #fff; background: rgba(255, 255, 255, 0.06); }
+
+/* ---- 推薦結果 ---- */
+.results { margin-top: 1.5rem; }
+.results-head h2 { margin: 0; font-size: 1.25rem; }
+.results-head p { margin: 0.3rem 0 0.9rem; font-size: 0.82rem; }
+.rec-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.rec-columns h3 { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.rec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.rec {
+  display: grid;
+  grid-template-columns: 1.6rem 56px 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--hero);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.rec.compact { grid-template-columns: 1.2rem 44px 1fr; gap: 0.6rem; padding: 0.7rem; }
+.rec-rank { color: var(--muted); font: 600 1.3rem/56px 'Teko', sans-serif; text-align: center; }
+.rec.compact .rec-rank { font-size: 1.1rem; line-height: 44px; }
+.rec-portrait { width: 56px; height: 56px; border-radius: 9px; object-fit: cover; background: color-mix(in srgb, var(--hero) 30%, #0d111b); }
+.rec.compact .rec-portrait { width: 44px; height: 44px; }
+.rec-title { display: flex; align-items: baseline; gap: 0.6rem; }
+.rec-title strong { font-size: 1.05rem; font-weight: 500; }
+.rec-score { font: 600 1.15rem 'Teko', sans-serif; letter-spacing: 0.02em; }
+.rec-score.pos { color: #5fd49a; }
+.rec-score.neg { color: #f0767a; }
+.reasons { list-style: none; margin: 0.35rem 0 0.2rem; padding: 0; display: grid; gap: 0.22rem; font-size: 0.82rem; color: var(--muted); }
+.reason { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0.4rem; line-height: 1.45; }
+.reason .pts { font-variant-numeric: tabular-nums; text-align: right; }
+.reason b { font-weight: 500; color: var(--text); }
+.reason.counter .pts { color: #5fd49a; }
+.reason.countered .pts, .reason.countered b { color: #f0767a; }
+.reason.synergy .pts { color: #6aa6ff; }
+.reason.map .pts { color: var(--accent); }
+.reason.winrate .pts { color: var(--muted); }
+
+.credit { margin-top: 2rem; font-size: 0.8rem; }
+.credit a { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .teams { grid-template-columns: 1fr; }
+  .rec-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .draft h1 { font-size: 1.4rem; }
+  .draft-filters { gap: 0.8rem 1rem; }
+  .draft-filters .field:has(select) { flex: 1 1 40%; }
+  .draft-filters .field select { min-width: 0; width: 100%; }
+  .slots { gap: 0.3rem; }
+  .slot { min-height: 76px; font-size: 0.68rem; }
+  .slot img { width: 42px; height: 42px; }
+  .search { width: 100%; }
+  .palette { padding: 0.75rem; }
+  .palette-grid { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 0.2rem; }
+  .pick img { width: 40px; height: 40px; }
+  .pick span { font-size: 0.64rem; }
+  .rec { grid-template-columns: 1.2rem 44px 1fr; gap: 0.55rem; padding: 0.7rem; }
+  .rec-portrait { width: 44px; height: 44px; }
+  .rec-rank { line-height: 44px; font-size: 1.1rem; }
+}

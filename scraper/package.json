@@ -1,0 +1,13 @@
+{
+  "name": "beyondwatch-scraper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "scrape": "node scrape.ts",
+    "import-cyrus": "node import-cyrus.ts"
+  },
+  "devDependencies": {
+    "opencc-js": "^1.0.5",
+    "typescript": "^5.9.0"
+  }
+}

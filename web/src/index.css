@@ -34,3 +34,37 @@ button { font: inherit; color: inherit; }
 .sound-toggle:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .sound-toggle[aria-pressed='true'] { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- 共用：篩選列、分段按鈕、狀態文字 ---- */
+.muted { color: var(--muted); }
+/* 篩選 */
+.filters { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin-top: 1.5rem; align-items: flex-end; }
+.field { display: grid; gap: 0.4rem; }
+.field > span { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; }
+.seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+.seg button {
+  padding: 0.38rem 0.85rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.seg button:hover { color: #fff; }
+.seg button[aria-checked='true'] { background: rgba(249, 158, 26, 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgba(249, 158, 26, 0.5); }
+.field select, .search {
+  height: 40px;
+  min-width: 150px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.search { min-width: 220px; }
+.state { padding: 2.5rem 1rem; text-align: center; }
+.state.error { color: #f0767a; }
+button.link { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 0.82rem; }
+button.link:hover { text-decoration: underline; }
