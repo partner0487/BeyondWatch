@@ -28,7 +28,7 @@ node scraper/scrape.ts   # Node 22.18 以上
 
 ## 克制、配合、地圖分數與英雄分級
 
-分數來自 [Overpicker](https://overpicker.com)（經作者同意使用）：`scraper/overpicker.ts` 讀各頁面裡的資料，輸出 `web/public/data/overpicker.json`，每天跟官方數據一起更新（抓失敗就沿用上次的檔案）。
+分數來自 [Overpicker](https://overpicker.com)：`scraper/overpicker.ts` 讀各頁面裡的資料，輸出 `web/public/data/overpicker.json`，每天跟官方數據一起更新（抓失敗就沿用上次的檔案）。
 
 - 克制、配合：55×55 的分數表，-2～2（原站 -20～20 除以 10）
 - 地圖：每張地圖每隻英雄的分數，-2～2；也有各點位的分數（控制＝子地圖、護送／混合＝A/B/C 段分攻守、推進＝機器人在哪一側、閃點＝五個點），陣容推薦頁可以選點位
@@ -73,6 +73,16 @@ npm run dev     # 開發：會自動啟動 web 的 Vite
 npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的安裝檔
 ```
 
+網站右上角的「下載桌面版」下載 `web/public/download/BeyondWatch-setup.exe`（跟網站一起部署在 Vercel）。
+發新版時打包完把安裝檔複製過去、提交推上去即可：
+
+```bash
+cp desktop/src-tauri/target/release/bundle/nsis/BeyondWatch_*_x64-setup.exe web/public/download/BeyondWatch-setup.exe
+```
+
+桌面版打包時（`TAURI_ENV_PLATFORM` 有設定）`web/vite.config.ts` 會把 `dist/download` 刪掉，安裝檔不會被包進 App 裡。
+安裝檔沒有程式碼簽章，第一次執行 Windows 會跳「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。
+
 ### 自動辨識陣容（預選畫面、按 Tab、回合橫幅）
 
 桌面版在鬥陣特攻是前景視窗時，按下 **Tab** 會抓一張畫面辨識計分面板，結果自動填進「陣容推薦」頁：
@@ -101,7 +111,8 @@ npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的�
 陣容推薦頁的「自動偵測」面板可以：
 
 - **測試模式**：不限前景視窗（例如全螢幕播放錄影時按 Tab），用完記得關
-- **保存截圖**：每次按 Tab 的畫面存到資料夾（沒認出計分面板的存成 `miss_*.jpg`），禁用階段的畫面讀到的內容一變就存一張 `ban_*.jpg`，方便回報問題
+- **保存截圖**：每次按 Tab 的畫面存到資料夾（沒認出計分面板的存成 `miss_*.jpg`），禁用階段的畫面讀到的內容一變就存一張 `ban_*.jpg`，方便回報問題。
+  一張約 220 KB，最多留最近 500 張（約 110 MB），超過自動刪最舊的；預設關閉
 - **教它認英雄**：只有部分英雄有遊戲內頭像模板，其他英雄先用官網立繪粗略比對，猜的格子會出現在這裡讓你確認，確認後就學起來
 - **新的一場**：清掉這場累積的結果
 - 開發測試：測試模式下可以呼叫 `vision_simulate`（`{ down: true/false }`）模擬按下／放開 Tab，不必對系統送出真的按鍵

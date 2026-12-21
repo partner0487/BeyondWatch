@@ -25,7 +25,18 @@ export default function Layout() {
           ))}
         </nav>
         <div className="topbar-right">
-          {isDesktop && <DesktopControls />}
+          {isDesktop ? (
+            <DesktopControls />
+          ) : (
+            <a
+              className="download-btn"
+              href="/download/BeyondWatch-setup.exe"
+              download
+              title="Windows 10／11 桌面版：自動辨識遊戲畫面、填好陣容與禁用（安裝檔約 6 MB）"
+            >
+              下載桌面版
+            </a>
+          )}
           <SoundToggle />
         </div>
       </header>

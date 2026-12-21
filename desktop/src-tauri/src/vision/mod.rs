@@ -209,6 +209,25 @@ struct Dirs {
   samples: PathBuf,
 }
 
+/// 保存的截圖最多留幾張（一張約 220 KB，500 張約 110 MB）；超過就刪最舊的
+const MAX_SAMPLES: usize = 500;
+
+fn prune_samples(dir: &std::path::Path) {
+  let Ok(rd) = std::fs::read_dir(dir) else { return };
+  let mut files: Vec<(std::time::SystemTime, std::path::PathBuf)> = rd
+    .flatten()
+    .filter(|e| e.path().extension().is_some_and(|x| x == "jpg"))
+    .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+    .collect();
+  if files.len() <= MAX_SAMPLES {
+    return;
+  }
+  files.sort();
+  for (_, p) in &files[..files.len() - MAX_SAMPLES] {
+    let _ = std::fs::remove_file(p);
+  }
+}
+
 fn now_ms() -> u64 {
   SystemTime::now()
     .duration_since(UNIX_EPOCH)
@@ -513,6 +532,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
             // 沒看到計分面板：開了「保存截圖」就把最後一張存成 miss_*.jpg，方便之後調整
             if let (true, Some(f)) = (cfg.save_samples, last) {
               let _ = f.to_image().save(dirs.samples.join(format!("miss_{}.jpg", now_ms())));
+              prune_samples(&dirs.samples);
             }
             set_status(&app, |s| {
               s.game_focused = focused;
@@ -529,6 +549,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         if cfg.save_samples {
           let p = dirs.samples.join(format!("{}.jpg", now_ms()));
           let _ = frame.to_image().save(&p);
+          prune_samples(&dirs.samples);
         }
         // 地圖換了 → 新的一場
         let map = read_map(&mut reader, &maps, &frame);
@@ -693,6 +714,7 @@ fn poll_screen(
       LAST_BAN_SAVE.with(|k| {
         if *k.borrow() != key {
           let _ = frame.to_image().save(dir.join(format!("ban_{}.jpg", now_ms())));
+          prune_samples(dir);
           *k.borrow_mut() = key;
         }
       });
