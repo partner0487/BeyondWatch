@@ -19,18 +19,19 @@ export const SUBROLE_LABEL: Record<string, string> = {
 
 export const TIER_LABEL: Record<string, string> = {
   All: '所有階級',
-  // 區間：由各牌位依場數比例加總（scraper/rank-ranges.ts）
-  'Platinum+': '白金+',
-  'Emerald+': '碧綠+',
-  'Diamond+': '鑽石+',
-  'Master+': '大師+',
   Bronze: '青銅',
   Silver: '白銀',
   Gold: '黃金',
+  // 「X+」區間：由各牌位依場數比例加總（scraper/rank-ranges.ts）
+  'Gold+': '黃金+',
   Platinum: '白金',
+  'Platinum+': '白金+',
   Emerald: '碧綠',
+  'Emerald+': '碧綠+',
   Diamond: '鑽石',
+  'Diamond+': '鑽石+',
   Master: '大師',
+  'Master+': '大師+',
   Grandmaster: '宗師及王者',
 }
 

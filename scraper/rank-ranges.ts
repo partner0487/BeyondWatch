@@ -1,5 +1,5 @@
 /**
- * 「X+」牌位區間（白金+、碧綠+、鑽石+、大師+）。暴雪官方數據一次只能選一個牌位、也沒有場數，所以自己算：
+ * 「X+」牌位區間（黃金+、白金+、碧綠+、鑽石+、大師+）。暴雪官方數據一次只能選一個牌位、也沒有場數，所以自己算：
  *
  * 1. 「所有階級」是各牌位的加權平均：所有階級的選用率 ≈ Σ 牌位場數比例 w_t × 該牌位選用率。
  *    拿 55 隻英雄的選用率解非負最小平方，得到每個牌位占的場數比例 w_t（不強制，算出來總和本來就≈1）。
@@ -21,6 +21,7 @@ type StatsFile = Record<string, Record<string, Triple>>
 export const SINGLE_TIERS = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Diamond', 'Master', 'Grandmaster'] as const
 /** 區間：名稱 → 從哪個牌位開始往上 */
 export const RANGES: Record<string, (typeof SINGLE_TIERS)[number]> = {
+  'Gold+': 'Gold',
   'Platinum+': 'Platinum',
   'Emerald+': 'Emerald',
   'Diamond+': 'Diamond',
