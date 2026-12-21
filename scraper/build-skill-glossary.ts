@@ -1,7 +1,7 @@
 /**
- * 產生技能名稱對照表（大陸譯名 → 台灣官方譯名），給 import-cyrus.ts 轉換克制／配合原因用。
+ * 產生技能名稱對照表（大陸譯名 → 台灣官方譯名），給 import-relations.ts 轉換克制／配合原因用。
  *
- * - 大陸譯名：cyrus 的 heroSkills.ts（他從 ow.blizzard.cn 各英雄頁抓的）
+ * - 大陸譯名：來源資料的 heroSkills.ts（從 ow.blizzard.cn 各英雄頁抓的）
  * - 台灣譯名：overwatch.blizzard.com/zh-tw/heroes/<英雄>/ 的技能清單
  * - 同一隻英雄內配對：簡轉繁後的字面相似度為主、技能順序為輔；相似度太低的不自動配對，列出來人工處理
  *
@@ -14,7 +14,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as OpenCC from 'opencc-js'
-import { fetchSource, heroId, parse } from './cyrus.ts'
+import { fetchSource, heroId, parse } from './relations-source.ts'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const META = join(HERE, '..', 'web', 'public', 'data', 'meta.json')

@@ -65,7 +65,7 @@ export async function loadStats(q: Query): Promise<Record<string, HeroStat> | nu
   return file[`${tier}|${q.map}`] ?? null
 }
 
-/** 克制／配合／地圖推薦（scraper/import-cyrus.ts 產生，資料由 cyrus123456 整理） */
+/** 克制／配合／地圖推薦（scraper/import-relations.ts 產生） */
 export type Relations = {
   source: { repo: string; commit: string; author: string; note: string }
   /** [克制者, 被克制者, 強度 1~3, 類型, 原因] */

@@ -1,6 +1,6 @@
 /**
- * 匯入 cyrus123456/Overwatch-2-Hero-Counters 整理的克制、配合、地圖推薦資料
- * （作者已同意使用與參考，2026-12-21；網站與 README 註明出處）。
+ * 匯入外部整理的克制、配合、地圖推薦資料
+ * （作者已同意使用與參考，2026-12-21；網站註明出處）。
  *
  * - 原始檔是 TypeScript，只用 TypeScript 編譯器「解析」成語法樹後讀字面值，不執行下載來的程式碼
  * - 克制原因寫在每筆關係的行尾註解（「A克制B：原因」），取冒號後面
@@ -12,14 +12,14 @@
  *   synergies: [搭檔, 被搭配的英雄, 強度 1~3, 原因 | null]
  *   maps:      { 官方地圖 ID: { tags, desc, heroes: [[英雄, 原因]] } }   heroes 順序同原資料
  *
- * 用法：cd scraper && npm install && node import-cyrus.ts
+ * 用法：cd scraper && npm install && node import-relations.ts
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as OpenCC from 'opencc-js'
 import ts from 'typescript'
-import { COMMIT, fetchSource, heroId, literal, parse, REPO } from './cyrus.ts'
+import { COMMIT, fetchSource, heroId, literal, parse, REPO } from './relations-source.ts'
 
 const FILES = ['heroData.ts', 'synergyRelations.ts', 'synergyReasons.ts', 'mapData.ts']
 
@@ -27,7 +27,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const OUT = join(ROOT, 'web', 'public', 'data', 'relations.json')
 
-/** cyrus 的英雄 ID → 官方 ID（其餘只是底線換連字號或完全相同） */
+/** 來源資料的英雄 ID → 官方 ID（其餘只是底線換連字號或完全相同） */
 const MAP_ID: Record<string, string> = {
   lijiang: 'lijiang-tower',
   grim_volcano: 'grimsvotn',
@@ -82,7 +82,7 @@ async function main() {
 
   // ---- 簡體文字 → 台灣繁體，英雄名換成官方譯名 ----
   const s2tw = OpenCC.Converter({ from: 'cn', to: 'twp' })
-  const names: [string, string][] = [] // [簡體名, cyrus id]
+  const names: [string, string][] = [] // [簡體名, 來源 id]
   for (const h of cHeroes) {
     // 單字名（小美在原資料叫「美」）不直接替換，否則「完美」會變「完小美」；改由下面的 meiRe 判斷
     if ([...h.name].length >= 2) names.push([h.name, h.id])

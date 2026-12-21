@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "scrape": "node scrape.ts",
-    "import-cyrus": "node import-cyrus.ts"
+    "import-relations": "node import-relations.ts"
   },
   "devDependencies": {
     "opencc-js": "^1.0.5",

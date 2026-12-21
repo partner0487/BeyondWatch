@@ -28,12 +28,12 @@ node scraper/scrape.ts   # Node 22.18 以上
 
 ## 克制、配合與地圖推薦資料
 
-`scraper/import-cyrus.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
+`scraper/import-relations.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
 
 ```bash
 cd scraper && npm install
 node build-skill-glossary.ts   # 技能名稱對照：大陸譯名 ↔ 官網台灣技能名，輸出 skill-glossary.json
-node import-cyrus.ts           # 要更新時先改 cyrus.ts 的 COMMIT
+node import-relations.ts       # 要更新時先改 relations-source.ts 的 COMMIT
 ```
 
 技能名稱：自動配對（`skill-glossary.json`）＋人工修正（`skill-aliases.json`：修正配錯的、刪掉和一般用詞撞名的如「飞行」「收割」、補上「睡眠针」「铃铛」這類簡稱）。單字技能名（源氏「闪」等）不替換。

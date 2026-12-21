@@ -1,10 +1,10 @@
-/** cyrus123456/Overwatch-2-Hero-Counters 的共用工具：固定版本下載、只讀字面值的 TS 解析、英雄 ID 對應 */
+/** 克制資料來源 repo 的共用工具：固定版本下載、只讀字面值的 TS 解析、英雄 ID 對應 */
 import ts from 'typescript'
 
 export const REPO = 'cyrus123456/Overwatch-2-Hero-Counters'
 export const COMMIT = '51ff671994326e7983eda86d5f8f5027906bfcab' // 固定版本，更新時改這裡
 
-/** cyrus 的英雄 ID → 官方 ID（其餘只是底線換連字號或完全相同） */
+/** 來源資料的英雄 ID → 官方 ID（其餘只是底線換連字號或完全相同） */
 const HERO_ID: Record<string, string> = { emrey: 'emre', feitianmao: 'jetpack-cat', soldier76: 'soldier-76' }
 export const heroId = (id: string) => HERO_ID[id] ?? id.replace(/_/g, '-')
 // ---------- 取檔 ----------
