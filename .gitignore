@@ -6,3 +6,8 @@ dist/
 Thumbs.db
 *.log
 .vscode/
+
+# 參考影片（太大，不進 git）
+*.mp4
+*.mkv
+__pycache__/

@@ -1,0 +1,145 @@
+import { useState } from 'react'
+import { ROLE_LABEL, ROLE_ORDER } from '../data/labels.ts'
+import type { Hero, Meta } from '../data/stats.ts'
+import type { PendingFace, Vision } from '../lib/vision.ts'
+import './VisionPanel.css'
+
+type Props = { vision: Vision; meta: Meta; heroById: Map<string, Hero> }
+
+/** 桌面版：按住 Tab 自動辨識的開關、狀態，以及「教它認英雄」 */
+export default function VisionPanel({ vision, meta, heroById }: Props) {
+  const { settings, update, status, match, pending } = vision
+  const [teach, setTeach] = useState(false)
+
+  let state: { text: string; tone: 'ok' | 'warn' | 'idle' }
+  if (!settings.enabled) state = { text: '已關閉', tone: 'idle' }
+  else if (!status?.ready) state = { text: '準備中…', tone: 'idle' }
+  else if (status.lastError) state = { text: status.lastError, tone: 'warn' }
+  else if (match) state = { text: `已辨識 ${status.scans} 次　擷取 ${match.captureMs} ms、辨識 ${match.analyzeMs} ms`, tone: 'ok' }
+  else state = { text: settings.testMode ? '測試模式：在任何視窗按 Tab 都會辨識' : '遊戲中按住 Tab 看計分面板，就會自動辨識', tone: 'idle' }
+
+  const me = match?.me != null ? match.ally[match.me]?.hero : null
+  const meHero = me ? heroById.get(me) : undefined
+
+  return (
+    <div className="vision">
+      <div className="vision-row">
+        <label className="switch">
+          <input type="checkbox" checked={settings.enabled} onChange={(e) => update({ enabled: e.target.checked })} />
+          <span>自動偵測（Tab 計分面板）</span>
+        </label>
+        <span className={`vision-state ${state.tone}`}>{state.text}</span>
+      </div>
+
+      {settings.enabled && (
+        <>
+          <div className="vision-row vision-opts">
+            <label className="check">
+              <input type="checkbox" checked={settings.autoFill} onChange={(e) => update({ autoFill: e.target.checked })} />
+              自動填入陣容
+            </label>
+            <label className="check" title="不限鬥陣特攻視窗：播影片測試用">
+              <input type="checkbox" checked={settings.testMode} onChange={(e) => update({ testMode: e.target.checked })} />
+              測試模式
+            </label>
+            <label className="check" title="每次辨識都保存整張畫面，回報辨識錯誤時用">
+              <input type="checkbox" checked={settings.saveSamples} onChange={(e) => update({ saveSamples: e.target.checked })} />
+              保存截圖
+            </label>
+            <button className="link" onClick={() => void vision.reset()}>
+              新的一場
+            </button>
+            <button className="link" onClick={() => void vision.openFolder()}>
+              開啟資料夾
+            </button>
+          </div>
+
+          {match && (
+            <div className="vision-row vision-found">
+              {meHero && (
+                <span className="chip">
+                  你：<img src={meHero.portrait} alt="" />
+                  {meHero.name}
+                </span>
+              )}
+              {match.bans.length > 0 && (
+                <span className="chip ban">
+                  被禁：
+                  {match.bans.map((id) => {
+                    const h = heroById.get(id)
+                    return h ? <img key={id} src={h.portrait} alt={h.name} title={h.name} /> : null
+                  })}
+                </span>
+              )}
+              {[...match.ally, ...match.enemy].some((s) => s.hero && !s.sure) && (
+                <span className="muted small">虛線框：還沒學過的頭像，是粗略比對的結果</span>
+              )}
+            </div>
+          )}
+
+          {pending.length > 0 && (
+            <div className="vision-teach">
+              <button className="link" onClick={() => setTeach(!teach)}>
+                {teach ? '收起' : `教它認英雄（${pending.length} 張待確認）`}
+              </button>
+              {teach && (
+                <>
+                  <p className="muted small">
+                    這些頭像還沒學過，目前是粗略猜的。選對英雄按確定，之後就能準確辨識；每隻英雄教一次就夠了。
+                  </p>
+                  <div className="teach-grid">
+                    {pending.map((p) => (
+                      <TeachCard key={p.file} face={p} meta={meta} onLabel={vision.label} onDiscard={vision.discard} />
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function TeachCard({
+  face,
+  meta,
+  onLabel,
+  onDiscard,
+}: {
+  face: PendingFace
+  meta: Meta
+  onLabel: (file: string, hero: string) => Promise<void>
+  onDiscard: (file: string) => Promise<void>
+}) {
+  const [hero, setHero] = useState(face.guess)
+  return (
+    <div className="teach-card">
+      <img src={face.src} alt="待確認的頭像" />
+      <select value={hero} onChange={(e) => setHero(e.target.value)} aria-label="這是哪隻英雄">
+        <option value="">選擇英雄</option>
+        {ROLE_ORDER.map((r) => (
+          <optgroup key={r} label={ROLE_LABEL[r]}>
+            {meta.heroes
+              .filter((h) => h.role === r)
+              .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'))
+              .map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.name}
+                </option>
+              ))}
+          </optgroup>
+        ))}
+      </select>
+      <div className="teach-actions">
+        <button disabled={!hero} onClick={() => void onLabel(face.file, hero)}>
+          確定
+        </button>
+        <button className="link" onClick={() => void onDiscard(face.file)}>
+          刪除
+        </button>
+      </div>
+    </div>
+  )
+}

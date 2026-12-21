@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "BeyondWatch 桌面版：鬥陣特攻 2 陣容、數據與禁用推薦"
 edition = "2024"
 rust-version = "1.92"
+default-run = "beyondwatch"
 
 [lib]
 name = "beyondwatch_lib"
@@ -22,3 +23,15 @@ tauri-plugin-opener = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"
 tauri-plugin-single-instance = "2"
+# 畫面辨識（只在 Windows）
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-capture = "2.0.1"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }

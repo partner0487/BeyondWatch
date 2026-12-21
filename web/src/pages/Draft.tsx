@@ -16,6 +16,9 @@ import HeroGrid from '../components/HeroGrid.tsx'
 import RecCard from '../components/RecCard.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import { indexRelations, recommend, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
+import { isDesktop } from '../lib/desktop.ts'
+import { SLOT_ROLES, useVision } from '../lib/vision.ts'
+import VisionPanel from '../components/VisionPanel.tsx'
 import './Draft.css'
 
 type Team = 'ally' | 'enemy'
@@ -37,6 +40,7 @@ export default function Draft() {
   const valid = (ids: string[]) => (meta ? ids.filter((id) => heroById.has(id)) : ids)
   const allies = valid(list(params.get('a')))
   const enemies = valid(list(params.get('e')))
+  const bans = valid(list(params.get('b')))
   const region = (Object.keys(REGION_LABEL).includes(params.get('region') ?? '') ? params.get('region') : DEFAULTS.region) as Query['region']
   const tier = Object.keys(TIER_LABEL).includes(params.get('tier') ?? '') ? params.get('tier')! : DEFAULTS.tier
   const map = meta?.maps.some((m) => m.id === params.get('map')) ? params.get('map')! : ''
@@ -51,6 +55,31 @@ export default function Draft() {
     }
     setParams(next, { replace: true })
   }
+
+  // ---- 桌面版：按 Tab 辨識計分面板，自動填入 ----
+  const vision = useVision(meta)
+  const visionAt = vision.match?.at ?? 0
+  const autoFill = vision.settings.autoFill
+  useEffect(() => {
+    const m = vision.match
+    if (!isDesktop || !m || !autoFill) return
+    const me = m.me
+    const pick = (slots: typeof m.ally, skip?: number | null) =>
+      [...new Set(slots.flatMap((s, i) => (i !== skip && s.hero ? [s.hero] : [])))]
+    const patch: Record<string, string> = {
+      a: pick(m.ally, me).join(','),
+      e: pick(m.enemy).join(','),
+      b: m.bans.join(','),
+    }
+    if (me != null) patch.role = SLOT_ROLES[me]
+    set(patch)
+    // 只在有新結果時填入；之後手動修改不會被蓋掉
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visionAt, autoFill])
+  /** 粗略比對（還沒學過）的英雄：畫虛線框 */
+  const guessed = new Set(
+    vision.match && autoFill ? [...vision.match.ally, ...vision.match.enemy].flatMap((s) => (s.hero && !s.sure ? [s.hero] : [])) : [],
+  )
 
   useEffect(() => {
     Promise.all([loadMeta(), loadRelations()]).then(
@@ -91,6 +120,7 @@ export default function Draft() {
   const canAdd = (t: Team, h: Hero) => {
     const ids = teamIds(t)
     if (ids.includes(h.id)) return true // 已在隊上 → 點了是移除
+    if (bans.includes(h.id)) return false
     if (t === 'ally' && ids.length >= 4) return false
     return count(ids, h.role) < capacity(t, h.role)
   }
@@ -111,7 +141,7 @@ export default function Draft() {
   // 只有 55 隻英雄，每次重算即可
   const recs: Recommendation[] =
     meta && idx && stats !== undefined
-      ? recommend({ heroes: meta.heroes, idx, stats, allies, enemies, map: map || null, role: effectiveRole })
+      ? recommend({ heroes: meta.heroes.filter((h) => !bans.includes(h.id)), idx, stats, allies, enemies, map: map || null, role: effectiveRole })
       : []
 
   const byRole = (r: Role) => recs.filter((x) => x.hero.role === r)
@@ -178,6 +208,23 @@ export default function Draft() {
         </div>
       </div>
 
+      {isDesktop && <VisionPanel vision={vision} meta={meta} heroById={heroById} />}
+
+      {bans.length > 0 && (
+        <div className="bans-row">
+          <span className="muted">已禁用</span>
+          {bans.map((id) => {
+            const h = heroById.get(id)!
+            return (
+              <button key={id} className="ban-chip" title={`取消禁用 ${h.name}`} onClick={() => set({ b: bans.filter((x) => x !== id).join(',') })}>
+                <img src={h.portrait} alt="" />
+                {h.name}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
       <div className="teams">
         {(['ally', 'enemy'] as Team[]).map((t) => (
           <div
@@ -218,13 +265,13 @@ export default function Draft() {
                   return h ? (
                     <button
                       key={id}
-                      className="slot filled"
+                      className={`slot filled${guessed.has(id) ? ' guessed' : ''}`}
                       style={{ '--hero': h.color } as CSSProperties}
                       onClick={(e) => {
                         e.stopPropagation()
                         toggle(t, id)
                       }}
-                      title={`移除 ${h.name}`}
+                      title={guessed.has(id) ? `${h.name}（粗略比對，可能不準）：點一下移除` : `移除 ${h.name}`}
                     >
                       <img src={h.portrait} alt="" />
                       <span>{h.name}</span>
@@ -251,7 +298,9 @@ export default function Draft() {
         }
         pressed={(h) => teamIds(active).includes(h.id)}
         classFor={(h) => `${allies.includes(h.id) ? 'in-ally' : ''} ${enemies.includes(h.id) ? 'in-enemy' : ''}`}
-        disabledReason={(h) => (canAdd(active, h) ? null : `${TEAM_LABEL[active]}的${ROLE_LABEL[h.role]}已滿`)}
+        disabledReason={(h) =>
+          canAdd(active, h) ? null : bans.includes(h.id) ? `${h.name} 已被禁用` : `${TEAM_LABEL[active]}的${ROLE_LABEL[h.role]}已滿`
+        }
         onPick={(h) => toggle(active, h.id)}
       />
 

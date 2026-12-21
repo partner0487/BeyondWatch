@@ -60,6 +60,34 @@ npm run dev     # 開發：會自動啟動 web 的 Vite
 npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的安裝檔
 ```
 
+### 自動辨識陣容（按 Tab）
+
+桌面版在鬥陣特攻是前景視窗時，按下 **Tab** 會抓一張畫面辨識計分面板（不會一直截圖，平常不吃效能），結果自動填進「陣容推薦」頁：
+
+- 我方、敵方英雄（依計分面板順序：1 坦、2 輸出、2 輔助），自己是哪一列（自動選「我要玩」的位置）
+- 本場被禁的英雄（推薦裡會排除）
+- 局內換角也跟得上：每按一次 Tab 就更新；陣亡、不確定的格子沿用上一次的結果
+- 從按下到抓到畫面通常 10 ms 內，辨識約 0.1 秒
+
+陣容推薦頁的「自動偵測」面板可以：
+
+- **測試模式**：不限前景視窗（例如全螢幕播放錄影時按 Tab），用完記得關
+- **保存截圖**：每次按 Tab 的畫面存到資料夾（沒認出計分面板的存成 `miss_*.jpg`），方便回報問題
+- **教它認英雄**：只有部分英雄有遊戲內頭像模板，其他英雄先用官網立繪粗略比對，猜的格子會出現在這裡讓你確認，確認後就學起來
+- **新的一場**：清掉這場累積的結果
+
+限制：只支援 16:9、遊戲畫面填滿整個螢幕（全螢幕或無邊框視窗）；地圖還不會自動辨識。
+
+辨識用的模板在 `desktop/src-tauri/assets/vision.pack`，由參考錄影產生（錄影太大，不進 git）：
+
+```bash
+python vision/build_assets.py Rank_ref.mp4        # 重建模板包
+cd desktop/src-tauri
+cargo run --release --bin analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖
+```
+
+除錯紀錄：`%TEMP%\beyondwatch-vision.log`；學到的頭像、待確認、截圖在 `%APPDATA%\app.beyondwatch.desktop\vision\`。
+
 程式圖示原檔在 `assets-src/icon/`，改完用 `npx tauri icon ../assets-src/icon/icon.png` 重新產生。
 
 ## 部署

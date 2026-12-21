@@ -1,0 +1,135 @@
+/**
+ * 桌面版畫面辨識（desktop/src-tauri/src/vision）：按住 Tab 時辨識計分面板。
+ * 網站版不會載入 Tauri 的程式（都用動態 import）。
+ */
+import { useCallback, useEffect, useState } from 'react'
+import { loadMeta, type Meta, type Role } from '../data/stats.ts'
+import { isDesktop } from './desktop.ts'
+
+export type VisionSlot = { hero: string | null; sure: boolean }
+export type VisionMatch = {
+  bans: string[]
+  ally: VisionSlot[]
+  enemy: VisionSlot[]
+  /** 自己在我方第幾列 */
+  me: number | null
+  captureMs: number
+  analyzeMs: number
+  at: number
+}
+export type VisionStatus = {
+  enabled: boolean
+  testMode: boolean
+  ready: boolean
+  gameFocused: boolean
+  lastError: string | null
+  learned: number
+  pending: number
+  scans: number
+}
+export type PendingFace = { file: string; guess: string; src: string }
+export type VisionSettings = {
+  /** 按 Tab 時辨識 */
+  enabled: boolean
+  /** 辨識結果自動填進陣容推薦 */
+  autoFill: boolean
+  /** 不限前景視窗（用影片測試） */
+  testMode: boolean
+  /** 保存每次辨識的整張畫面 */
+  saveSamples: boolean
+}
+
+/** 計分面板每隊依序：1 坦、2 輸出、2 輔助 */
+export const SLOT_ROLES: Role[] = ['tank', 'damage', 'damage', 'support', 'support']
+
+const KEY = 'bw-vision'
+const DEFAULT_SETTINGS: VisionSettings = { enabled: true, autoFill: true, testMode: false, saveSamples: false }
+
+function loadSettings(): VisionSettings {
+  try {
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
+
+async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import('@tauri-apps/api/core')
+  return invoke<T>(cmd, args)
+}
+
+async function listen<T>(event: string, cb: (payload: T) => void): Promise<() => void> {
+  const { listen } = await import('@tauri-apps/api/event')
+  return listen<T>(event, (e) => cb(e.payload))
+}
+
+function configure(meta: Meta, settings: VisionSettings) {
+  const roles = Object.fromEntries(meta.heroes.map((h) => [h.id, h.role]))
+  return invoke('vision_configure', { config: { enabled: settings.enabled, testMode: settings.testMode, saveSamples: settings.saveSamples, roles } })
+}
+
+/** 桌面版一開就啟動辨識（不管停在哪一頁，按 Tab 都會辨識；結果到陣容推薦頁再填入） */
+export function bootVision() {
+  if (!isDesktop) return
+  loadMeta().then((meta) => configure(meta, loadSettings()), () => {})
+}
+
+/** 辨識狀態、最新結果、設定；meta 載入後才會把英雄角色交給辨識程式 */
+export function useVision(meta: Meta | null) {
+  const [settings, setSettings] = useState<VisionSettings>(loadSettings)
+  const [status, setStatus] = useState<VisionStatus | null>(null)
+  const [match, setMatch] = useState<VisionMatch | null>(null)
+  const [pending, setPending] = useState<PendingFace[]>([])
+
+  useEffect(() => {
+    if (!isDesktop) return
+    const offs: Promise<() => void>[] = [
+      listen<VisionStatus>('vision-status', setStatus),
+      listen<VisionMatch>('vision-match', (m) => setMatch(m.at ? m : null)),
+    ]
+    invoke<VisionStatus>('vision_status').then(setStatus, () => {})
+    invoke<VisionMatch | null>('vision_last').then((m) => m && setMatch(m), () => {})
+    return () => offs.forEach((p) => p.then((off) => off()))
+  }, [])
+
+  useEffect(() => {
+    if (!isDesktop || !meta) return
+    localStorage.setItem(KEY, JSON.stringify(settings))
+    void configure(meta, settings)
+  }, [meta, settings])
+
+  const refreshPending = useCallback(() => {
+    if (isDesktop) invoke<PendingFace[]>('vision_pending').then(setPending, () => {})
+  }, [])
+  const pendingCount = status?.pending ?? 0
+  useEffect(() => {
+    // 待確認數量變了就重抓清單（事件回呼裡做，不在 render 時 setState）
+    if (!isDesktop) return
+    let alive = true
+    invoke<PendingFace[]>('vision_pending').then((p) => alive && setPending(p), () => {})
+    return () => {
+      alive = false
+    }
+  }, [pendingCount])
+
+  return {
+    settings,
+    update: (patch: Partial<VisionSettings>) => setSettings((s) => ({ ...s, ...patch })),
+    status,
+    match,
+    pending,
+    refreshPending,
+    reset: () => invoke('vision_reset'),
+    label: async (file: string, hero: string) => {
+      await invoke('vision_label', { file, hero })
+      setPending((p) => p.filter((x) => x.file !== file))
+    },
+    discard: async (file: string) => {
+      await invoke('vision_discard', { file })
+      setPending((p) => p.filter((x) => x.file !== file))
+    },
+    openFolder: () => invoke('vision_open_folder'),
+  }
+}
+
+export type Vision = ReturnType<typeof useVision>

@@ -1,0 +1,99 @@
+"""產生桌面版辨識用的模板包 desktop/src-tauri/assets/vision.pack
+
+來源：
+- 參考影片（Rank_ref.mp4，不進 git）：禁用投票畫面的英雄格子（遊戲內「選角卡」畫風，51 隻，用來辨識被禁英雄）、
+  計分面板的 2D 頭像（影片裡出現過的英雄）、未知敵人的「?」
+- 官網 3D 頭像（meta.json 的 portrait）：計分面板 2D 頭像還沒收集到的英雄，用顏色＋構圖粗略比對
+
+格式：4 bytes 小端序表頭長度 + JSON 表頭 + 各 PNG 檔接在後面
+用法：python vision/build_assets.py Rank_ref.mp4
+"""
+import io, json, os, struct, subprocess, sys, urllib.request
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, os.path.dirname(__file__))
+from grid import cells, CELL
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+OUT = os.path.join(ROOT, 'desktop/src-tauri/assets/vision.pack')
+SLOT_X, SLOT_W, SLOT_H = 24, 72, 66  # 頭像格：表頭左端 + 24，寬 72、高 66
+ALLY_Y = [188 + 66 * k for k in range(5)]
+ENEMY_Y = [594 + 66 * k for k in range(5)]
+
+# 計分面板 2D 頭像：(影片秒數, 隊伍, 第幾列, 英雄)
+SLOTS_2D = [
+    (314, 'ally', 0, 'hazard'), (314, 'ally', 1, 'cassidy'), (314, 'ally', 2, 'sierra'), (314, 'ally', 3, 'zenyatta'),
+    (314, 'ally', 4, 'kiriko'), (389, 'enemy', 0, 'orisa'), (389, 'enemy', 1, 'genji'), (389, 'enemy', 2, 'cassidy'),
+    (389, 'enemy', 3, 'kiriko'), (389, 'enemy', 4, 'lifeweaver'), (533, 'ally', 0, 'winston'), (533, 'ally', 1, 'anran'),
+]
+UNKNOWN = (314, 'enemy', 0)
+
+
+def frame(video, t):
+    raw = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-ss', str(t), '-i', video, '-frames:v', '1',
+                          '-f', 'image2pipe', '-vcodec', 'png', '-'], capture_output=True, check=True).stdout
+    im = Image.open(io.BytesIO(raw)).convert('RGB')
+    assert im.size == (1920, 1080), im.size
+    return im
+
+
+def panel_left(im):
+    a = np.asarray(im)[170:176].mean(0).mean(1)
+    for x in range(150, 700):
+        if (a[x:x + 200] > 170).all():
+            return x
+    raise ValueError('找不到計分面板')
+
+
+def png(im):
+    b = io.BytesIO()
+    im.save(b, 'PNG', optimize=True)
+    return b.getvalue()
+
+
+def main(video):
+    meta = json.load(open(os.path.join(ROOT, 'web/public/data/meta.json'), encoding='utf8'))
+    items, blobs = [], []
+
+    def add(kind, hid, im):
+        data = png(im)
+        items.append({'kind': kind, 'id': hid, 'len': len(data)})
+        blobs.append(data)
+
+    # 1) 選角卡畫風（禁用英雄）：236 秒的畫面最乾淨；碧姬那格被滑鼠放大，改用 249 秒
+    a, b = frame(video, 236), frame(video, 249)
+    for h, x, y in cells():
+        add('card', h, (b if h == 'brigitte' else a).crop((x, y, x + CELL, y + CELL)))
+
+    # 2) 計分面板 2D 頭像、未知敵人
+    cache = {}
+    def slot(t, team, row):
+        if t not in cache:
+            cache[t] = frame(video, t)
+        im = cache[t]
+        L = panel_left(im)
+        y = (ALLY_Y if team == 'ally' else ENEMY_Y)[row]
+        return im.crop((L + SLOT_X, y, L + SLOT_X + SLOT_W, y + SLOT_H))
+    for t, team, row, h in SLOTS_2D:
+        add('face2d', h, slot(t, team, row))
+    add('unknown', '', slot(*UNKNOWN))
+
+    # 3) 官網 3D 頭像（縮成 96px，保留透明度）
+    for h in meta['heroes']:
+        with urllib.request.urlopen(h['portrait']) as r:
+            im = Image.open(io.BytesIO(r.read())).convert('RGBA').resize((96, 96), Image.LANCZOS)
+        add('face3d', h['id'], im)
+
+    head = json.dumps({'items': items}, ensure_ascii=False).encode()
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, 'wb') as f:
+        f.write(struct.pack('<I', len(head)))
+        f.write(head)
+        for d in blobs:
+            f.write(d)
+    print(f'{len(items)} 張模板 → {OUT}（{os.path.getsize(OUT) / 1024:.0f} KB）')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'Rank_ref.mp4'))

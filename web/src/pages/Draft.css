@@ -93,3 +93,21 @@
   .slot img { width: 42px; height: 42px; }
   .search { width: 100%; }
 }
+
+/* 被禁英雄（自動偵測或網址 b=） */
+.bans-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1rem; font-size: 0.85rem; }
+.ban-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.25rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--damage) 55%, transparent);
+  background: color-mix(in srgb, var(--damage) 12%, transparent);
+  color: var(--text);
+  cursor: pointer;
+}
+.ban-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; filter: grayscale(0.5); }
+.ban-chip:hover { text-decoration: line-through; }
+/* 粗略比對出來的英雄 */
+.slot.filled.guessed { outline: 2px dashed color-mix(in srgb, var(--hero, #fff) 70%, transparent); outline-offset: -2px; }

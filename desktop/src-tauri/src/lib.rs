@@ -2,7 +2,10 @@
 //! - 全域快捷鍵 Alt+Shift+B 顯示／隱藏視窗（遊戲中也能叫出來）
 //! - 只允許開一個：重複開啟時把原本的視窗叫到前面
 //! - 記住視窗位置與大小
+//! - 畫面辨識：按住 Tab 時辨識計分面板，自動填入雙方陣容（vision/）
 //! 置頂、精簡模式、外部連結由前端透過 Tauri API 控制（web/src/lib/desktop.ts）。
+
+pub mod vision;
 
 use tauri::{AppHandle, Manager};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -50,18 +53,27 @@ pub fn run() {
     )
     .setup(move |app| {
       if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
+        app
+          .handle()
+          .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
       }
+      vision::init(app.handle());
       // 快捷鍵被其他程式占用時不要讓整個程式起不來
       if let Err(e) = app.global_shortcut().register(toggle) {
         log::warn!("無法註冊快捷鍵 Alt+Shift+B：{e}");
       }
       Ok(())
     })
+    .invoke_handler(tauri::generate_handler![
+      vision::vision_configure,
+      vision::vision_status,
+      vision::vision_last,
+      vision::vision_reset,
+      vision::vision_pending,
+      vision::vision_label,
+      vision::vision_discard,
+      vision::vision_open_folder,
+    ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
 }
