@@ -5,6 +5,9 @@ use std::sync::mpsc::Sender;
 
 use windows::Win32::Foundation::{CloseHandle, HWND};
 use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFOEXW, MonitorFromWindow};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+  CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_TAB};
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
@@ -90,4 +93,29 @@ pub fn foreground() -> Option<(String, String)> {
 
 pub fn is_overwatch(exe: &str) -> bool {
   exe.eq_ignore_ascii_case("Overwatch.exe")
+}
+
+/// 鬥陣特攻有沒有在執行（不管在不在前景）：列出所有程序找 Overwatch.exe。
+pub fn overwatch_running() -> bool {
+  unsafe {
+    let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
+      return false;
+    };
+    let mut e = PROCESSENTRY32W {
+      dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
+      ..Default::default()
+    };
+    let mut found = false;
+    let mut ok = Process32FirstW(snap, &mut e).is_ok();
+    while ok {
+      let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+      if is_overwatch(&String::from_utf16_lossy(&e.szExeFile[..n])) {
+        found = true;
+        break;
+      }
+      ok = Process32NextW(snap, &mut e).is_ok();
+    }
+    let _ = CloseHandle(snap);
+    found
+  }
 }

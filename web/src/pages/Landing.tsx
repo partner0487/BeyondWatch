@@ -1,10 +1,31 @@
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import SoundToggle from '../components/SoundToggle.tsx'
 import UltMeter from '../components/UltMeter.tsx'
+import { gameRunning, isDesktop } from '../lib/desktop.ts'
 import './Landing.css'
+
+// 只在程式剛開啟時檢查一次；之後從導覽列回到首頁就照常顯示
+let launchChecked = false
 
 export default function Landing() {
   const navigate = useNavigate()
+  // 桌面版剛開啟：先看遊戲有沒有在跑，檢查完之前不畫開場畫面（避免閃一下）
+  const [checking, setChecking] = useState(isDesktop && !launchChecked)
+  useEffect(() => {
+    if (!checking) return
+    launchChecked = true
+    let alive = true
+    gameRunning().then((running) => {
+      if (!alive) return
+      if (running) navigate('/draft', { replace: true })
+      else setChecking(false)
+    })
+    return () => {
+      alive = false
+    }
+  }, [checking, navigate])
+  if (checking) return <main className="landing" />
   return (
     <main className="landing">
       <div className="landing-bg" aria-hidden="true" />

@@ -67,6 +67,7 @@ pub fn run() {
     .invoke_handler(tauri::generate_handler![
       vision::vision_configure,
       vision::vision_status,
+      vision::game_running,
       vision::vision_last,
       vision::vision_reset,
       vision::vision_simulate,

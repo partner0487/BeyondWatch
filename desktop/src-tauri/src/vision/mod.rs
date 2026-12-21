@@ -720,6 +720,19 @@ pub fn vision_status(app: AppHandle) -> Status {
   app.state::<Vision>().status.lock().unwrap().clone()
 }
 
+/// 開啟程式時用：鬥陣特攻正在執行就跳過開場畫面。
+#[tauri::command]
+pub fn game_running() -> bool {
+  #[cfg(windows)]
+  {
+    win::overwatch_running()
+  }
+  #[cfg(not(windows))]
+  {
+    false
+  }
+}
+
 #[tauri::command]
 pub fn vision_last(app: AppHandle) -> Option<MatchOut> {
   app.state::<Vision>().last.lock().unwrap().clone()

@@ -45,3 +45,14 @@ export function interceptExternalLinks() {
     await openUrl(url.href)
   })
 }
+
+/** 桌面版：鬥陣特攻正在執行嗎（網站版或失敗都回 false） */
+export async function gameRunning(): Promise<boolean> {
+  if (!isDesktop) return false
+  try {
+    const { invoke } = await import('@tauri-apps/api/core')
+    return await invoke<boolean>('game_running')
+  } catch {
+    return false
+  }
+}
