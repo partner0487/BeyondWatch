@@ -196,6 +196,166 @@ pub fn read_banner(r: &Ocr, v: &View, maps: &[MapNames]) -> Option<(String, Opti
   Some((id, sub, side))
 }
 
+/// 禁用階段的兩個畫面（遊戲在前景時每秒看一次，不用按 Tab）
+#[derive(Debug, Clone, PartialEq)]
+pub enum BanScreen {
+  /// 「禁用英雄 N」投票中
+  Vote,
+  /// 「禁用結果」：被禁的英雄（畫面上每張頭像下面有名字）
+  Result(Vec<String>),
+}
+
+/// 投票畫面標題「禁用英雄 N」、結果畫面標題「禁用結果」、結果畫面的英雄名那一行（1080p）
+const BAN_VOTE_TITLE: (f64, f64, usize, usize) = (760.0, 160.0, 500, 80);
+const BAN_RESULT_TITLE: (f64, f64, usize, usize) = (760.0, 40.0, 500, 100);
+const BAN_RESULT_NAMES: (f64, f64, usize, usize) = (250.0, 570.0, 1420, 60);
+
+/// 白字（不限亮度到純白，淺灰也算）轉成白底黑字；小字放大 scale 倍
+fn white_text(v: &View, (x, y, w, h): (f64, f64, usize, usize), scale: usize) -> Rgb {
+  let img = v.get(x, y, w, h);
+  let img = if scale > 1 { img.resize(img.w * scale, img.h * scale) } else { img };
+  ink(&img, |[r, g, b]| {
+    let (lo, hi) = (r.min(g).min(b) as f64, r.max(g).max(b) as f64);
+    ramp(lo, 140.0, 200.0) * ramp(60.0 - (hi - lo), 0.0, 30.0)
+  })
+}
+
+pub fn is_ban_vote_title(line: &str) -> bool {
+  let t: String = norm(line).into_iter().collect();
+  t.contains("禁用英雄") || (t.contains("禁用") && t.contains("英雄"))
+}
+
+pub fn is_ban_result_title(line: &str) -> bool {
+  let t: String = norm(line).into_iter().collect();
+  t.contains("禁用") && (t.contains("結果") || t.contains("结果"))
+}
+
+/// 切大段（一隻英雄）時太窄的是雜點；切小段（圖示和名字分開）時都留著
+fn min_w(gap: usize) -> usize {
+  if gap >= 30 { 30 } else { 0 }
+}
+
+/// 白底黑字圖裡有字的直行，空白超過 gap 就切開；回傳 (起, 迄)
+fn ink_segments(img: &Rgb, gap: usize) -> Vec<(usize, usize)> {
+  let dark = |x: usize| (0..img.h).any(|y| img.px(x, y)[0] < 128);
+  let mut out: Vec<(usize, usize)> = vec![];
+  for x in 0..img.w {
+    if !dark(x) {
+      continue;
+    }
+    match out.last_mut() {
+      Some(last) if x - last.1 <= gap => last.1 = x,
+      _ => out.push((x, x)),
+    }
+  }
+  out.into_iter().filter(|(a, b)| b - a >= min_w(gap)).collect()
+}
+
+/// 讀出來的字最像哪隻英雄的名字：共同字數 ÷ 較長的長度，至少一半、而且要比第二名明顯高
+pub fn closest_name(line: &str, names: &[MapNames]) -> Option<(f64, String)> {
+  let text: Vec<char> = norm(line).into_iter().filter(|c| !c.is_ascii_digit()).collect();
+  if text.is_empty() {
+    return None;
+  }
+  let mut scored: Vec<(f64, &str)> = names
+    .iter()
+    .map(|m| {
+      let s = m
+        .names
+        .iter()
+        .map(|n| {
+          let n = norm(n);
+          lcs(&text, &n) as f64 / text.len().max(n.len()) as f64
+        })
+        .fold(0.0, f64::max);
+      (s, m.id.as_str())
+    })
+    .collect();
+  scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+  let (s, id) = scored[0];
+  let second = scored.get(1).map_or(0.0, |x| x.0);
+  (s >= 0.5 && s - second >= 0.2).then(|| (s, id.to_string()))
+}
+
+/// 一行文字裡依序出現的英雄（名稱長的先配，避免短名稱吃掉長名稱的一部分）
+pub fn find_names(line: &str, names: &[MapNames]) -> Vec<String> {
+  let text = norm(line);
+  let mut taken = vec![false; text.len()];
+  let mut found: Vec<(usize, String)> = vec![];
+  let mut all: Vec<(&str, Vec<char>)> = names
+    .iter()
+    .flat_map(|m| m.names.iter().map(move |n| (m.id.as_str(), norm(n))))
+    .filter(|(_, n)| n.len() >= 2)
+    .collect();
+  all.sort_by(|a, b| b.1.len().cmp(&a.1.len()));
+  for (id, n) in all {
+    if n.len() > text.len() || found.iter().any(|(_, f)| f == id) {
+      continue;
+    }
+    if let Some(at) =
+      (0..=text.len().saturating_sub(n.len())).find(|&i| text[i..i + n.len()] == n[..] && !taken[i..i + n.len()].iter().any(|&t| t))
+    {
+      taken[at..at + n.len()].iter_mut().for_each(|t| *t = true);
+      found.push((at, id.to_string()));
+    }
+  }
+  found.sort();
+  found.into_iter().map(|(_, id)| id).collect()
+}
+
+#[cfg(windows)]
+pub fn read_ban_screen(r: &Ocr, v: &View, heroes: &[MapNames]) -> Option<BanScreen> {
+  let mut vote = false;
+  // 標題是斜體：先拉正
+  r.read_with(
+    &italic_white(&v.get(BAN_VOTE_TITLE.0, BAN_VOTE_TITLE.1, BAN_VOTE_TITLE.2, BAN_VOTE_TITLE.3)),
+    |s| {
+      vote = is_ban_vote_title(s);
+      vote
+    },
+  );
+  if vote {
+    return Some(BanScreen::Vote);
+  }
+  let mut result = false;
+  r.read_with(&white_text(v, BAN_RESULT_TITLE, 1), |s| {
+    result = is_ban_result_title(s);
+    result
+  });
+  if !result {
+    return None;
+  }
+  // 名字之間隔很開、字又小，整行讀常漏字：依空白切成一段一段（每段一隻英雄），各自讀、找最像的名字
+  let line = white_text(v, BAN_RESULT_NAMES, 2);
+  let mut bans = vec![];
+  for (x0, x1) in ink_segments(&line, 60) {
+    // 名字左邊有職責圖示（圓圈裡的盾牌、三條線、十字），會被讀成怪字：有隔開的話把第一小段切掉
+    let x0 = match ink_segments(&line.crop(x0 as i64, 0, x1 - x0 + 1, line.h), 14).as_slice() {
+      [first, second, ..] if first.1 - first.0 <= 56 => x0 + second.0,
+      _ => x0,
+    };
+    let piece = line.crop(x0 as i64 - 16, 0, x1 - x0 + 32, line.h);
+    let mut best: Option<(f64, String)> = None;
+    r.read_with(&piece, |s| {
+      if std::env::var("BW_BAN_DEBUG").is_ok() {
+        eprintln!("ban name OCR {x0}: {s:?}");
+      }
+      if let Some(m) = closest_name(s, heroes) {
+        if best.as_ref().is_none_or(|b| m.0 > b.0) {
+          best = Some(m);
+        }
+      }
+      best.as_ref().is_some_and(|b| b.0 >= 0.99)
+    });
+    if let Some((_, id)) = best {
+      if !bans.contains(&id) {
+        bans.push(id);
+      }
+    }
+  }
+  Some(BanScreen::Result(bans))
+}
+
 /// 只留下字母、數字、中日文字，英文轉小寫（比對用）
 fn norm(s: &str) -> Vec<char> {
   s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()

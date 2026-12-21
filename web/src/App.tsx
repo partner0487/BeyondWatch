@@ -1,5 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Layout from './components/Layout.tsx'
+import VisionNav from './components/VisionNav.tsx'
+import { isDesktop } from './lib/desktop.ts'
 import Bans from './pages/Bans.tsx'
 import Draft from './pages/Draft.tsx'
 import Heroes from './pages/Heroes.tsx'
@@ -8,6 +10,7 @@ import Landing from './pages/Landing.tsx'
 export default function App() {
   return (
     <BrowserRouter>
+      {isDesktop && <VisionNav />}
       <Routes>
         <Route index element={<Landing />} />
         <Route element={<Layout />}>

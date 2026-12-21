@@ -91,6 +91,8 @@ export default function Draft() {
         // 換了一場、還沒按 Tab：清掉上一場的英雄
         Object.assign(patch, { a: '', e: '', b: '', me: '' })
       }
+      // 禁用結果畫面讀到的被禁英雄
+      if (m.bans.length) patch.b = m.bans.join(',')
       // 預選畫面：自己的職責、隊友的偏好英雄（第一個是自己）
       if (m.myRole) patch.role = m.myRole
       const prefs = [...new Set(m.prefs.slice(1).filter((h): h is string => !!h))]

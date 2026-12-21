@@ -36,6 +36,19 @@ fn main() {
       Some(MapNames { id, names })
     })
     .collect();
+  let heroes: Vec<MapNames> = meta["heroes"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .filter_map(|h| {
+      let id = h["id"].as_str()?.to_string();
+      let names = [&h["name"], &h["nameEn"]]
+        .iter()
+        .filter_map(|v| v.as_str().map(String::from))
+        .collect();
+      Some(MapNames { id, names })
+    })
+    .collect();
   #[cfg(windows)]
   let reader = ocr::Ocr::new();
   let t = Instant::now();
@@ -78,6 +91,10 @@ fn main() {
             println!("  預選 {name}: 職責 {:?} 偏好 {} 地圖 {map:?} {texts:?}", pre.role, prefs.join(" "));
           }
           let t = Instant::now();
+          let tb = Instant::now();
+          if let Some(b) = ocr::read_ban_screen(&reader, &v, &heroes) {
+            println!("  禁用畫面 {name}: {b:?} ({:?})", tb.elapsed());
+          }
           let got = ocr::read_banner(&reader, &v, &maps);
           if got.is_some() || std::env::var("BW_BANNER_ALL").is_ok() {
             println!("  banner {name}: {got:?} ({:?})", t.elapsed());

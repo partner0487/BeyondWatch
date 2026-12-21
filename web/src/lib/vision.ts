@@ -29,6 +29,8 @@ export type VisionMatch = {
   myRole: Role | null
   /** 預選畫面：隊友的偏好英雄（第一個是自己） */
   prefs: (string | null)[]
+  /** 禁用階段：ban＝投票中、banned＝看到禁用結果；比賽開始後是 null */
+  phase: 'ban' | 'banned' | null
   captureMs: number
   analyzeMs: number
   at: number
@@ -61,7 +63,7 @@ export const SLOT_ROLES: Role[] = ['tank', 'damage', 'damage', 'support', 'suppo
 const KEY = 'bw-vision'
 const DEFAULT_SETTINGS: VisionSettings = { enabled: true, autoFill: true, testMode: false, saveSamples: false }
 
-function loadSettings(): VisionSettings {
+export function loadSettings(): VisionSettings {
   try {
     return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
   } catch {
@@ -86,9 +88,29 @@ function configure(meta: Meta, rel: Relations | null, settings: VisionSettings) 
     id: m.id,
     names: [m.name, m.nameEn, rel?.maps[m.id]?.nameCn].filter((n): n is string => !!n),
   }))
+  // 英雄名稱：讀「禁用結果」畫面頭像下面的名字
+  const heroes = meta.heroes.map((h) => ({ id: h.id, names: [h.name, h.nameEn].filter(Boolean) }))
   return invoke('vision_configure', {
-    config: { enabled: settings.enabled, testMode: settings.testMode, saveSamples: settings.saveSamples, roles, maps },
+    config: { enabled: settings.enabled, testMode: settings.testMode, saveSamples: settings.saveSamples, roles, maps, heroes },
   })
+}
+
+/** 收到新的辨識結果就呼叫（不管停在哪一頁）；回傳取消訂閱 */
+export function onVisionMatch(cb: (m: VisionMatch) => void): () => void {
+  if (!isDesktop) return () => {}
+  const off = listen<VisionMatch>('vision-match', (m) => m.at && cb(m))
+  return () => void off.then((f) => f())
+}
+
+/** 最新的辨識結果（只讀，不改設定）；網站版一直是 null */
+export function useVisionMatch(): VisionMatch | null {
+  const [match, setMatch] = useState<VisionMatch | null>(null)
+  useEffect(() => {
+    if (!isDesktop) return
+    invoke<VisionMatch | null>('vision_last').then((m) => m && setMatch(m), () => {})
+    return onVisionMatch(setMatch)
+  }, [])
+  return match
 }
 
 /** 桌面版一開就啟動辨識（不管停在哪一頁，按 Tab 都會辨識；結果到陣容推薦頁再填入） */

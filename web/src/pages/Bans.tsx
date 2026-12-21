@@ -7,6 +7,7 @@ import { REGION_LABEL, ROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
 import { loadMeta, loadOverpicker, loadRelations, loadStats, type HeroStat, type Meta, type Query, type Overpicker, type Relations } from '../data/stats.ts'
 import { usePool } from '../lib/pool.ts'
 import { countersOf, indexRelations, recommendBans } from '../lib/recommend.ts'
+import { useVisionMatch } from '../lib/vision.ts'
 import './Bans.css'
 
 const DEFAULTS = { region: 'Asia', tier: 'All', map: '' }
@@ -20,6 +21,9 @@ export default function Bans() {
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pool, setPool] = usePool()
+  // 桌面版：預選畫面讀到的偏好（第一個是自己）。開打前才用（看過計分面板就是上一場的）
+  const vm = useVisionMatch()
+  const prefs = vm && !vm.board ? vm.prefs : []
   // 打開頁面時還沒有常用英雄，就直接展開英雄清單
   const [open, setOpen] = useState(() => pool.length === 0)
 
@@ -68,7 +72,15 @@ export default function Bans() {
 
   const myPool = pool.filter((id) => heroById.has(id))
   const toggle = (id: string) => setPool(myPool.includes(id) ? myPool.filter((x) => x !== id) : [...myPool, id])
-  const bans = stats === undefined ? [] : recommendBans({ heroes: meta.heroes, idx, stats, pool: myPool })
+  // 自己這場想玩的也算常用英雄；隊友想玩的不推薦禁
+  const myPref = prefs[0] && heroById.has(prefs[0]) && !myPool.includes(prefs[0]) ? prefs[0] : null
+  const teamPrefs = [...new Set(prefs.slice(1).filter((id): id is string => !!id && heroById.has(id)))]
+  const bans =
+    stats === undefined
+      ? []
+      : recommendBans({ heroes: meta.heroes, idx, stats, pool: myPref ? [...myPool, myPref] : myPool }).filter(
+          (r) => !teamPrefs.includes(r.hero.id),
+        )
   const mapName = meta.maps.find((m) => m.id === map)?.name
   const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
 
@@ -161,8 +173,15 @@ export default function Bans() {
           <h2>推薦禁用</h2>
           <p className="muted">
             數據：{REGION_LABEL[region]}競技，{statsLabel}
-            {myPool.length === 0 && '　‧　沒設定常用英雄，只看版本強度'}
+            {myPool.length === 0 && !myPref && '　‧　沒設定常用英雄，只看版本強度'}
           </p>
+          {(myPref || teamPrefs.length > 0) && (
+            <p className="muted">
+              {myPref && `這場你想玩${heroById.get(myPref)!.name}，一起算進去`}
+              {myPref && teamPrefs.length > 0 && '　‧　'}
+              {teamPrefs.length > 0 && `隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁`}
+            </p>
+          )}
         </div>
         {stats === undefined ? (
           <p className="state muted">計算中…</p>

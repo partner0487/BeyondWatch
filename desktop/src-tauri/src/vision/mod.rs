@@ -40,6 +40,9 @@ pub struct Config {
   /// 地圖 id 與各語言名稱（辨識計分面板右上角的地圖名）
   #[serde(default)]
   pub maps: Vec<MapCfg>,
+  /// 英雄 id 與名稱（讀「禁用結果」畫面頭像下面的名字）
+  #[serde(default)]
+  pub heroes: Vec<MapCfg>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -107,6 +110,8 @@ pub struct MatchOut {
   my_role: Option<String>,
   /// 預選畫面：隊友的偏好英雄（第一個是自己）
   prefs: Vec<Option<String>>,
+  /// 禁用階段：ban＝投票中、banned＝看到禁用結果；比賽開始（回合橫幅、計分面板）後是 None
+  phase: Option<String>,
   /// 按下 Tab 到抓到計分面板的時間
   capture_ms: u64,
   /// 辨識花的時間
@@ -278,6 +283,7 @@ struct Game {
   board: bool,
   my_role: Option<String>,
   prefs: Vec<Option<String>>,
+  phase: Option<String>,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
 }
@@ -296,6 +302,7 @@ impl Game {
       board: false,
       my_role: None,
       prefs: vec![],
+      phase: None,
       pending_taken: HashMap::new(),
     }
   }
@@ -308,6 +315,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   let mut cap = capture::Capture::new();
   let mut game = Game::new();
   let mut maps: Vec<ocr::MapNames> = vec![];
+  let mut heroes: Vec<ocr::MapNames> = vec![];
   #[cfg(windows)]
   let mut reader: Option<ocr::Ocr> = None;
   // 這次按 Tab 有看到計分面板：放開時再讀控制點字母
@@ -355,6 +363,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
               &mut reader,
               db.as_ref(),
               &maps,
+              &heroes,
               device.as_deref(),
               &mut game,
               &mut game_no,
@@ -371,6 +380,14 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         let roles_changed = c.roles.len() != cfg.roles.len() || db.is_none();
         maps = c
           .maps
+          .iter()
+          .map(|m| ocr::MapNames {
+            id: m.id.clone(),
+            names: m.names.clone(),
+          })
+          .collect();
+        heroes = c
+          .heroes
           .iter()
           .map(|m| ocr::MapNames {
             id: m.id.clone(),
@@ -535,6 +552,7 @@ fn emit_match(app: &AppHandle, game: &Game, game_no: u32, (capture_ms, analyze_m
     game: game_no,
     my_role: game.my_role.clone(),
     prefs: game.prefs.clone(),
+    phase: game.phase.clone(),
     capture_ms,
     analyze_ms,
     at: now_ms(),
@@ -567,7 +585,9 @@ fn read_map(reader: &mut Option<ocr::Ocr>, maps: &[ocr::MapNames], frame: &img::
 fn apply(game: &mut Game, board: &Board) -> bool {
   // 被禁英雄換了 → 新的一場（地圖、回合資訊留著）
   let bans: Vec<String> = board.bans.iter().map(|p| p.id.clone()).collect();
-  let new_game = !bans.is_empty() && !game.bans.is_empty() && bans != game.bans;
+  // 用集合比（禁用結果畫面讀到的順序和計分面板不一定一樣，也可能少讀一隻）：互不包含才算換了一場
+  let sub = |a: &[String], b: &[String]| a.iter().all(|x| b.contains(x));
+  let new_game = !bans.is_empty() && !game.bans.is_empty() && !sub(&bans, &game.bans) && !sub(&game.bans, &bans);
   if new_game {
     let old = std::mem::replace(game, Game::new());
     game.map = old.map;
@@ -576,7 +596,8 @@ fn apply(game: &mut Game, board: &Board) -> bool {
     game.point = old.point;
   }
   game.board = true;
-  if !bans.is_empty() {
+  game.phase = None;
+  if bans.len() >= game.bans.len() {
     game.bans = bans;
   }
   for (t, s) in game.ally.iter_mut().zip(&board.ally) {
@@ -598,6 +619,7 @@ fn poll_screen(
   reader: &mut Option<ocr::Ocr>,
   db: Option<&Db>,
   maps: &[ocr::MapNames],
+  heroes: &[ocr::MapNames],
   device: Option<&str>,
   game: &mut Game,
   game_no: &mut u32,
@@ -626,16 +648,53 @@ fn poll_screen(
     win::dlog(&format!("回合橫幅 {b:?}"));
     return on_banner(game, game_no, b);
   }
+  if let Some(ban) = ocr::read_ban_screen(r, &v, heroes) {
+    let mut map = None;
+    if ban == ocr::BanScreen::Vote {
+      // 投票畫面右上角是地圖名（位置同預選畫面）
+      r.read_with(&recognize::preselect_map(&v), |s| {
+        map = ocr::match_banner(s, maps).map(|m| m.0);
+        map.is_some()
+      });
+    }
+    win::dlog(&format!("禁用畫面 {ban:?} 地圖 {map:?}"));
+    return on_ban(game, game_no, ban, map);
+  }
   false
+}
+
+/// 禁用階段：已經看過上一場的計分面板、或地圖換了，就是新的一場。被禁英雄只加不減（每秒讀一次，偶爾漏一隻）
+fn on_ban(game: &mut Game, game_no: &mut u32, ban: ocr::BanScreen, map: Option<String>) -> bool {
+  let map_changed = matches!((&map, &game.map), (Some(m), Some(old)) if m != old);
+  if game.board || map_changed {
+    *game = Game::new();
+    *game_no += 1;
+  }
+  let before = (game.map.clone(), game.bans.clone(), game.phase.clone());
+  if map.is_some() {
+    game.map = map;
+  }
+  match ban {
+    ocr::BanScreen::Vote => game.phase = Some("ban".into()),
+    ocr::BanScreen::Result(ids) => {
+      game.phase = Some("banned".into());
+      for id in ids {
+        if !game.bans.contains(&id) {
+          game.bans.push(id);
+        }
+      }
+    }
+  }
+  before != (game.map.clone(), game.bans.clone(), game.phase.clone())
 }
 
 /// 預選畫面：地圖換了是新的一場；讀不到的欄位沿用之前的。回傳有沒有變
 fn on_preselect(game: &mut Game, game_no: &mut u32, map: Option<String>, pre: recognize::PreSelect) -> bool {
-  if let (Some(m), Some(old)) = (&map, &game.map) {
-    if m != old {
-      *game = Game::new();
-      *game_no += 1;
-    }
+  // 看過計分面板（上一場已經開打）或地圖換了：新的一場
+  let map_changed = matches!((&map, &game.map), (Some(m), Some(old)) if m != old);
+  if game.board || map_changed {
+    *game = Game::new();
+    *game_no += 1;
   }
   let before = (game.map.clone(), game.my_role.clone(), game.prefs.clone());
   if map.is_some() {
@@ -662,7 +721,8 @@ fn on_banner(game: &mut Game, game_no: &mut u32, (map, sub, side): (String, Opti
   let side = side.map(String::from);
   // 讀不到的欄位沿用之前的（同一回合每秒都會讀到，偶爾漏字）
   let new_round = (sub.is_some() && sub != game.sub) || (side.is_some() && side != game.side);
-  let changed = game.map.as_ref() != Some(&map) || new_round;
+  let changed = game.map.as_ref() != Some(&map) || new_round || game.phase.is_some();
+  game.phase = None;
   game.map = Some(map);
   if new_round {
     // 新的一回合：遊戲裡敵方會重新變回「?」，上一回合的敵方英雄不一定還在
@@ -880,6 +940,56 @@ mod tests {
     // 進遊戲後的回合橫幅：同一張地圖，同一場
     assert!(on_banner(&mut g, &mut n, banner("watchpoint-gibraltar", None, Some("attack"))));
     assert_eq!((n, g.my_role.as_deref()), (2, Some("support")));
+  }
+
+  #[test]
+  fn ban_phase() {
+    use crate::vision::ocr::BanScreen;
+    let mut g = Game::new();
+    g.map = Some("nepal".into());
+    g.board = true;
+    g.bans = vec!["zarya".into()];
+    let mut n = 1;
+    // 上一場打完、下一場的禁用投票：新的一場
+    assert!(on_ban(&mut g, &mut n, BanScreen::Vote, Some("runasapi".into())));
+    assert_eq!(
+      (n, g.phase.as_deref(), g.map.as_deref(), g.bans.len()),
+      (2, Some("ban"), Some("runasapi"), 0)
+    );
+    // 每秒都讀到同一畫面：沒變
+    assert!(!on_ban(&mut g, &mut n, BanScreen::Vote, None));
+    // 禁用結果：少讀一隻也先收下，下一秒補上
+    assert!(on_ban(
+      &mut g,
+      &mut n,
+      BanScreen::Result(vec!["doomfist".into(), "pharah".into(), "moira".into()]),
+      None
+    ));
+    assert!(on_ban(
+      &mut g,
+      &mut n,
+      BanScreen::Result(vec!["pharah".into(), "moira".into(), "vendetta".into()]),
+      None
+    ));
+    assert_eq!((n, g.phase.as_deref(), g.bans.len()), (2, Some("banned"), 4));
+    // 選英雄畫面的橫幅：同一場，禁用階段結束
+    assert!(on_banner(&mut g, &mut n, banner("runasapi", None, Some("attack"))));
+    assert_eq!((n, g.phase.as_deref(), g.bans.len()), (2, None, 4));
+    // 計分面板的禁用順序不同、甚至少一隻：同一場
+    let board = Board {
+      bans: ["moira", "doomfist", "vendetta"]
+        .iter()
+        .map(|id| recognize::Pick {
+          id: id.to_string(),
+          score: 1.0,
+        })
+        .collect(),
+      ally: vec![],
+      enemy: vec![],
+      me: None,
+    };
+    assert!(!apply(&mut g, &board));
+    assert_eq!(g.bans.len(), 4);
   }
 
   #[test]
