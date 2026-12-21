@@ -79,6 +79,7 @@ function reasonHead(r: Reason, heroById: Map<string, Hero>, mapName?: string) {
     countered: `被 ${who} ${hard ? '強烈克制' : '克制'}`,
     synergy: neg ? `和 ${who} 不搭` : `和 ${who} ${hard ? '很搭' : '配合'}`,
     map: neg ? `${mapName ?? '地圖'}不適合` : `${mapName ?? '地圖'}${hard ? '很適合' : '適合'}`,
+    tier: `${r.text} 級`,
     winrate: `官方勝率 ${r.text}`,
     threat: `${hard ? '強烈克制' : '克制'}你的 ${who}`,
     answered: `你的 ${who} ${hard ? '強烈克制' : '克制'}牠`,
@@ -90,7 +91,7 @@ function reasonHead(r: Reason, heroById: Map<string, Hero>, mapName?: string) {
 
 function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string, Hero>; mapName?: string }) {
   const neg = r.points < 0
-  const showText = r.text && !['winrate', 'pickrate', 'banrate'].includes(r.kind)
+  const showText = r.text && !['tier', 'winrate', 'pickrate', 'banrate'].includes(r.kind)
   return (
     <li className={`reason ${r.kind}${neg ? ' neg' : ''}`}>
       <span className="pts">{fmtPts(r.points)}</span>

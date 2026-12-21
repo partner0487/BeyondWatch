@@ -198,6 +198,8 @@ export default function Draft() {
           map: map || null,
           point: point || null,
           role: effectiveRole,
+          // 分級：選了地圖（階級固定所有階級）用 Overpicker 自評，否則用該階級的
+          tiers: op ? (op.tiers[map ? 'All' : tier] ?? op.tiers.All) : null,
         })
       : []
 

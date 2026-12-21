@@ -4,12 +4,14 @@
  * 克制、配合、地圖的分數來自 Overpicker（-2..2）；原因文字來自 cyrus 整理的克制關係（方向一致時才顯示）。
  * 每一項都留下原因，畫面上逐條列出。
  */
-import type { Hero, HeroStat, Overpicker, Relations, Role } from '../data/stats.ts'
+import type { Hero, HeroStat, Overpicker, Relations, Role, Tier } from '../data/stats.ts'
 import { pointRow } from './points.ts'
 
 export const WEIGHTS = {
-  /** 勝率每高 1%，加幾分 */
-  winrate: 0.8,
+  /** Overpicker 分級每差一級（S +2 … B 0 … D −2）× 此值：沒填任何英雄時主要看分級 */
+  tier: 3,
+  /** 勝率每高 1%，加幾分（同分級時再看勝率） */
+  winrate: 0.3,
   /** 克制敵方：Overpicker 分數（1 或 2）× 此值 */
   counter: 3,
   /** 被敵方克制：分數 × 此值（扣分） */
@@ -21,6 +23,7 @@ export const WEIGHTS = {
 }
 
 export type ReasonKind =
+  | 'tier'
   | 'winrate'
   | 'counter'
   | 'countered'
@@ -99,15 +102,21 @@ export type DraftInput = {
   point?: string | null
   /** 只推薦這個角色；null = 全部 */
   role: Role | null
+  /** Overpicker 分級：英雄 ID → S～D */
+  tiers?: Record<string, Tier> | null
 }
 
-export function recommend({ heroes, idx, stats, allies, enemies, map, point, role }: DraftInput): Recommendation[] {
+const TIER_STEP: Record<Tier, number> = { S: 2, A: 1, B: 0, C: -1, D: -2 }
+
+export function recommend({ heroes, idx, stats, allies, enemies, map, point, role, tiers }: DraftInput): Recommendation[] {
   const out: Recommendation[] = []
   for (const hero of heroes) {
     if (role && hero.role !== role) continue
     if (allies.includes(hero.id)) continue // 同一隊不能重複
     const reasons: Reason[] = []
 
+    const t = tiers?.[hero.id]
+    if (t) reasons.push({ kind: 'tier', points: TIER_STEP[t] * WEIGHTS.tier, text: t })
     const win = stats?.[hero.id]?.[0]
     if (win != null) reasons.push({ kind: 'winrate', points: (win - 50) * WEIGHTS.winrate, text: `${win.toFixed(1)}%` })
 
@@ -129,8 +138,9 @@ export function recommend({ heroes, idx, stats, allies, enemies, map, point, rol
     }
 
     const score = reasons.reduce((s, r) => s + r.points, 0)
-    // 原因排序：影響大的在前，勝率固定最後
-    reasons.sort((a, b) => (a.kind === 'winrate' ? 1 : 0) - (b.kind === 'winrate' ? 1 : 0) || Math.abs(b.points) - Math.abs(a.points))
+    // 原因排序：克制、配合、地圖影響大的在前，分級、勝率固定最後
+    const last = (r: Reason) => (r.kind === 'winrate' ? 2 : r.kind === 'tier' ? 1 : 0)
+    reasons.sort((a, b) => last(a) - last(b) || Math.abs(b.points) - Math.abs(a.points))
     out.push({ hero, score, reasons })
   }
   return out.sort((a, b) => b.score - a.score)
