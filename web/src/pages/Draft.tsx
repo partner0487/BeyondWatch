@@ -31,6 +31,9 @@ const DEFAULTS = { region: 'Asia', tier: 'All', map: '', pt: '', role: 'auto' }
 
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
 
+/** 推薦只列前幾名（不限職責時每個職責各幾名） */
+const TOP_N = 3
+
 export default function Draft() {
   const [params, setParams] = useSearchParams()
   const [meta, setMeta] = useState<Meta | null>(null)
@@ -233,7 +236,7 @@ export default function Draft() {
           <p className="state muted">計算中…</p>
         ) : effectiveRole ? (
           <ol className="rec-list">
-            {recs.slice(0, 8).map((r, i) => (
+            {recs.slice(0, TOP_N).map((r, i) => (
               <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line />
             ))}
           </ol>
@@ -247,7 +250,7 @@ export default function Draft() {
                 </h3>
                 <ol className="rec-list">
                   {byRole(role)
-                    .slice(0, 4)
+                    .slice(0, TOP_N)
                     .map((r, i) => (
                       <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line />
                     ))}
