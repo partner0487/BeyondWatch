@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ROLE_LABEL, ROLE_ORDER } from '../data/labels.ts'
 import type { Hero, Meta } from '../data/stats.ts'
 import type { PendingFace, Vision } from '../lib/vision.ts'
+import { letterToPoint, pointShort } from '../lib/points.ts'
 import './VisionPanel.css'
 
 type Props = { vision: Vision; meta: Meta; heroById: Map<string, Hero> }
@@ -21,6 +22,7 @@ export default function VisionPanel({ vision, meta, heroById }: Props) {
   const me = match?.me != null ? match.ally[match.me]?.hero : null
   const meHero = me ? heroById.get(me) : undefined
   const mapName = match?.map ? meta?.maps.find((m) => m.id === match.map)?.name : undefined
+  const pointName = match?.map && match.point ? letterToPoint(match.map, match.point) : null
 
   return (
     <div className="vision">
@@ -58,6 +60,14 @@ export default function VisionPanel({ vision, meta, heroById }: Props) {
           {match && (
             <div className="vision-row vision-found">
               {mapName && <span className="chip">地圖：{mapName}</span>}
+              {match.point &&
+                (pointName ? (
+                  <span className="chip">
+                    控制點 {match.point}：{pointShort(pointName)}
+                  </span>
+                ) : (
+                  <span className="chip warn">控制點 {match.point}：第一次遇到，請在上方「點位」選目前的子地圖，之後會記住</span>
+                ))}
               {meHero && (
                 <span className="chip">
                   你：<img src={meHero.portrait} alt="" />

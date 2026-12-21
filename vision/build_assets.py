@@ -4,6 +4,8 @@
 - 參考影片（Rank_ref.mp4，不進 git）：禁用投票畫面的英雄格子（遊戲內「選角卡」畫風，51 隻，用來辨識被禁英雄）、
   計分面板的 2D 頭像（影片裡出現過的英雄）、未知敵人的「?」
 - 官網 3D 頭像（meta.json 的 portrait）：計分面板 2D 頭像還沒收集到的英雄，用顏色＋構圖粗略比對
+- 控制點字母（畫面上方中間圓圈裡的 A/B/C）：B、C 取自影片，影片沒有 A，用 Windows 的 Bahnschrift 字型畫一個斜體 A
+  （畫出來的 B、C 跟影片裡的相似度約 0.9，A 跟 B、C 幾乎不像，所以可以當模板）
 
 格式：4 bytes 小端序表頭長度 + JSON 表頭 + 各 PNG 檔接在後面
 用法：python vision/build_assets.py Rank_ref.mp4
@@ -29,6 +31,10 @@ SLOTS_2D = [
 ]
 UNKNOWN = (314, 'enemy', 0)
 
+# 控制點字母：影片第 1 回合是 C、第 2 回合是 B（尼泊爾）
+LETTER_TIMES = {'C': [360, 375, 390, 405, 420, 440, 455, 470, 490], 'B': [590, 605, 620, 635, 650, 665, 690, 705, 725, 745]}
+POINT_WIN = (900, 40, 120, 130)  # 1080p 座標：x, y, w, h（圓圈會上下移動，取寬一點）
+
 
 def frame(video, t):
     raw = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-ss', str(t), '-i', video, '-frames:v', '1',
@@ -44,6 +50,61 @@ def panel_left(im):
         if (a[x:x + 200] > 170).all():
             return x
     raise ValueError('找不到計分面板')
+
+
+def _label(mask):
+    """4 連通標記，回傳 [(像素數, ys, xs)]"""
+    from scipy import ndimage as ndi
+    lab, n = ndi.label(mask)
+    out = []
+    for i in range(1, n + 1):
+        ys, xs = np.nonzero(lab == i)
+        out.append((len(ys), ys, xs))
+    return out
+
+
+def letter_mask(win):
+    """控制點圓圈裡的字母遮罩（跟 desktop/src-tauri/src/vision/point.rs 同一套做法）；找不到回傳 None"""
+    from scipy import ndimage as ndi
+    a = np.asarray(win).astype(int)
+    R, G, B = a[..., 0], a[..., 1], a[..., 2]
+    lum = a.mean(axis=2)
+    sat = a.max(axis=2) - a.min(axis=2)
+    masks = [(R > G + 70) & (R > B + 40) & (R > 120), (B > R + 60) & (G > R + 30) & (B > 150), (lum > 195) & (sat < 45)]
+    best = None
+    for m in masks:
+        m = ndi.binary_opening(m)
+        for n, ys, xs in _label(m):
+            h, w = ys.ptp() + 1, xs.ptp() + 1
+            cx = (xs.min() + xs.max()) / 2
+            if n < 250 or not (30 <= h <= 62 and 30 <= w <= 62 and 0.75 < h / w < 1.33) or abs(cx - 60) > 15:
+                continue
+            if best is None or n > best[0]:
+                best = (n, (ys.min() + ys.max()) / 2, cx, min(h, w) / 2, np.median(lum[ys, xs]))
+    if best is None:
+        return None
+    _, cy, cx, r, dl = best
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    dark = ((yy - cy) ** 2 + (xx - cx) ** 2 < (r * 0.8) ** 2) & (lum < dl * 0.55)
+    if dark.sum() < 40:
+        return None
+    ys, xs = np.nonzero(dark)
+    sub = dark[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    if sub.shape[0] < 14:
+        return None
+    return Image.fromarray((sub * 255).astype('uint8'))
+
+
+def rendered_letter(ch, shear=0.26):
+    from PIL import ImageDraw, ImageFont
+    f = ImageFont.truetype('C:/Windows/Fonts/bahnschrift.ttf', 64)
+    f.set_variation_by_name('SemiBold Condensed')
+    im = Image.new('L', (120, 120), 0)
+    ImageDraw.Draw(im).text((30, 15), ch, font=f, fill=255)
+    im = im.transform(im.size, Image.AFFINE, (1, shear, -shear * 60, 0, 1, 0), Image.BILINEAR)
+    a = np.asarray(im) > 128
+    ys, xs = np.nonzero(a)
+    return Image.fromarray((a[ys.min():ys.max() + 1, xs.min():xs.max() + 1] * 255).astype('uint8'))
 
 
 def png(im):
@@ -79,7 +140,19 @@ def main(video):
         add('face2d', h, slot(t, team, row))
     add('unknown', '', slot(*UNKNOWN))
 
-    # 3) 官網 3D 頭像（縮成 96px，保留透明度）
+    # 3) 控制點字母
+    x, y, w, h = POINT_WIN
+    for ch, times in LETTER_TIMES.items():
+        n = 0
+        for t in times:
+            m = letter_mask(frame(video, t).crop((x, y, x + w, y + h)))
+            if m is not None:
+                add('letter', ch, m)
+                n += 1
+        print(f'字母 {ch}：{n}/{len(times)} 張')
+    add('letter', 'A', rendered_letter('A'))
+
+    # 4) 官網 3D 頭像（縮成 96px，保留透明度）
     for h in meta['heroes']:
         with urllib.request.urlopen(h['portrait']) as r:
             im = Image.open(io.BytesIO(r.read())).convert('RGBA').resize((96, 96), Image.LANCZOS)

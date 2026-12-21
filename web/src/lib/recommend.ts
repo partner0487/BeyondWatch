@@ -5,6 +5,7 @@
  * 每一項都留下原因，畫面上逐條列出。
  */
 import type { Hero, HeroStat, Overpicker, Relations, Role } from '../data/stats.ts'
+import { pointRow } from './points.ts'
 
 export const WEIGHTS = {
   /** 勝率每高 1%，加幾分 */
@@ -41,6 +42,8 @@ export type RelationIndex = {
   syn: (a: string, b: string) => number
   /** 英雄在地圖上的分數，-2..2 */
   onMap: (map: string, hero: string) => number
+  /** 英雄在某個點位的分數，-2..2；沒有這個點位回傳 null */
+  onPoint: (map: string, point: string, hero: string) => number | null
   /** 原因文字（cyrus）：a 克制 b 的原因 */
   counterReason: (a: string, b: string) => string | null
   synergyReason: (a: string, b: string) => string | null
@@ -73,6 +76,11 @@ export function indexRelations(op: Overpicker, rel: Relations | null): RelationI
       const i = at.get(hero)
       return i == null ? 0 : op.maps[map]?.[i] ?? 0
     },
+    onPoint: (map, point, hero) => {
+      const row = pointRow(op, map, point)
+      const i = at.get(hero)
+      return row && i != null ? (row[i] ?? 0) : null
+    },
     counterReason: (a, b) => counterText.get(`${a}>${b}`) ?? null,
     synergyReason: (a, b) => synergyText.get(pair(a, b)) ?? null,
     mapReason: (map, hero) => rel?.maps[map]?.heroes.find(([h]) => h === hero)?.[1] ?? null,
@@ -87,11 +95,13 @@ export type DraftInput = {
   allies: string[]
   enemies: string[]
   map: string | null
+  /** 點位（lib/points.ts 的值）；null = 整張地圖 */
+  point?: string | null
   /** 只推薦這個角色；null = 全部 */
   role: Role | null
 }
 
-export function recommend({ heroes, idx, stats, allies, enemies, map, role }: DraftInput): Recommendation[] {
+export function recommend({ heroes, idx, stats, allies, enemies, map, point, role }: DraftInput): Recommendation[] {
   const out: Recommendation[] = []
   for (const hero of heroes) {
     if (role && hero.role !== role) continue
@@ -114,7 +124,7 @@ export function recommend({ heroes, idx, stats, allies, enemies, map, role }: Dr
     }
 
     if (map) {
-      const v = idx.onMap(map, hero.id)
+      const v = (point ? idx.onPoint(map, point, hero.id) : null) ?? idx.onMap(map, hero.id)
       if (v !== 0) reasons.push({ kind: 'map', points: v * WEIGHTS.map, strength: v, text: v > 0 ? idx.mapReason(map, hero.id) : null })
     }
 

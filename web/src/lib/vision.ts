@@ -15,6 +15,8 @@ export type VisionMatch = {
   me: number | null
   /** 地圖 id（讀計分面板右上角的地圖名） */
   map: string | null
+  /** 控制點字母 A／B／C（放開 Tab 後讀畫面上方中間的圓圈） */
+  point: string | null
   captureMs: number
   analyzeMs: number
   at: number

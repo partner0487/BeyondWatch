@@ -51,8 +51,11 @@ fn main() {
     let r = analyze(&db, &frame);
     let dt = t.elapsed();
     let name = std::path::Path::new(f).file_name().unwrap().to_string_lossy();
+    let t = Instant::now();
+    let point = db.letters.read(&beyondwatch_lib::vision::recognize::View::new(&frame));
+    let pt_dt = t.elapsed();
     match r {
-      None => println!("{name}: 不是計分面板 ({dt:?})"),
+      None => println!("{name}: 不是計分面板 ({dt:?})  控制點 {point:?} ({pt_dt:?})"),
       Some(b) => {
         let fmt = |s: &beyondwatch_lib::vision::recognize::Slot| {
           format!(

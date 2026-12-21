@@ -8,6 +8,7 @@
 mod capture;
 pub mod img;
 pub mod ocr;
+pub mod point;
 pub mod recognize;
 #[cfg(windows)]
 mod win;
@@ -91,6 +92,8 @@ pub struct MatchOut {
   me: Option<usize>,
   /// 地圖 id（讀計分面板右上角的文字）
   map: Option<String>,
+  /// 控制點字母 A／B／C（放開 Tab 後讀畫面上方中間的圓圈；控制模式每張子地圖一個字母）
+  point: Option<String>,
   /// 按下 Tab 到抓到計分面板的時間
   capture_ms: u64,
   /// 辨識花的時間
@@ -240,6 +243,7 @@ struct Game {
   bans: Vec<String>,
   me: Option<usize>,
   map: Option<String>,
+  point: Option<char>,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
 }
@@ -252,6 +256,7 @@ impl Game {
       bans: vec![],
       me: None,
       map: None,
+      point: None,
       pending_taken: HashMap::new(),
     }
   }
@@ -266,6 +271,10 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   let mut maps: Vec<ocr::MapNames> = vec![];
   #[cfg(windows)]
   let mut reader: Option<ocr::Ocr> = None;
+  // 這次按 Tab 有看到計分面板：放開時再讀控制點字母
+  #[cfg(windows)]
+  let mut after_board: Option<Option<String>> = None;
+  let mut last_ms = (0u64, 0u64);
 
   for cmd in rx {
     match cmd {
@@ -318,7 +327,24 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         set_status(&app, |s| s.pending = count_png(&dirs.pending));
       }
       #[cfg(windows)]
-      Cmd::Key(win::Key::TabUp) => {}
+      Cmd::Key(win::Key::TabUp) => {
+        let (Some(device), Some(d)) = (after_board.take(), db.as_ref()) else { continue };
+        if d.letters.is_empty() {
+          continue;
+        }
+        // 計分面板收起來後，最多看 0.4 秒畫面上方中間的圓圈
+        let t0 = Instant::now();
+        let got = cap.grab_until(device.as_deref(), Duration::from_millis(400), |f| {
+          d.letters.read(&recognize::View::new(f))
+        });
+        win::dlog(&format!("控制點 {:?}（{} ms）", got.as_ref().ok().map(|g| g.1), t0.elapsed().as_millis()));
+        if let Ok((_, (ch, _))) = got {
+          if game.point != Some(ch) {
+            game.point = Some(ch);
+            emit_match(&app, &game, last_ms);
+          }
+        }
+      }
       #[cfg(windows)]
       Cmd::Key(win::Key::TabDown) => {
         win::dlog(&format!("Tab 按下 enabled={} ready={}", cfg.enabled, db.is_some()));
@@ -374,18 +400,9 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         let analyze_ms = t1.elapsed().as_millis() as u64;
         save_pending(d, &board, &dirs, &mut game.pending_taken);
 
-        let out = MatchOut {
-          bans: game.bans.clone(),
-          ally: game.ally.iter().map(Track::out).collect(),
-          enemy: game.enemy.iter().map(Track::out).collect(),
-          me: game.me,
-          map: game.map.clone(),
-          capture_ms,
-          analyze_ms,
-          at: now_ms(),
-        };
-        *app.state::<Vision>().last.lock().unwrap() = Some(out.clone());
-        let _ = app.emit("vision-match", out);
+        last_ms = (capture_ms, analyze_ms);
+        emit_match(&app, &game, last_ms);
+        after_board = Some(device.clone());
         set_status(&app, |s| {
           s.game_focused = focused;
           s.last_error = None;
@@ -395,6 +412,23 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
       }
     }
   }
+}
+
+/// 把目前這場的結果送給網頁，也存起來給晚點打開陣容頁的時候用
+fn emit_match(app: &AppHandle, game: &Game, (capture_ms, analyze_ms): (u64, u64)) {
+  let out = MatchOut {
+    bans: game.bans.clone(),
+    ally: game.ally.iter().map(Track::out).collect(),
+    enemy: game.enemy.iter().map(Track::out).collect(),
+    me: game.me,
+    map: game.map.clone(),
+    point: game.point.map(String::from),
+    capture_ms,
+    analyze_ms,
+    at: now_ms(),
+  };
+  *app.state::<Vision>().last.lock().unwrap() = Some(out.clone());
+  let _ = app.emit("vision-match", out);
 }
 
 /// 讀計分面板右上角的地圖名（第一次用到才建立文字辨識器）
@@ -488,6 +522,17 @@ pub fn vision_last(app: AppHandle) -> Option<MatchOut> {
 #[tauri::command]
 pub fn vision_reset(app: AppHandle) {
   send(&app, Cmd::Reset);
+}
+
+/// 開發測試用：模擬按下／放開 Tab（只在測試模式有效），不必對系統送出真的按鍵
+#[tauri::command]
+pub fn vision_simulate(app: AppHandle, down: bool) -> Result<(), String> {
+  if !app.state::<Vision>().status.lock().unwrap().test_mode {
+    return Err("只有測試模式可以模擬按鍵".into());
+  }
+  #[cfg(windows)]
+  send(&app, Cmd::Key(if down { win::Key::TabDown } else { win::Key::TabUp }));
+  Ok(())
 }
 
 #[derive(Serialize)]

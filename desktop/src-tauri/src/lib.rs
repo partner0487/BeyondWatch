@@ -69,6 +69,7 @@ pub fn run() {
       vision::vision_status,
       vision::vision_last,
       vision::vision_reset,
+      vision::vision_simulate,
       vision::vision_pending,
       vision::vision_label,
       vision::vision_discard,

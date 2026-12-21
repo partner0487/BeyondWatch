@@ -20,13 +20,14 @@ import RoleIcon from '../components/RoleIcon.tsx'
 import { indexRelations, recommend, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import { isDesktop } from '../lib/desktop.ts'
 import { SLOT_ROLES, useVision } from '../lib/vision.ts'
+import { learnLetter, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
 import VisionPanel from '../components/VisionPanel.tsx'
 import './Draft.css'
 
 type Team = 'ally' | 'enemy'
 type MyRole = Role | 'auto'
 const TEAM_LABEL: Record<Team, string> = { ally: '我方', enemy: '敵方' }
-const DEFAULTS = { region: 'Asia', tier: 'All', map: '', role: 'auto' }
+const DEFAULTS = { region: 'Asia', tier: 'All', map: '', pt: '', role: 'auto' }
 
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
 
@@ -47,6 +48,8 @@ export default function Draft() {
   const region = (Object.keys(REGION_LABEL).includes(params.get('region') ?? '') ? params.get('region') : DEFAULTS.region) as Query['region']
   const tier = Object.keys(TIER_LABEL).includes(params.get('tier') ?? '') ? params.get('tier')! : DEFAULTS.tier
   const map = meta?.maps.some((m) => m.id === params.get('map')) ? params.get('map')! : ''
+  const pointOpts = op && map ? pointOptions(op, map) : []
+  const point = pointOpts.some((o) => o.value === params.get('pt')) ? params.get('pt')! : ''
   const myRoleParam = params.get('role')
   const myRole: MyRole = myRoleParam && (ROLE_ORDER as string[]).includes(myRoleParam) ? (myRoleParam as Role) : 'auto'
 
@@ -76,6 +79,9 @@ export default function Draft() {
     }
     if (me != null) patch.role = SLOT_ROLES[me]
     if (m.map) patch.map = m.map
+    // 控制點字母 → 子地圖（不知道對應的地圖，等使用者選一次）
+    const pt = m.map && m.point ? letterToPoint(m.map, m.point) : null
+    if (pt) patch.pt = pt
     set(patch)
     // 只在有新結果時填入；之後手動修改不會被蓋掉
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -146,7 +152,16 @@ export default function Draft() {
   // 只有 55 隻英雄，每次重算即可
   const recs: Recommendation[] =
     meta && idx && stats !== undefined
-      ? recommend({ heroes: meta.heroes.filter((h) => !bans.includes(h.id)), idx, stats, allies, enemies, map: map || null, role: effectiveRole })
+      ? recommend({
+          heroes: meta.heroes.filter((h) => !bans.includes(h.id)),
+          idx,
+          stats,
+          allies,
+          enemies,
+          map: map || null,
+          point: point || null,
+          role: effectiveRole,
+        })
       : []
 
   const byRole = (r: Role) => recs.filter((x) => x.hero.role === r)
@@ -155,6 +170,16 @@ export default function Draft() {
   if (!meta || !op) return <p className="state muted">載入中…</p>
 
   const mapName = meta.maps.find((m) => m.id === map)?.name
+  /** 推薦原因裡的地圖名：選了點位就加上點位 */
+  const mapLabel = mapName && point ? `${mapName}・${pointShort(point)}` : mapName
+  const choosePoint = (value: string) => {
+    set({ pt: value })
+    // 辨識到控制點字母、但還不知道是哪張子地圖：記住使用者選的
+    const m = vision.match
+    if (value && m?.map === map && m.point && op.points?.[map]?.mode === 'control' && !letterToPoint(map, m.point)) {
+      learnLetter(map, m.point, value)
+    }
+  }
   const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
 
   return (
@@ -167,7 +192,7 @@ export default function Draft() {
       <div className="filters draft-filters">
         <label className="field">
           <span>地圖</span>
-          <select value={map} onChange={(e) => set({ map: e.target.value })}>
+          <select value={map} onChange={(e) => set({ map: e.target.value, pt: '' })}>
             <option value="">不指定</option>
             {groupMaps(meta).map(([mode, maps]) => (
               <optgroup key={mode} label={mode}>
@@ -180,6 +205,19 @@ export default function Draft() {
             ))}
           </select>
         </label>
+        {pointOpts.length > 0 && (
+          <label className="field">
+            <span>點位</span>
+            <select value={point} onChange={(e) => choosePoint(e.target.value)}>
+              <option value="">整張地圖</option>
+              {pointOpts.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field">
           <span>地區</span>
           <select value={region} onChange={(e) => set({ region: e.target.value })}>
@@ -322,7 +360,7 @@ export default function Draft() {
         ) : effectiveRole ? (
           <ol className="rec-list">
             {recs.slice(0, 8).map((r, i) => (
-              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapName} />
+              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} />
             ))}
           </ol>
         ) : (
@@ -337,7 +375,7 @@ export default function Draft() {
                   {byRole(role)
                     .slice(0, 4)
                     .map((r, i) => (
-                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapName} compact />
+                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} compact />
                     ))}
                 </ol>
               </div>

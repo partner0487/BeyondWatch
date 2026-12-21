@@ -15,7 +15,7 @@ const DEFAULTS = {
   tier: 'All',
   map: 'all-maps',
   role: 'all',
-  sort: 'win',
+  sort: 'tier',
   dir: 'desc',
 } as const
 type Param = keyof typeof DEFAULTS
@@ -108,16 +108,18 @@ export default function Heroes() {
         return { hero, tier: t ? TIER_RANK[t] : null, win: s?.[0] ?? null, pick: s?.[1] ?? null, ban: s?.[2] ?? null }
       })
     const sign = f.dir === 'asc' ? 1 : -1
-    const val = (r: Row) => (f.sort === 'name' ? null : r[f.sort])
+    // 分級還沒載入（或讀不到）時先依勝率排
+    const sort = f.sort === 'tier' && !tiers ? 'win' : f.sort
+    const val = (r: Row) => (sort === 'name' ? null : r[sort])
     return list.sort((a, b) => {
-      if (f.sort === 'name') return sign * a.hero.name.localeCompare(b.hero.name, 'zh-Hant')
+      if (sort === 'name') return sign * a.hero.name.localeCompare(b.hero.name, 'zh-Hant')
       const va = val(a)
       const vb = val(b)
       if (va == null && vb == null) return 0
       if (va == null) return 1 // 沒資料永遠排最後
       if (vb == null) return -1
       // 同分級再依勝率排
-      const tie = f.sort === 'tier' ? (b.win ?? 0) - (a.win ?? 0) : 0
+      const tie = sort === 'tier' ? (b.win ?? 0) - (a.win ?? 0) : 0
       return sign * (va - vb) || tie || a.hero.nameEn.localeCompare(b.hero.nameEn)
     })
   }, [meta, stats, tiers, search, f.role, f.sort, f.dir])

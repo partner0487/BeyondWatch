@@ -56,6 +56,8 @@ pub struct Db {
   roles: HashMap<String, Role>,
   /// 每隻英雄已有幾張 2D 頭像（內建＋學到的）
   pub face2d_count: HashMap<String, usize>,
+  /// 控制點字母模板
+  pub letters: super::point::Letters,
 }
 
 fn face_template(slot: &Rgb) -> Template {
@@ -75,6 +77,7 @@ impl Db {
       unknown: Template::new(&Rgb::new(2, 2)),
       roles,
       face2d_count: HashMap::new(),
+      letters: super::point::Letters::new(),
     };
     for it in head["items"].as_array().ok_or("pack 表頭格式錯誤")? {
       let len = it["len"].as_u64().unwrap_or(0) as usize;
@@ -89,6 +92,12 @@ impl Db {
         }
         Some("face2d") => db.add_face(&id, &Rgb::from_image(&im.to_rgb8())),
         Some("face3d") => db.faces3d.push((id, portrait_features(&Rgba::from_image(&im.to_rgba8())))),
+        Some("letter") => {
+          let g = im.to_luma8();
+          if let Some(ch) = id.chars().next() {
+            db.letters.add(ch, g.as_raw(), g.width() as usize, g.height() as usize);
+          }
+        }
         Some("unknown") => {
           let u = Rgb::from_image(&im.to_rgb8());
           db.unknown = Template::new(&u.crop(8, 8, 54, 52));

@@ -88,6 +88,8 @@ export type Overpicker = {
   synergy: number[][]
   /** 地圖 ID → 每隻英雄的地圖分數 -2..2 */
   maps: Record<string, number[]>
+  /** 地圖 ID → 點位：names 點位英文名；score[點位][英雄]（護送／混合是進攻），defense 只有護送／混合有 */
+  points?: Record<string, { mode: string; names: string[]; score: number[][]; defense?: number[][] }>
   /** All（Overpicker 自評）、Community（社群投票）、各階級 → 英雄 ID → 分級 */
   tiers: Record<string, Record<string, Tier>>
 }

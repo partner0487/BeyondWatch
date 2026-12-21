@@ -8,6 +8,8 @@
  *   counter  counter[i][j] = heroes[i] 對上 heroes[j] 的分數，-2..2（原站 -20..20 除以 10；正數 = i 克制 j）
  *   synergy  synergy[i][j] = 兩隻同隊的配合分數，-2..2
  *   maps     { 地圖 ID: 每隻英雄在這張地圖的分數 -2..2（順序同 heroes） }
+ *   points   { 地圖 ID: { mode, names: 點位英文名, score[點位][英雄], defense?[點位][英雄] } }
+ *            控制＝三張子地圖、護送／混合＝A/B/C 段（score 是進攻、defense 是防守）、推進＝Ally/Mid/Enemy、閃點＝五個點
  *   tiers    { All | Community | Bronze..Grandmaster: { 英雄 ID: "S" | "A" | "B" | "C" | "D" } }
  *
  * 抓失敗就整份保留上次的檔案（不寫入），由每日 GitHub Action 執行。
@@ -35,7 +37,16 @@ const RANKS: Record<string, string> = {
 
 type Meta = { heroes: { id: string; nameEn: string }[]; maps: { id: string; nameEn: string }[] }
 type Matrix = Record<string, Record<string, number>>
-type MapData = Record<string, { heroes: Record<string, { overall: number }> }>
+type PointScore = { score?: number; attack?: number; defense?: number }
+type MapData = Record<
+  string,
+  {
+    type: string
+    points: string[]
+    columns: { pointName: string; dual: boolean }[]
+    heroes: Record<string, { overall: number; points?: Record<string, PointScore> }>
+  }
+>
 
 async function page(path: string) {
   const res = await fetch(BASE + path, { headers: { 'User-Agent': UA } })
@@ -124,10 +135,26 @@ async function main() {
   const synergy = toGrid(jsonVar<Matrix>(synergiesHtml, 'synergyMatrix'), '配合')
 
   const maps: Record<string, number[]> = {}
+  const points: Record<string, { mode: string; names: string[]; score: number[][]; defense?: number[][] }> = {}
   for (const [name, m] of Object.entries(jsonVar<MapData>(mapsHtml, 'mapData'))) {
+    const id = mapId(name)
     const row = heroes.map(() => 0)
     for (const [h, v] of Object.entries(m.heroes)) row[index.get(heroId(h))!] = score(v.overall)
-    maps[mapId(name)] = row
+    maps[id] = row
+    // 各點位：雙邊（攻／守分開）的點位 score 放進攻、defense 放防守
+    const dual = m.columns.some((c) => c.dual)
+    const grid = (pick: (p: PointScore) => number | undefined) =>
+      m.points.map((pt) => {
+        const r = heroes.map(() => 0)
+        for (const [h, v] of Object.entries(m.heroes)) r[index.get(heroId(h))!] = score(pick(v.points?.[pt] ?? {}))
+        return r
+      })
+    points[id] = {
+      mode: m.type.toLowerCase(),
+      names: m.points,
+      score: grid((p) => (dual ? p.attack : p.score)),
+      ...(dual ? { defense: grid((p) => p.defense) } : {}),
+    }
   }
 
   // 分級頁是一般 HTML：每個 data-rank 區塊裡有「Tier - S」…「Tier - D」，底下是英雄連結 /heroes/<id>
@@ -158,6 +185,7 @@ async function main() {
     counter,
     synergy,
     maps,
+    points,
     tiers,
   }
   // 矩陣一列一行，diff 比較好讀
