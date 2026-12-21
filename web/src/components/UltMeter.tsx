@@ -87,7 +87,6 @@ export default function UltMeter({ onFire }: Props) {
   const fire = useCallback(() => {
     if (firingRef.current) return
     firingRef.current = true
-    sound.fire()
     target.current = 100
     setShown(100)
     setFiring(true)

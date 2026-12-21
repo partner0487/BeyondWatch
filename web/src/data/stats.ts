@@ -1,3 +1,5 @@
+import { isDesktop } from '../lib/desktop.ts'
+
 /** 官方數據（scraper/scrape.ts 每天產生到 public/data/）的型別與讀取 */
 
 export type Role = 'tank' | 'damage' | 'support'
@@ -31,17 +33,26 @@ export type Query = {
   map: string
 }
 
+/** 桌面版先抓網站上每天更新的數據，抓不到（離線、逾時）再用程式內建的那份 */
+const REMOTE_DATA = 'https://beyond-watch.vercel.app/data/'
+
+async function fetchJSON(path: string) {
+  if (isDesktop) {
+    try {
+      const r = await fetch(REMOTE_DATA + path, { signal: AbortSignal.timeout(4000), cache: 'no-cache' })
+      if (r.ok) return await r.json()
+    } catch {
+      // 離線或逾時：改用內建數據
+    }
+  }
+  const r = await fetch(`${import.meta.env.BASE_URL}data/${path}`)
+  if (!r.ok) throw new Error(`讀取 ${path} 失敗：HTTP ${r.status}`)
+  return r.json()
+}
+
 const cache = new Map<string, Promise<unknown>>()
 function getJSON<T>(path: string): Promise<T> {
-  if (!cache.has(path)) {
-    cache.set(
-      path,
-      fetch(`${import.meta.env.BASE_URL}data/${path}`).then((r) => {
-        if (!r.ok) throw new Error(`讀取 ${path} 失敗：HTTP ${r.status}`)
-        return r.json()
-      }),
-    )
-  }
+  if (!cache.has(path)) cache.set(path, fetchJSON(path))
   return cache.get(path) as Promise<T>
 }
 

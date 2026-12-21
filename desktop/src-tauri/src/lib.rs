@@ -1,0 +1,67 @@
+//! BeyondWatch 桌面版：把 web/ 的網站包成桌面程式，加上
+//! - 全域快捷鍵 Alt+Shift+B 顯示／隱藏視窗（遊戲中也能叫出來）
+//! - 只允許開一個：重複開啟時把原本的視窗叫到前面
+//! - 記住視窗位置與大小
+//! 置頂、精簡模式、外部連結由前端透過 Tauri API 控制（web/src/lib/desktop.ts）。
+
+use tauri::{AppHandle, Manager};
+use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+
+/// 顯示並聚焦主視窗
+fn show_main(app: &AppHandle) {
+  if let Some(w) = app.get_webview_window("main") {
+    let _ = w.unminimize();
+    let _ = w.show();
+    let _ = w.set_focus();
+  }
+}
+
+/// 快捷鍵：視窗顯示中就隱藏，隱藏或最小化就叫出來
+fn toggle_main(app: &AppHandle) {
+  if let Some(w) = app.get_webview_window("main") {
+    let visible = w.is_visible().unwrap_or(false);
+    let minimized = w.is_minimized().unwrap_or(false);
+    // 不看焦點：Windows 上 is_focused 會延遲，同一個情況按下去有時藏、有時不藏
+    if visible && !minimized {
+      let _ = w.hide();
+    } else {
+      show_main(app);
+    }
+  }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+  let toggle = Shortcut::new(Some(Modifiers::ALT | Modifiers::SHIFT), Code::KeyB);
+
+  tauri::Builder::default()
+    // single-instance 要最先註冊
+    .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+    .plugin(tauri_plugin_window_state::Builder::default().build())
+    .plugin(tauri_plugin_opener::init())
+    .plugin(
+      tauri_plugin_global_shortcut::Builder::new()
+        .with_handler(move |app, shortcut, event| {
+          if shortcut == &toggle && event.state() == ShortcutState::Pressed {
+            toggle_main(app);
+          }
+        })
+        .build(),
+    )
+    .setup(move |app| {
+      if cfg!(debug_assertions) {
+        app.handle().plugin(
+          tauri_plugin_log::Builder::default()
+            .level(log::LevelFilter::Info)
+            .build(),
+        )?;
+      }
+      // 快捷鍵被其他程式占用時不要讓整個程式起不來
+      if let Err(e) = app.global_shortcut().register(toggle) {
+        log::warn!("無法註冊快捷鍵 Alt+Shift+B：{e}");
+      }
+      Ok(())
+    })
+    .run(tauri::generate_context!())
+    .expect("error while building tauri application");
+}

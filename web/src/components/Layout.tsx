@@ -1,4 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
+import { isDesktop } from '../lib/desktop.ts'
+import DesktopControls from './DesktopControls.tsx'
 import SoundToggle from './SoundToggle.tsx'
 import './Layout.css'
 
@@ -22,7 +24,10 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <SoundToggle className="topbar-sound" />
+        <div className="topbar-right">
+          {isDesktop && <DesktopControls />}
+          <SoundToggle />
+        </div>
       </header>
       <main className="page">
         <Outlet />

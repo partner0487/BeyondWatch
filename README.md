@@ -43,6 +43,26 @@ node import-cyrus.ts           # 要更新時先改 cyrus.ts 的 COMMIT
 
 禁用推薦分數＝官方勝率（與 50% 的差）＋ 選用率 × 0.15 ＋ 禁用率 × 0.05 ＋ 克制你的常用英雄（強度 × 2.5）− 被你的常用英雄克制（強度 × 1）；常用英雄超過 3 隻時，克制分依比例縮小。常用英雄存在瀏覽器 localStorage。
 
+## 桌面版（Tauri）
+
+`desktop/` 把 `web/` 的網站包成 Windows 程式，多了：
+
+- 全域快捷鍵 **Alt+Shift+B** 顯示／隱藏視窗（遊戲中也能叫出）
+- 導覽列「置頂」「精簡」：視窗保持在最上層、縮成窄長條放螢幕側邊（遊戲要設成**無邊框視窗**，全螢幕模式蓋不過去）
+- 啟動時抓網站上每天更新的數據，離線時用內建的那份
+- 記住視窗位置大小；重複開啟只會叫出原本的視窗；外部連結用瀏覽器開
+
+需要 Rust（rustup）與 Visual Studio C++ 建置工具。
+
+```bash
+cd desktop
+npm install
+npm run dev     # 開發：會自動啟動 web 的 Vite
+npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的安裝檔
+```
+
+程式圖示原檔在 `assets-src/icon/`，改完用 `npx tauri icon ../assets-src/icon/icon.png` 重新產生。
+
 ## 部署
 
 Vercel，Root Directory 設 `web`、Preset 選 Vite；`web/vercel.json` 讓 `/draft` 這類網址直接開也正常。
