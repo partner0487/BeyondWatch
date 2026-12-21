@@ -36,8 +36,34 @@
 .reason.banrate .pts { color: #c792ea; }
 .rec button.link { margin-top: 0.15rem; }
 
+/* 一行版 */
+.rec.line { display: block; padding: 0; border-left-width: 3px; }
+.rec-line {
+  display: grid;
+  grid-template-columns: 1.1rem 32px auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.35rem 0.7rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rec-line:hover { background: color-mix(in srgb, var(--hero) 8%, transparent); }
+.rec.line .rec-rank { font-size: 1.05rem; line-height: 32px; }
+.rec.line .rec-portrait { width: 32px; height: 32px; border-radius: 6px; }
+.rec.line strong { font-weight: 500; white-space: nowrap; }
+.rec.line .rec-score { font-size: 1.05rem; }
+.rec-summary { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.8rem; color: var(--muted); }
+.rec.line .reasons { margin: 0 0.7rem 0.55rem calc(1.1rem + 32px + 1.8rem); }
+.rec-list:has(.rec.line) { gap: 0.3rem; }
+
 @media (max-width: 640px) {
-  .rec { grid-template-columns: 1.2rem 44px 1fr; gap: 0.55rem; padding: 0.7rem; }
+  .rec:not(.line) { grid-template-columns: 1.2rem 44px 1fr; gap: 0.55rem; padding: 0.7rem; }
+  .rec.line .reasons { margin-left: 0.7rem; }
   .rec-portrait { width: 44px; height: 44px; }
   .rec-rank { line-height: 44px; font-size: 1.1rem; }
 }

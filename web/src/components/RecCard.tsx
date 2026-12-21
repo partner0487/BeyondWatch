@@ -11,11 +11,37 @@ type Props = {
   heroById: Map<string, Hero>
   mapName?: string
   compact?: boolean
+  /** 一行：名字、分數、前兩個原因的重點；點一下展開全部原因 */
+  line?: boolean
 }
 
 /** 一張推薦卡：名次、頭像、總分、逐條原因（太多時可展開） */
-export default function RecCard({ rec, rank, heroById, mapName, compact }: Props) {
+export default function RecCard({ rec, rank, heroById, mapName, compact, line }: Props) {
   const [open, setOpen] = useState(false)
+  if (line) {
+    const summary = rec.reasons
+      .slice(0, 2)
+      .map((r) => reasonHead(r, heroById, mapName))
+      .join('、')
+    return (
+      <li className={`rec line${open ? ' open' : ''}`} style={{ '--hero': rec.hero.color } as CSSProperties}>
+        <button className="rec-line" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? '收合' : '看全部原因'}>
+          <span className="rec-rank">{rank}</span>
+          <img className="rec-portrait" src={rec.hero.portrait} alt="" />
+          <strong>{rec.hero.name}</strong>
+          <span className={`rec-score ${rec.score >= 0 ? 'pos' : 'neg'}`}>{fmtPts(rec.score)}</span>
+          <span className="rec-summary">{summary}</span>
+        </button>
+        {open && (
+          <ul className="reasons">
+            {rec.reasons.map((r, i) => (
+              <ReasonLine key={i} r={r} heroById={heroById} mapName={mapName} />
+            ))}
+          </ul>
+        )}
+      </li>
+    )
+  }
   const limit = compact ? 2 : 4
   const shown = open ? rec.reasons : rec.reasons.slice(0, limit)
   return (
@@ -42,7 +68,8 @@ export default function RecCard({ rec, rank, heroById, mapName, compact }: Props
   )
 }
 
-function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string, Hero>; mapName?: string }) {
+/** 原因的重點（不含說明文字），例如「強烈克制 路西歐」 */
+function reasonHead(r: Reason, heroById: Map<string, Hero>, mapName?: string) {
   const who = r.hero ? heroById.get(r.hero)?.name ?? r.hero : ''
   // strength 2 = 強烈（Overpicker ±20）
   const hard = (r.strength ?? 0) >= 2
@@ -58,12 +85,17 @@ function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string,
     pickrate: `選用率 ${r.text}`,
     banrate: `禁用率 ${r.text}`,
   }
+  return head[r.kind]
+}
+
+function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string, Hero>; mapName?: string }) {
+  const neg = r.points < 0
   const showText = r.text && !['winrate', 'pickrate', 'banrate'].includes(r.kind)
   return (
     <li className={`reason ${r.kind}${neg ? ' neg' : ''}`}>
       <span className="pts">{fmtPts(r.points)}</span>
       <span>
-        <b>{head[r.kind]}</b>
+        <b>{reasonHead(r, heroById, mapName)}</b>
         {showText && <>：{r.text}</>}
       </span>
     </li>

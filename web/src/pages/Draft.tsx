@@ -225,7 +225,7 @@ export default function Draft() {
         ) : effectiveRole ? (
           <ol className="rec-list">
             {recs.slice(0, 8).map((r, i) => (
-              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} />
+              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line />
             ))}
           </ol>
         ) : (
@@ -240,7 +240,7 @@ export default function Draft() {
                   {byRole(role)
                     .slice(0, 4)
                     .map((r, i) => (
-                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} compact />
+                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line />
                     ))}
                 </ol>
               </div>
