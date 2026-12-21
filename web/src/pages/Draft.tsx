@@ -212,6 +212,43 @@ export default function Draft() {
         <p className="muted">選好雙方英雄和地圖，依克制、配合、地圖與官方勝率推薦你該玩誰。</p>
       </header>
 
+      <div className="results">
+        <div className="results-head">
+          <h2>{effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '推薦英雄'}</h2>
+          <p className="muted">
+            勝率：{REGION_LABEL[region]}競技，{statsLabel}
+            {!effectiveRole && '　‧　選「我要玩」或排滿 4 位隊友，就只看你那個位置'}
+          </p>
+        </div>
+        {stats === undefined ? (
+          <p className="state muted">計算中…</p>
+        ) : effectiveRole ? (
+          <ol className="rec-list">
+            {recs.slice(0, 8).map((r, i) => (
+              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} />
+            ))}
+          </ol>
+        ) : (
+          <div className="rec-columns">
+            {ROLE_ORDER.map((role) => (
+              <div key={role}>
+                <h3 className={`role-${role}`}>
+                  <RoleIcon role={role} size={18} />
+                  {ROLE_LABEL[role]}
+                </h3>
+                <ol className="rec-list">
+                  {byRole(role)
+                    .slice(0, 4)
+                    .map((r, i) => (
+                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} compact />
+                    ))}
+                </ol>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div className="filters draft-filters">
         <label className="field">
           <span>地圖</span>
@@ -369,43 +406,6 @@ export default function Draft() {
         }
         onPick={(h) => toggle(active, h.id)}
       />
-
-      <div className="results">
-        <div className="results-head">
-          <h2>{effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '推薦英雄'}</h2>
-          <p className="muted">
-            勝率：{REGION_LABEL[region]}競技，{statsLabel}
-            {!effectiveRole && '　‧　選「我要玩」或排滿 4 位隊友，就只看你那個位置'}
-          </p>
-        </div>
-        {stats === undefined ? (
-          <p className="state muted">計算中…</p>
-        ) : effectiveRole ? (
-          <ol className="rec-list">
-            {recs.slice(0, 8).map((r, i) => (
-              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} />
-            ))}
-          </ol>
-        ) : (
-          <div className="rec-columns">
-            {ROLE_ORDER.map((role) => (
-              <div key={role}>
-                <h3 className={`role-${role}`}>
-                  <RoleIcon role={role} size={18} />
-                  {ROLE_LABEL[role]}
-                </h3>
-                <ol className="rec-list">
-                  {byRole(role)
-                    .slice(0, 4)
-                    .map((r, i) => (
-                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} compact />
-                    ))}
-                </ol>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
 
       <p className="credit muted">
         克制、配合、地圖分數與英雄分級來自{' '}
