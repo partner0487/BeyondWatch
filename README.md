@@ -4,7 +4,7 @@
 
 <p align="center">鬥陣特攻 2（Overwatch 2）輔助網站與工具：英雄數據、陣容推薦、競技禁用推薦。</p>
 
-<p align="center"><a href="https://beyond-watch.vercel.app">網站</a> ‧ <a href="https://beyond-watch.vercel.app/download/BeyondWatch-setup.exe">下載桌面版（Windows）</a></p>
+<p align="center"><a href="https://beyond-watch.vercel.app">網站</a> ‧ <a href="https://beyond-watch.vercel.app/download/BeyondWatch-setup.exe">下載桌面版（Windows）</a> ‧ <a href="https://github.com/partner0487/BeyondWatch/releases">歷次版本</a></p>
 
 前身為「Overwatch2 最佳陣容模擬器」（2022 網頁程式設計期末專題）。
 
@@ -78,10 +78,14 @@ npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的�
 ```
 
 網站右上角的「下載桌面版」下載 `web/public/download/BeyondWatch-setup.exe`（跟網站一起部署在 Vercel）。
-發新版時打包完把安裝檔複製過去、提交推上去即可：
+GitHub Releases 也放一份（檔名固定 `BeyondWatch-setup.exe`，
+`https://github.com/partner0487/BeyondWatch/releases/latest/download/BeyondWatch-setup.exe` 永遠是最新版）。
+發新版時（先把 `desktop/src-tauri/tauri.conf.json` 的 version 加一）打包完：
 
 ```bash
 cp desktop/src-tauri/target/release/bundle/nsis/BeyondWatch_*_x64-setup.exe web/public/download/BeyondWatch-setup.exe
+git add web/public/download && git commit -m "更新安裝檔" && git push
+gh release create v0.1.1 web/public/download/BeyondWatch-setup.exe --title "BeyondWatch 0.1.1" --notes "更新內容"
 ```
 
 桌面版打包時（`TAURI_ENV_PLATFORM` 有設定）`web/vite.config.ts` 會把 `dist/download` 刪掉，安裝檔不會被包進 App 裡。
