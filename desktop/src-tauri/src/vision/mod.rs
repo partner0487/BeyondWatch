@@ -103,6 +103,10 @@ pub struct MatchOut {
   board: bool,
   /// 第幾場（換了就是新的一場）
   game: u32,
+  /// 預選畫面：自己的職責（英雄格只有那區亮著）
+  my_role: Option<String>,
+  /// 預選畫面：隊友的偏好英雄（第一個是自己）
+  prefs: Vec<Option<String>>,
   /// 按下 Tab 到抓到計分面板的時間
   capture_ms: u64,
   /// 辨識花的時間
@@ -262,6 +266,8 @@ struct Game {
   sub: Option<String>,
   side: Option<String>,
   board: bool,
+  my_role: Option<String>,
+  prefs: Vec<Option<String>>,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
 }
@@ -278,6 +284,8 @@ impl Game {
       sub: None,
       side: None,
       board: false,
+      my_role: None,
+      prefs: vec![],
       pending_taken: HashMap::new(),
     }
   }
@@ -332,10 +340,16 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
               let miss = ocr::LAST_MISS.with(|m| std::mem::take(&mut *m.borrow_mut()));
               win::dlog(&format!("回合橫幅：已讀 {polls} 次，最近對不上的字 {miss:?}"));
             }
-            if let Some(b) = read_banner(&mut cap, &mut reader, &maps, device.as_deref()) {
-              if on_banner(&mut game, &mut game_no, b) {
-                emit_match(&app, &game, game_no, last_ms);
-              }
+            if poll_screen(
+              &mut cap,
+              &mut reader,
+              db.as_ref(),
+              &maps,
+              device.as_deref(),
+              &mut game,
+              &mut game_no,
+            ) {
+              emit_match(&app, &game, game_no, last_ms);
             }
           }
         }
@@ -509,6 +523,8 @@ fn emit_match(app: &AppHandle, game: &Game, game_no: u32, (capture_ms, analyze_m
     side: game.side.clone(),
     board: game.board,
     game: game_no,
+    my_role: game.my_role.clone(),
+    prefs: game.prefs.clone(),
     capture_ms,
     analyze_ms,
     at: now_ms(),
@@ -565,24 +581,66 @@ fn apply(game: &mut Game, board: &Board) -> bool {
   new_game
 }
 
-/// 讀左上角的回合橫幅（第一次用到才建立文字辨識器）
+/// 每秒抓一張畫面：預選／禁用畫面讀職責、隊友偏好、地圖；比賽中讀左上角的回合橫幅。回傳結果有沒有變
 #[cfg(windows)]
-fn read_banner(
+fn poll_screen(
   cap: &mut capture::Capture,
   reader: &mut Option<ocr::Ocr>,
+  db: Option<&Db>,
   maps: &[ocr::MapNames],
   device: Option<&str>,
-) -> Option<(String, Option<String>, Option<&'static str>)> {
+  game: &mut Game,
+  game_no: &mut u32,
+) -> bool {
   let r = reader.get_or_insert_with(ocr::Ocr::new);
   if !r.available() {
-    return None;
+    return false;
   }
-  let frame = cap.grab(device, 0).ok()?;
-  let got = ocr::read_banner(r, &recognize::View::new(&frame), maps);
-  if got.is_some() {
-    win::dlog(&format!("回合橫幅 {got:?}"));
+  let Ok(frame) = cap.grab(device, 0) else { return false };
+  let v = recognize::View::new(&frame);
+  if let Some(pre) = db.and_then(|d| recognize::read_preselect(d, &v)) {
+    let mut map = None;
+    r.read_with(&recognize::preselect_map(&v), |s| {
+      map = ocr::match_banner(s, maps).map(|m| m.0);
+      map.is_some()
+    });
+    win::dlog(&format!(
+      "預選畫面 地圖 {map:?} 職責 {:?} 偏好 {:?}",
+      pre.role,
+      pre.prefs.iter().map(|p| p.as_ref().map(|p| &p.id)).collect::<Vec<_>>()
+    ));
+    return on_preselect(game, game_no, map, pre);
   }
-  got
+  let got = ocr::read_banner(r, &v, maps);
+  if let Some(b) = got {
+    win::dlog(&format!("回合橫幅 {b:?}"));
+    return on_banner(game, game_no, b);
+  }
+  false
+}
+
+/// 預選畫面：地圖換了是新的一場；讀不到的欄位沿用之前的。回傳有沒有變
+fn on_preselect(game: &mut Game, game_no: &mut u32, map: Option<String>, pre: recognize::PreSelect) -> bool {
+  if let (Some(m), Some(old)) = (&map, &game.map) {
+    if m != old {
+      *game = Game::new();
+      *game_no += 1;
+    }
+  }
+  let before = (game.map.clone(), game.my_role.clone(), game.prefs.clone());
+  if map.is_some() {
+    game.map = map;
+  }
+  if let Some(role) = pre.role {
+    game.my_role = Some(format!("{role:?}").to_lowercase());
+  }
+  game.prefs.resize(pre.prefs.len(), None);
+  for (old, new) in game.prefs.iter_mut().zip(pre.prefs) {
+    if let Some(p) = new {
+      *old = Some(p.id);
+    }
+  }
+  before != (game.map.clone(), game.my_role.clone(), game.prefs.clone())
 }
 
 /// 回合橫幅：地圖換了是新的一場；子地圖或攻守換了是新的一回合（控制點字母清掉）。回傳有沒有變
@@ -752,6 +810,49 @@ mod tests {
 
   fn banner(map: &str, sub: Option<&str>, side: Option<&'static str>) -> (String, Option<String>, Option<&'static str>) {
     (map.into(), sub.map(String::from), side)
+  }
+
+  fn pre(role: Option<Role>, prefs: &[Option<&str>]) -> recognize::PreSelect {
+    recognize::PreSelect {
+      role,
+      prefs: prefs
+        .iter()
+        .map(|p| p.map(|id| recognize::Pick { id: id.into(), score: 0.9 }))
+        .collect(),
+    }
+  }
+
+  #[test]
+  fn preselect_then_round() {
+    let mut g = Game::new();
+    g.map = Some("nepal".into());
+    g.board = true;
+    let mut n = 1;
+    // 下一場的預選：地圖不同 → 新的一場
+    assert!(on_preselect(
+      &mut g,
+      &mut n,
+      Some("watchpoint-gibraltar".into()),
+      pre(Some(Role::Support), &[Some("ana"), Some("reinhardt"), None, None, None])
+    ));
+    assert_eq!((n, g.board, g.my_role.as_deref()), (2, false, Some("support")));
+    // 同一畫面每秒都讀到：沒變；讀不到的偏好沿用
+    assert!(!on_preselect(
+      &mut g,
+      &mut n,
+      None,
+      pre(None, &[Some("ana"), None, None, None, None])
+    ));
+    assert!(on_preselect(
+      &mut g,
+      &mut n,
+      None,
+      pre(None, &[None, None, Some("genji"), None, None])
+    ));
+    assert_eq!(g.prefs[1].as_deref(), Some("reinhardt"));
+    // 進遊戲後的回合橫幅：同一張地圖，同一場
+    assert!(on_banner(&mut g, &mut n, banner("watchpoint-gibraltar", None, Some("attack"))));
+    assert_eq!((n, g.my_role.as_deref()), (2, Some("support")));
   }
 
   #[test]

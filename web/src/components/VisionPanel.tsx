@@ -61,6 +61,16 @@ export default function VisionPanel({ vision, meta, op, heroById }: Props) {
           {match && (
             <div className="vision-row vision-found">
               {mapName && <span className="chip">地圖：{mapName}</span>}
+              {!match.board && match.myRole && <span className="chip">預選：你是{ROLE_LABEL[match.myRole]}</span>}
+              {!match.board && match.prefs.slice(1).some(Boolean) && (
+                <span className="chip" title="預選畫面隊友的偏好英雄，不一定會選">
+                  隊友偏好：
+                  {match.prefs.slice(1).map((id, i) => {
+                    const h = id ? heroById.get(id) : undefined
+                    return h ? <img key={i} src={h.portrait} alt={h.name} title={h.name} /> : null
+                  })}
+                </span>
+              )}
               {bannerPoint ? (
                 <span className="chip" title="回合開始時左上角的橫幅">
                   回合：{pointShort(bannerPoint)}

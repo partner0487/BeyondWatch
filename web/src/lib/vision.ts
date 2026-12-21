@@ -1,5 +1,5 @@
 /**
- * 桌面版畫面辨識（desktop/src-tauri/src/vision）：按住 Tab 時辨識計分面板，平常每秒讀一次回合開始的橫幅。
+ * 桌面版畫面辨識（desktop/src-tauri/src/vision）：按住 Tab 時辨識計分面板，平常每秒看一次畫面（預選畫面、回合開始的橫幅）。
  * 網站版不會載入 Tauri 的程式（都用動態 import）。
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -25,6 +25,10 @@ export type VisionMatch = {
   board: boolean
   /** 第幾場 */
   game: number
+  /** 預選畫面：自己的職責（英雄格只有那區亮著） */
+  myRole: Role | null
+  /** 預選畫面：隊友的偏好英雄（第一個是自己） */
+  prefs: (string | null)[]
   captureMs: number
   analyzeMs: number
   at: number

@@ -64,6 +64,19 @@ fn main() {
             let _ = ocr::banner_name(&v).to_image().save(format!("{dir}/{name}.name.png"));
             let _ = ocr::banner_side(&v)[0].to_image().save(format!("{dir}/{name}.side.png"));
           }
+          if let Some(pre) = beyondwatch_lib::vision::recognize::read_preselect(&db, &v) {
+            let mut map = None;
+            let texts = reader.read_with(&beyondwatch_lib::vision::recognize::preselect_map(&v), |s| {
+              map = ocr::match_banner(s, &maps);
+              map.is_some()
+            });
+            let prefs: Vec<String> = pre
+              .prefs
+              .iter()
+              .map(|p| p.as_ref().map_or("-".into(), |p| format!("{}({:.2})", p.id, p.score)))
+              .collect();
+            println!("  預選 {name}: 職責 {:?} 偏好 {} 地圖 {map:?} {texts:?}", pre.role, prefs.join(" "));
+          }
           let t = Instant::now();
           let got = ocr::read_banner(&reader, &v, &maps);
           if got.is_some() || std::env::var("BW_BANNER_ALL").is_ok() {

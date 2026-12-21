@@ -41,17 +41,7 @@ pub fn banner_side(v: &View) -> [Rgb; 2] {
   let (x, y, w, h) = BANNER_SIDE;
   // 斜度和放大倍率是用錄影試出來的（0.25、1.25 倍時 15 張都讀到「进攻」）
   let (k, sc) = (0.25, 1.25);
-  let src = v.get(x, y, w, h);
-  // 斜體拉正：越上面的列往左移
-  let mut img = Rgb::new(src.w, src.h);
-  for yy in 0..src.h {
-    let dx = (k * (src.h - yy) as f64).round() as usize;
-    for xx in 0..src.w {
-      let p = if xx + dx < src.w { src.px(xx + dx, yy) } else { [0, 0, 0] };
-      let i = (yy * src.w + xx) * 3;
-      img.d[i..i + 3].copy_from_slice(&p);
-    }
-  }
+  let img = unslant(&v.get(x, y, w, h), k);
   let img = img.resize((img.w as f64 * sc) as usize, (img.h as f64 * sc) as usize);
   [
     ink(&img, |[r, g, b]| {
@@ -63,6 +53,30 @@ pub fn banner_side(v: &View) -> [Rgb; 2] {
       ramp(hi, 140.0, 190.0) * ramp(hi - lo, 60.0, 110.0)
     }),
   ]
+}
+
+/// 斜體拉正：越上面的列往左移 k×高度差
+fn unslant(src: &Rgb, k: f64) -> Rgb {
+  let mut img = Rgb::new(src.w, src.h);
+  for yy in 0..src.h {
+    let dx = (k * (src.h - yy) as f64).round() as usize;
+    for xx in 0..src.w {
+      let p = if xx + dx < src.w { src.px(xx + dx, yy) } else { [0, 0, 0] };
+      let i = (yy * src.w + xx) * 3;
+      img.d[i..i + 3].copy_from_slice(&p);
+    }
+  }
+  img
+}
+
+/// 大號斜體白字（預選畫面右上角的地圖名）：拉正、只留白字
+pub fn italic_white(src: &Rgb) -> Rgb {
+  // 斜度用台服、國服截圖試出來的（0.3 時兩種都讀對）
+  let img = unslant(src, 0.3);
+  ink(&img, |[r, g, b]| {
+    let (lo, hi) = (r.min(g).min(b) as f64, r.max(g).max(b) as f64);
+    ramp(lo, 150.0, 210.0) * ramp(60.0 - (hi - lo), 0.0, 30.0)
+  })
 }
 
 /// 0..1：x 從 a 到 b 線性上升

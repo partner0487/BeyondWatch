@@ -5,7 +5,8 @@
 //! - card：選角卡畫風（禁用投票畫面），用來認被禁英雄
 //! - face2d：計分面板的 2D 頭像（影片裡出現過的英雄），精準比對
 //! - face3d：官網 3D 頭像，還沒有 2D 頭像的英雄用顏色＋構圖粗略比對
-//! - unknown：還沒看到的敵人顯示的「?」
+//! - unknown：還沒看到的敵人顯示的「?」、選角時還沒選的隊友（藍底問號）
+//! 另外「選擇偏好的英雄」（預選）畫面：左邊隊友的偏好英雄用選角卡比對、亮著的那區是自己的職責（read_preselect）
 //! 另外會把「很有把握」的 2D 頭像存到使用者資料夾（學習），之後就能精準比對。
 
 use std::collections::HashMap;
@@ -46,7 +47,12 @@ const ENEMY_Y: [f64; 5] = [594.0, 660.0, 726.0, 792.0, 858.0];
 /// 2D 頭像模板：頭像格中間這塊
 const FACE_X: (usize, usize) = (10, 62);
 const FACE_Y: (usize, usize) = (6, 60);
-const BAN_CARD: usize = 44; // 選角卡縮到這個大小時，和計分面板上方的禁用頭像一樣大
+const BAN_CARD: usize = 44;
+/// 預選畫面左邊頭像約 64px，比對時兩邊都縮一半
+const PRE_CARD: usize = 32;
+/// 預選畫面左邊 5 個頭像框的上緣（1080p），第一個是自己
+const PRE_BOX_Y: [f64; 5] = [304.0, 431.0, 528.0, 624.0, 720.0];
+const PRE_MIN: f64 = 0.8; // 選角卡縮到這個大小時，和計分面板上方的禁用頭像一樣大
 
 pub struct Db {
   cards: Vec<(String, Template)>,
@@ -54,7 +60,9 @@ pub struct Db {
   /// 同一批 2D 頭像的灰階版：陣亡的人頭像會變灰，彩色比不到時用來認出「是這隻、只是陣亡了」
   faces2d_gray: Vec<(String, Template)>,
   faces3d: Vec<(String, Features)>,
-  unknown: Template,
+  unknown: Vec<Template>,
+  /// 選角卡縮成預選畫面左邊頭像的一半大小（比對用半解析度，比較快）
+  cards_pre: Vec<(String, Template)>,
   /// 陣亡時的骷髏頭形狀（白色像素的遮罩，幾種大小；剛陣亡時骷髏頭會從小放大）
   skulls: Vec<Mask>,
   roles: HashMap<String, Role>,
@@ -165,7 +173,8 @@ impl Db {
       faces2d: vec![],
       faces2d_gray: vec![],
       faces3d: vec![],
-      unknown: Template::new(&Rgb::new(2, 2)),
+      unknown: vec![],
+      cards_pre: vec![],
       skulls: vec![],
       roles,
       face2d_count: HashMap::new(),
@@ -179,8 +188,11 @@ impl Db {
       let im = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
       match it["kind"].as_str() {
         Some("card") => {
-          let c = Rgb::from_image(&im.to_rgb8()).resize(BAN_CARD, BAN_CARD);
-          db.cards.push((id, Template::center(&c, 0.2, 0.2, 0.8, 0.8)));
+          let full = Rgb::from_image(&im.to_rgb8());
+          let c = full.resize(BAN_CARD, BAN_CARD);
+          db.cards.push((id.clone(), Template::center(&c, 0.2, 0.2, 0.8, 0.8)));
+          let p = full.resize(PRE_CARD, PRE_CARD);
+          db.cards_pre.push((id, Template::center(&p, 0.15, 0.15, 0.85, 0.85)));
         }
         Some("face2d") => db.add_face(&id, &Rgb::from_image(&im.to_rgb8())),
         Some("face3d") => db.faces3d.push((id, portrait_features(&Rgba::from_image(&im.to_rgba8())))),
@@ -193,7 +205,7 @@ impl Db {
         Some("dead") => db.skulls.extend(Mask::skull_scales(&Rgb::from_image(&im.to_rgb8()))),
         Some("unknown") => {
           let u = Rgb::from_image(&im.to_rgb8());
-          db.unknown = Template::new(&u.crop(8, 8, 54, 52));
+          db.unknown.push(Template::new(&u.crop(8, 8, 54, 52)));
         }
         _ => {}
       }
@@ -354,7 +366,7 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
     source,
     image,
   };
-  if ncc_max_in(&slot, &db.unknown, (4, 12), (4, 12)) > UNKNOWN_MIN {
+  if db.unknown.iter().any(|u| ncc_max_in(&slot, u, (4, 12), (4, 12)) > UNKNOWN_MIN) {
     return mk(SlotState::Unknown, None, 0.0, 0.0, "", slot);
   }
   if skull_score(&slot, &db.skulls) > SKULL_MIN {
@@ -470,4 +482,64 @@ pub fn analyze(db: &Db, frame: &Rgb) -> Option<Board> {
     enemy,
     me,
   })
+}
+
+/// 「選擇偏好的英雄」（預選）畫面
+#[derive(Clone, Debug, Serialize)]
+pub struct PreSelect {
+  /// 自己的職責：英雄格只有自己能選的那區是亮的
+  pub role: Option<Role>,
+  /// 左邊 5 個頭像（第一個是自己）的偏好英雄
+  pub prefs: Vec<Option<Pick>>,
+}
+
+fn is_cyan(c: [f64; 3]) -> bool {
+  c[2] > 190.0 && c[1] > 140.0 && c[0] < 130.0
+}
+
+/// 認出預選畫面：左邊 5 個青色頭像框（至少 4 個左右邊框都對）
+pub fn is_preselect(v: &View) -> bool {
+  PRE_BOX_Y
+    .iter()
+    .filter(|&&y| is_cyan(v.get(49.0, y + 20.0, 2, 30).mean()) && is_cyan(v.get(125.0, y + 20.0, 2, 30).mean()))
+    .count()
+    >= 4
+}
+
+/// 讀預選畫面；不是這個畫面回傳 None
+pub fn read_preselect(db: &Db, v: &View) -> Option<PreSelect> {
+  if !is_preselect(v) {
+    return None;
+  }
+  // 職責：肉盾、攻擊、輔助三區的亮度，只有一區明顯亮
+  let lum = |x: f64, w: usize| v.get(x, 330.0, w, 430).mean().iter().sum::<f64>() / 3.0;
+  let mut sec = [
+    (lum(362.0, 320), Role::Tank),
+    (lum(719.0, 481), Role::Damage),
+    (lum(1238.0, 320), Role::Support),
+  ];
+  sec.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
+  let role = (sec[0].0 > 90.0 && sec[1].0 < sec[0].0 * 0.6).then_some(sec[0].1);
+  let prefs = PRE_BOX_Y
+    .iter()
+    .map(|&y| {
+      let p = v.get(54.0, y + 4.0, 68, 64).resize(34, 32);
+      let r = rank(
+        db.cards_pre
+          .iter()
+          .map(|(id, t)| (super::img::ncc_max(&p, t), id.clone()))
+          .collect(),
+      );
+      r.into_iter()
+        .next()
+        .filter(|(s, _)| *s >= PRE_MIN)
+        .map(|(score, id)| Pick { id, score })
+    })
+    .collect();
+  Some(PreSelect { role, prefs })
+}
+
+/// 預選畫面右上角的地圖名（1080p）：大號斜體白字，前處理同回合橫幅的攻守字
+pub fn preselect_map(v: &View) -> Rgb {
+  super::ocr::italic_white(&v.get(1440.0, 30.0, 440, 60))
 }

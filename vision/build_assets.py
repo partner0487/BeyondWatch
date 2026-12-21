@@ -4,7 +4,8 @@
 - 參考影片（Rank_ref.mp4，不進 git）：禁用投票畫面的英雄格子（遊戲內「選角卡」畫風，51 隻，用來辨識被禁英雄）、
   計分面板的 2D 頭像（影片裡出現過的英雄）、未知敵人的「?」
 - vision/faces/*.png：實際遊戲截圖切下來的計分面板頭像（72×66，檔名「英雄id__來源.png」），
-  台服客戶端陣亡時頭像換成骷髏頭，檔名 dead__*.png
+  台服客戶端陣亡時頭像換成骷髏頭，檔名 dead__*.png；選角時還沒選的隊友是藍底問號，檔名 unknown__*.png
+- vision/cards/*.png：台服「選擇偏好的英雄」畫面切下的選角卡（77×72），補影片沒有的英雄
 - 官網 3D 頭像（meta.json 的 portrait）：計分面板 2D 頭像還沒收集到的英雄，用顏色＋構圖粗略比對
 - 控制點字母（畫面上方中間圓圈裡的 A/B/C）：B、C 取自影片，影片沒有 A，用 Windows 的 Bahnschrift 字型畫一個斜體 A
   （畫出來的 B、C 跟影片裡的相似度約 0.9，A 跟 B、C 幾乎不像，所以可以當模板）
@@ -126,8 +127,15 @@ def main(video):
 
     # 1) 選角卡畫風（禁用英雄）：236 秒的畫面最乾淨；碧姬那格被滑鼠放大，改用 249 秒
     a, b = frame(video, 236), frame(video, 249)
+    seen = set()
     for h, x, y in cells():
         add('card', h, (b if h == 'brigitte' else a).crop((x, y, x + CELL, y + CELL)))
+        seen.add(h)
+    cdir = os.path.join(os.path.dirname(__file__), 'cards')
+    for name in sorted(os.listdir(cdir)):
+        h = name[:-4]
+        if name.endswith('.png') and h not in seen:
+            add('card', h, Image.open(os.path.join(cdir, name)).convert('RGB'))
 
     # 2) 計分面板 2D 頭像、未知敵人
     cache = {}
@@ -148,7 +156,8 @@ def main(video):
         im = Image.open(os.path.join(faces, name)).convert('RGB')
         assert im.size == (SLOT_W, SLOT_H), (name, im.size)
         h = name.split('__')[0]
-        add('dead' if h == 'dead' else 'face2d', '' if h == 'dead' else h, im)
+        kind = {'dead': 'dead', 'unknown': 'unknown'}.get(h, 'face2d')
+        add(kind, '' if kind != 'face2d' else h, im)
 
     # 3) 控制點字母
     x, y, w, h = POINT_WIN

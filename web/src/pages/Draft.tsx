@@ -79,9 +79,15 @@ export default function Draft() {
       patch.e = pick(m.enemy).join(',')
       patch.b = m.bans.join(',')
       if (me != null) patch.role = SLOT_ROLES[me]
-    } else if (filledGame.current && filledGame.current !== m.game) {
-      // 回合橫幅說換了一場、還沒按 Tab：清掉上一場的英雄
-      Object.assign(patch, { a: '', e: '', b: '' })
+    } else {
+      if (filledGame.current && filledGame.current !== m.game) {
+        // 換了一場、還沒按 Tab：清掉上一場的英雄
+        Object.assign(patch, { a: '', e: '', b: '' })
+      }
+      // 預選畫面：自己的職責、隊友的偏好英雄（第一個是自己）
+      if (m.myRole) patch.role = m.myRole
+      const prefs = [...new Set(m.prefs.slice(1).filter((h): h is string => !!h))]
+      if (prefs.length) patch.a = prefs.join(',')
     }
     filledGame.current = m.game
     if (m.map) {
@@ -101,7 +107,11 @@ export default function Draft() {
   }, [visionAt, autoFill])
   /** 粗略比對（還沒學過）的英雄：畫虛線框 */
   const guessed = new Set(
-    vision.match && autoFill ? [...vision.match.ally, ...vision.match.enemy].flatMap((s) => (s.hero && !s.sure ? [s.hero] : [])) : [],
+    vision.match && autoFill
+      ? vision.match.board
+        ? [...vision.match.ally, ...vision.match.enemy].flatMap((s) => (s.hero && !s.sure ? [s.hero] : []))
+        : vision.match.prefs.filter((h): h is string => !!h) // 預選的偏好英雄不一定會選
+      : [],
   )
 
   useEffect(() => {
