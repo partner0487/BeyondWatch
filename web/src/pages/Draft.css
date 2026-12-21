@@ -58,6 +58,9 @@
 .slot.filled:hover span::before { content: '✕ '; color: #f0767a; }
 .slot.me { border: 1px solid var(--accent); background: rgba(249, 158, 26, 0.08); color: var(--accent); }
 .slot.me img { opacity: 0.55; filter: saturate(0.6); }
+/* 正在玩的英雄：實心顯示，保留橘框表示「你」 */
+.slot.me.current { background: color-mix(in srgb, var(--hero) 16%, transparent); font-size: 0.78rem; }
+.slot.me.current img { opacity: 1; filter: none; }
 
 .slot.empty .role-svg { color: var(--role); opacity: 0.55; }
 .slot.me .role-svg { color: var(--accent); }

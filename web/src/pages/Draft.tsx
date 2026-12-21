@@ -50,6 +50,8 @@ export default function Draft() {
   const map = meta?.maps.some((m) => m.id === params.get('map')) ? params.get('map')! : ''
   const pointOpts = op && map ? pointOptions(op, map) : []
   const point = pointOpts.some((o) => o.value === params.get('pt')) ? params.get('pt')! : ''
+  // 自己正在玩的英雄（桌面版從計分面板讀到）；推薦還是照常算「你該玩誰」
+  const current = heroById.get(params.get('me') ?? '')
   const myRoleParam = params.get('role')
   const myRole: MyRole = myRoleParam && (ROLE_ORDER as string[]).includes(myRoleParam) ? (myRoleParam as Role) : 'auto'
 
@@ -78,11 +80,16 @@ export default function Draft() {
       patch.a = pick(m.ally, me).join(',')
       patch.e = pick(m.enemy).join(',')
       patch.b = m.bans.join(',')
-      if (me != null) patch.role = SLOT_ROLES[me]
+      // 職責看自己正在玩的英雄（快速對戰的列順序不是固定的坦補輸出）；還沒認出英雄才看列的位置
+      const mine = me != null ? m.ally[me]?.hero : null
+      patch.me = mine ?? ''
+      const mineRole = mine ? heroById.get(mine)?.role : undefined
+      if (mineRole) patch.role = mineRole
+      else if (me != null && !m.myRole) patch.role = SLOT_ROLES[me]
     } else {
       if (filledGame.current && filledGame.current !== m.game) {
         // 換了一場、還沒按 Tab：清掉上一場的英雄
-        Object.assign(patch, { a: '', e: '', b: '' })
+        Object.assign(patch, { a: '', e: '', b: '', me: '' })
       }
       // 預選畫面：自己的職責、隊友的偏好英雄（第一個是自己）
       if (m.myRole) patch.role = m.myRole
@@ -361,7 +368,7 @@ export default function Draft() {
                 return Array.from({ length: n }, (_, i) => {
                   if (meSlot && i === n - 1) {
                     const ghost = recs.find((x) => x.hero.role === r)?.hero
-                    return <MeSlot key={`${r}-me`} role={r} ghost={ghost} />
+                    return <MeSlot key={`${r}-me`} role={r} ghost={ghost} current={current?.role === r ? current : undefined} />
                   }
                   const id = ids[i]
                   const h = id ? heroById.get(id) : undefined
@@ -428,7 +435,20 @@ function groupMaps(meta: Meta) {
   return [...g]
 }
 
-function MeSlot({ role, ghost }: { role: Role | null; ghost?: Hero }) {
+/** 自己的位置：知道你正在玩誰就顯示那隻；不知道就顯示目前最推薦的（加「？」） */
+function MeSlot({ role, ghost, current }: { role: Role | null; ghost?: Hero; current?: Hero }) {
+  if (current) {
+    return (
+      <div
+        className={`slot me current role-${current.role}`}
+        style={{ '--hero': current.color } as CSSProperties}
+        title={`你正在玩${current.name}${ghost && ghost.id !== current.id ? `；目前最推薦：${ghost.name}` : ''}`}
+      >
+        <img src={current.portrait} alt="" />
+        <span>你：{current.name}</span>
+      </div>
+    )
+  }
   return (
     <div className={`slot me${role ? ` role-${role}` : ''}`} title={ghost ? `目前最推薦：${ghost.name}` : undefined}>
       {ghost ? <img src={ghost.portrait} alt="" /> : role ? <RoleIcon role={role} size={26} /> : null}
