@@ -113,6 +113,7 @@ cargo test --lib                                                              # 
 除錯紀錄：`%TEMP%\beyondwatch-vision.log`；學到的頭像、待確認、截圖在 `%APPDATA%\app.beyondwatch.desktop\vision\`。
 
 程式圖示原檔在 `assets-src/icon/`，改完用 `npx tauri icon ../assets-src/icon/icon.png` 重新產生。
+換圖示後只重新打包不會更新 exe 裡的圖示，要先 `touch src-tauri/build.rs` 再 `npm run build`（產生的 android/、ios/ 資料夾用不到，可刪）。
 
 ## 部署
 
