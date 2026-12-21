@@ -3,6 +3,8 @@
 來源：
 - 參考影片（Rank_ref.mp4，不進 git）：禁用投票畫面的英雄格子（遊戲內「選角卡」畫風，51 隻，用來辨識被禁英雄）、
   計分面板的 2D 頭像（影片裡出現過的英雄）、未知敵人的「?」
+- vision/faces/*.png：實際遊戲截圖切下來的計分面板頭像（72×66，檔名「英雄id__來源.png」），
+  台服客戶端陣亡時頭像換成骷髏頭，檔名 dead__*.png
 - 官網 3D 頭像（meta.json 的 portrait）：計分面板 2D 頭像還沒收集到的英雄，用顏色＋構圖粗略比對
 - 控制點字母（畫面上方中間圓圈裡的 A/B/C）：B、C 取自影片，影片沒有 A，用 Windows 的 Bahnschrift 字型畫一個斜體 A
   （畫出來的 B、C 跟影片裡的相似度約 0.9，A 跟 B、C 幾乎不像，所以可以當模板）
@@ -139,6 +141,14 @@ def main(video):
     for t, team, row, h in SLOTS_2D:
         add('face2d', h, slot(t, team, row))
     add('unknown', '', slot(*UNKNOWN))
+    faces = os.path.join(os.path.dirname(__file__), 'faces')
+    for name in sorted(os.listdir(faces)):
+        if not name.endswith('.png') or '__' not in name:
+            continue
+        im = Image.open(os.path.join(faces, name)).convert('RGB')
+        assert im.size == (SLOT_W, SLOT_H), (name, im.size)
+        h = name.split('__')[0]
+        add('dead' if h == 'dead' else 'face2d', '' if h == 'dead' else h, im)
 
     # 3) 控制點字母
     x, y, w, h = POINT_WIN

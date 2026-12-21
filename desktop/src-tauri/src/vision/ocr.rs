@@ -20,12 +20,156 @@ pub fn header(v: &View) -> Rgb {
   v.get(x, y, w, h)
 }
 
+/// 回合開始（備戰時間）左上角的橫幅：大字「競技比賽」、粉紅字「進攻／防守」、白色小字「地圖·子地圖」
+const BANNER_NAME: (f64, f64, usize, usize) = (150.0, 193.0, 520, 42);
+const BANNER_SIDE: (f64, f64, usize, usize) = (150.0, 122.0, 320, 70);
+
+/// 橫幅「地圖·子地圖」那行：白色小字壓在亮暗不定的場景上，直接辨識會讀成一堆亂字，
+/// 所以先把「接近純白」的程度轉成白底黑字（保留字邊的漸層），再交給文字辨識
+pub fn banner_name(v: &View) -> Rgb {
+  let (x, y, w, h) = BANNER_NAME;
+  let img = v.get(x, y, w, h);
+  ink(&img.resize(img.w * 2, img.h * 2), |[r, g, b]| {
+    let (lo, hi) = (r.min(g).min(b) as f64, r.max(g).max(b) as f64);
+    ramp(lo, 190.0, 235.0) * ramp(60.0 - (hi - lo), 0.0, 30.0)
+  })
+}
+
+/// 橫幅攻守那行是彩色的大斜體字。回傳兩種前處理：先試粉紅色（進攻），
+/// 讀不到再試「亮又鮮豔」（防守的顏色還沒看過，不限色相）
+pub fn banner_side(v: &View) -> [Rgb; 2] {
+  let (x, y, w, h) = BANNER_SIDE;
+  // 斜度和放大倍率是用錄影試出來的（0.25、1.25 倍時 15 張都讀到「进攻」）
+  let (k, sc) = (0.25, 1.25);
+  let src = v.get(x, y, w, h);
+  // 斜體拉正：越上面的列往左移
+  let mut img = Rgb::new(src.w, src.h);
+  for yy in 0..src.h {
+    let dx = (k * (src.h - yy) as f64).round() as usize;
+    for xx in 0..src.w {
+      let p = if xx + dx < src.w { src.px(xx + dx, yy) } else { [0, 0, 0] };
+      let i = (yy * src.w + xx) * 3;
+      img.d[i..i + 3].copy_from_slice(&p);
+    }
+  }
+  let img = img.resize((img.w as f64 * sc) as usize, (img.h as f64 * sc) as usize);
+  [
+    ink(&img, |[r, g, b]| {
+      let (r, g, b) = (r as f64, g as f64, b as f64);
+      ramp(r, 140.0, 190.0) * ramp(r - g, 50.0, 100.0) * ramp(r - b, 10.0, 50.0)
+    }),
+    ink(&img, |[r, g, b]| {
+      let (lo, hi) = (r.min(g).min(b) as f64, r.max(g).max(b) as f64);
+      ramp(hi, 140.0, 190.0) * ramp(hi - lo, 60.0, 110.0)
+    }),
+  ]
+}
+
+/// 0..1：x 從 a 到 b 線性上升
+fn ramp(x: f64, a: f64, b: f64) -> f64 {
+  ((x - a) / (b - a)).clamp(0.0, 1.0)
+}
+
+/// 每個像素「像字的程度」0..1 → 白底黑字的灰階圖，四周留白（文字辨識對貼邊的字很差）
+fn ink(img: &Rgb, inkness: impl Fn([u8; 3]) -> f64) -> Rgb {
+  const PAD: usize = 16;
+  let mut out = Rgb::new(img.w + PAD * 2, img.h + PAD * 2);
+  out.d.fill(255);
+  for y in 0..img.h {
+    for x in 0..img.w {
+      let v = (255.0 * (1.0 - inkness(img.px(x, y)))).round() as u8;
+      let i = ((PAD + y) * out.w + PAD + x) * 3;
+      out.d[i..i + 3].fill(v);
+    }
+  }
+  out
+}
+
+/// 橫幅「地圖·子地圖」：回傳 (地圖 id, 子地圖原文)。護送、混合地圖只有地圖名，子地圖是 None。
+/// 地圖名要整段都對得上（不像計分面板那行有模式字樣），避免把別的字當成地圖。
+pub fn match_banner(line: &str, maps: &[MapNames]) -> Option<(String, Option<String>)> {
+  let compact: String = line.chars().filter(|c| !c.is_whitespace()).collect();
+  if compact.is_empty() {
+    return None;
+  }
+  // 文字辨識常把「·」讀成「.」「・」「•」
+  let (left, right) = match compact.find(['·', '・', '•', '‧', '.', '｡', '。', '･']) {
+    Some(i) => {
+      let sep = compact[i..].chars().next().unwrap();
+      (&compact[..i], Some(compact[i + sep.len_utf8()..].to_string()))
+    }
+    None => (compact.as_str(), None),
+  };
+  let text = norm(left);
+  if text.len() < 2 {
+    return None;
+  }
+  let mut best: Option<(String, f64)> = None;
+  for m in maps {
+    for n in &m.names {
+      let name = norm(n);
+      if name.is_empty() {
+        continue;
+      }
+      let hit = lcs(&name, &text) as f64;
+      // 兩邊都要大致對上：名稱讀到幾成、讀到的字有幾成是名稱
+      let score = (hit / name.len() as f64).min(hit / text.len() as f64);
+      if best.as_ref().is_none_or(|b| score > b.1) {
+        best = Some((m.id.clone(), score));
+      }
+    }
+  }
+  let (id, score) = best?;
+  let sub = right.map(|r| norm(&r).into_iter().collect::<String>()).filter(|r| !r.is_empty());
+  (score >= 0.6).then_some((id, sub))
+}
+
+/// 橫幅的攻守：進攻 / 防守（控制模式雙方都寫進攻）。斜體大字常只讀對一個字，所以看「攻」「守」就好
+pub fn match_side(line: &str) -> Option<&'static str> {
+  let t: String = norm(line).into_iter().collect();
+  if t.contains('守') || t.contains("defen") {
+    Some("defense")
+  } else if t.contains('攻') || t.contains("attack") {
+    Some("attack")
+  } else {
+    None
+  }
+}
+
+thread_local! {
+  /// 最近一次「讀到字但對不上地圖」的橫幅文字（記錄檔用）
+  pub static LAST_MISS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// 讀橫幅：(地圖 id, 子地圖原文, 攻守)。沒看到橫幅回傳 None
+#[cfg(windows)]
+pub fn read_banner(r: &Ocr, v: &View, maps: &[MapNames]) -> Option<(String, Option<String>, Option<&'static str>)> {
+  let mut found = None;
+  let texts = r.read_with(&banner_name(v), |s| {
+    found = match_banner(s, maps);
+    found.is_some()
+  });
+  // 有讀到字卻對不上地圖：記下來（之後調整用；平常畫面這裡幾乎都是空的）
+  if found.is_none() && texts.iter().any(|t| t.chars().filter(|c| !c.is_whitespace()).count() >= 3) {
+    LAST_MISS.with(|m| *m.borrow_mut() = texts.join(" / "));
+  }
+  let (id, sub) = found?;
+  let mut side = None;
+  for img in banner_side(v) {
+    r.read_with(&img, |s| {
+      side = match_side(s);
+      side.is_some()
+    });
+    if side.is_some() {
+      break;
+    }
+  }
+  Some((id, sub, side))
+}
+
 /// 只留下字母、數字、中日文字，英文轉小寫（比對用）
 fn norm(s: &str) -> Vec<char> {
-  s.chars()
-    .filter(|c| c.is_alphanumeric())
-    .flat_map(|c| c.to_lowercase())
-    .collect()
+  s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()
 }
 
 /// 最長共同子序列長度
@@ -77,11 +221,17 @@ mod tests {
   use super::*;
 
   fn maps() -> Vec<MapNames> {
-    let m = |id: &str, names: &[&str]| MapNames { id: id.into(), names: names.iter().map(|s| s.to_string()).collect() };
+    let m = |id: &str, names: &[&str]| MapNames {
+      id: id.into(),
+      names: names.iter().map(|s| s.to_string()).collect(),
+    };
     vec![
       m("nepal", &["尼泊爾", "Nepal", "尼泊尔"]),
       m("kings-row", &["國王大道", "King's Row", "国王大道"]),
-      m("watchpoint-gibraltar", &["捍衛者基地：直布羅陀", "Watchpoint: Gibraltar", "直布罗陀"]),
+      m(
+        "watchpoint-gibraltar",
+        &["捍衛者基地：直布羅陀", "Watchpoint: Gibraltar", "直布罗陀"],
+      ),
       m("junkertown", &["垃圾鎮", "Junkertown", "渣客镇"]),
       m("new-junk-city", &["新垃圾城", "New Junk City", "新渣客城"]),
       m("route-66", &["66號公路", "Route 66", "66号公路"]),
@@ -98,12 +248,28 @@ mod tests {
     assert_eq!(id("混 合 一 競 技 對 戰 | 國 王 大 道").as_deref(), Some("kings-row"));
     assert_eq!(id("HYBRID - QUICK PLAY | KING'S ROW").as_deref(), Some("kings-row"));
     assert_eq!(id("護 送 一 競 技 對 戰 | 直 布 羅 陀").as_deref(), Some("watchpoint-gibraltar"));
-    assert_eq!(id("ESCORT - COMPETITIVE | WATCHPOINT: GIBRALTAR").as_deref(), Some("watchpoint-gibraltar"));
+    assert_eq!(
+      id("ESCORT - COMPETITIVE | WATCHPOINT: GIBRALTAR").as_deref(),
+      Some("watchpoint-gibraltar")
+    );
     assert_eq!(id("護 一 競 技 對 戰 | 新 垃 圾 城").as_deref(), Some("new-junk-city"));
     assert_eq!(id("護 一 競 技 對 戰 | 垃 圾 鎮").as_deref(), Some("junkertown"));
     assert_eq!(id("護 一 快 速 對 戰 | 66 號 公 路").as_deref(), Some("route-66"));
     // 沒讀到「|」：整行比對
     assert_eq!(id("占領要點 競技比賽 尼泊爾").as_deref(), Some("nepal"));
+  }
+
+  #[test]
+  fn reads_banner() {
+    let b = |s: &str| match_banner(s, &maps());
+    assert_eq!(b("尼 泊 尔 · 圣 所"), Some(("nepal".into(), Some("圣所".into()))));
+    assert_eq!(b("尼泊爾.聖壇"), Some(("nepal".into(), Some("聖壇".into()))));
+    assert_eq!(b("KING'S ROW"), Some(("kings-row".into(), None)));
+    assert_eq!(b("NEPAL • VILLAGE"), Some(("nepal".into(), Some("village".into()))));
+    assert_eq!(b("集 结 你 的 队 伍"), None);
+    assert_eq!(match_side("进 攻"), Some("attack"));
+    assert_eq!(match_side("防 守"), Some("defense"));
+    assert_eq!(match_side("DEFEND"), Some("defense"));
   }
 
   #[test]
@@ -139,7 +305,9 @@ mod engine {
       }
       let mut engines = vec![];
       for tag in ["zh-Hant-TW", "zh-Hans-CN", "en-US"] {
-        let Ok(lang) = Language::CreateLanguage(&HSTRING::from(tag)) else { continue };
+        let Ok(lang) = Language::CreateLanguage(&HSTRING::from(tag)) else {
+          continue;
+        };
         if !OcrEngine::IsLanguageSupported(&lang).unwrap_or(false) {
           continue;
         }

@@ -72,13 +72,16 @@ npm run dev     # 開發：會自動啟動 web 的 Vite
 npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的安裝檔
 ```
 
-### 自動辨識陣容（按 Tab）
+### 自動辨識陣容（按 Tab、回合橫幅）
 
-桌面版在鬥陣特攻是前景視窗時，按下 **Tab** 會抓一張畫面辨識計分面板（不會一直截圖，平常不吃效能），結果自動填進「陣容推薦」頁：
+桌面版在鬥陣特攻是前景視窗時，按下 **Tab** 會抓一張畫面辨識計分面板，結果自動填進「陣容推薦」頁：
 
 - 我方、敵方英雄（依計分面板順序：1 坦、2 輸出、2 輔助），自己是哪一列（自動選「我要玩」的位置）
-- 本場被禁的英雄（推薦裡會排除）
-- 控制點：放開 Tab 後讀畫面上方中間圓圈裡的字母（A/B/C），換成子地圖、自動選好點位。尼泊爾、漓江塔的字母對應已知；其他控制地圖第一次遇到時在「點位」選一次，之後會記住（存在瀏覽器 localStorage）
+- 本場被禁的英雄（最多 5 隻，推薦裡會排除）；陣亡的格子（骷髏頭或復活倒數）沿用之前的結果
+- 回合橫幅：每回合開始時左上角會寫「地圖·子地圖」和「進攻／防守」，遊戲在前景時每秒讀一次（約 10 ms），
+  自動選好點位：控制模式看子地圖名，護送、混合是「A 段進攻／防守」。子地圖名認不出來時在「點位」選一次，之後會記住
+- 控制點字母：放開 Tab 後讀畫面上方中間圓圈裡的字母（A/B/C）。同一回合也讀到橫幅時自動記住「字母 → 子地圖」，
+  之後只看到字母也能選對（尼泊爾已知：A 村莊、B 聖壇、C 聖所）
 - 地圖：用 Windows 內建的文字辨識讀計分面板右上角的地圖名，台服、英文、國服名稱都認得（系統要裝繁中、簡中或英文其中一種語言；地圖換了就當作新的一場）
 - 局內換角也跟得上：每按一次 Tab 就更新；陣亡、不確定的格子沿用上一次的結果
 - 從按下到抓到畫面通常 10 ms 內，辨識約 0.1 秒
@@ -93,13 +96,14 @@ npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的�
 
 限制：只支援 16:9、遊戲畫面填滿整個螢幕（全螢幕或無邊框視窗）。
 
-辨識用的模板在 `desktop/src-tauri/assets/vision.pack`，由參考錄影產生（錄影太大，不進 git）：
+辨識用的模板在 `desktop/src-tauri/assets/vision.pack`，由參考錄影（太大，不進 git）和 `vision/faces/`
+（實際遊戲截圖切下來的計分面板頭像，檔名「英雄id__來源.png」；`dead__*.png` 是陣亡的骷髏頭）產生：
 
 ```bash
 python vision/build_assets.py Rank_ref.mp4        # 重建模板包
 cd desktop/src-tauri
 cargo run --release --bin analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖（含地圖）
-cargo test --lib                                                              # 地圖名稱比對的測試
+cargo test --lib                                                              # 地圖名稱、回合橫幅的測試
 ```
 
 除錯紀錄：`%TEMP%\beyondwatch-vision.log`；學到的頭像、待確認、截圖在 `%APPDATA%\app.beyondwatch.desktop\vision\`。

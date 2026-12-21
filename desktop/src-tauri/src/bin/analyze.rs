@@ -55,7 +55,22 @@ fn main() {
     let point = db.letters.read(&beyondwatch_lib::vision::recognize::View::new(&frame));
     let pt_dt = t.elapsed();
     match r {
-      None => println!("{name}: 不是計分面板 ({dt:?})  控制點 {point:?} ({pt_dt:?})"),
+      None => {
+        println!("{name}: 不是計分面板 ({dt:?})  控制點 {point:?} ({pt_dt:?})");
+        #[cfg(windows)]
+        {
+          let v = beyondwatch_lib::vision::recognize::View::new(&frame);
+          if let Ok(dir) = std::env::var("BW_DUMP") {
+            let _ = ocr::banner_name(&v).to_image().save(format!("{dir}/{name}.name.png"));
+            let _ = ocr::banner_side(&v)[0].to_image().save(format!("{dir}/{name}.side.png"));
+          }
+          let t = Instant::now();
+          let got = ocr::read_banner(&reader, &v, &maps);
+          if got.is_some() || std::env::var("BW_BANNER_ALL").is_ok() {
+            println!("  banner {name}: {got:?} ({:?})", t.elapsed());
+          }
+        }
+      }
       Some(b) => {
         let fmt = |s: &beyondwatch_lib::vision::recognize::Slot| {
           format!(

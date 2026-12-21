@@ -1,5 +1,5 @@
 /**
- * 桌面版畫面辨識（desktop/src-tauri/src/vision）：按住 Tab 時辨識計分面板。
+ * 桌面版畫面辨識（desktop/src-tauri/src/vision）：按住 Tab 時辨識計分面板，平常每秒讀一次回合開始的橫幅。
  * 網站版不會載入 Tauri 的程式（都用動態 import）。
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -17,6 +17,14 @@ export type VisionMatch = {
   map: string | null
   /** 控制點字母 A／B／C（放開 Tab 後讀畫面上方中間的圓圈） */
   point: string | null
+  /** 回合開始橫幅「地圖·子地圖」的子地圖原文（控制、閃點才有） */
+  sub: string | null
+  /** 回合開始橫幅的攻守 */
+  side: 'attack' | 'defense' | null
+  /** 這場有看過計分面板（沒看過時英雄、禁用都是空的） */
+  board: boolean
+  /** 第幾場 */
+  game: number
   captureMs: number
   analyzeMs: number
   at: number

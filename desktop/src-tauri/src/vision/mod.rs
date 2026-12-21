@@ -1,6 +1,7 @@
 //! 畫面辨識：按住 Tab 時擷取遊戲畫面、辨識計分面板，結果用事件送給網頁。
 //!
-//! - 平常不擷取、不耗資源；只有鬥陣特攻在前景、按下 Tab 才抓畫面（測試模式不限視窗，方便用影片測）
+//! - 按下 Tab 才抓畫面辨識計分面板（測試模式不限視窗，方便用影片測）
+//! - 鬥陣特攻在前景時每秒抓一張讀左上角的回合橫幅（地圖·子地圖、進攻／防守），一次約 10 ms
 //! - 一次按 Tab 只辨識一張；多次結果會融合：2D 頭像比對到的直接採用，粗略比對要連續兩次一樣才換
 //! - 粗略比對的頭像會存到「待確認」，使用者在網頁上指定是哪隻英雄後變成 2D 模板（之後就能精準比對）
 
@@ -94,6 +95,14 @@ pub struct MatchOut {
   map: Option<String>,
   /// 控制點字母 A／B／C（放開 Tab 後讀畫面上方中間的圓圈；控制模式每張子地圖一個字母）
   point: Option<String>,
+  /// 回合開始橫幅「地圖·子地圖」的子地圖原文（控制、閃點才有），例如「圣坛」
+  sub: Option<String>,
+  /// 回合開始橫幅的攻守：attack / defense
+  side: Option<String>,
+  /// 這場有看過計分面板（沒看過時英雄、禁用都是空的，網頁不要拿來蓋掉手動選的）
+  board: bool,
+  /// 第幾場（換了就是新的一場）
+  game: u32,
   /// 按下 Tab 到抓到計分面板的時間
   capture_ms: u64,
   /// 辨識花的時間
@@ -244,6 +253,9 @@ struct Game {
   me: Option<usize>,
   map: Option<String>,
   point: Option<char>,
+  sub: Option<String>,
+  side: Option<String>,
+  board: bool,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
 }
@@ -257,6 +269,9 @@ impl Game {
       me: None,
       map: None,
       point: None,
+      sub: None,
+      side: None,
+      board: false,
       pending_taken: HashMap::new(),
     }
   }
@@ -275,12 +290,63 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   #[cfg(windows)]
   let mut after_board: Option<Option<String>> = None;
   let mut last_ms = (0u64, 0u64);
+  let mut game_no = 1u32;
+  #[cfg(windows)]
+  let mut next_banner = Instant::now();
+  #[cfg(windows)]
+  let mut polls = 0u32;
 
-  for cmd in rx {
+  loop {
+    // 沒有指令時每秒醒來一次讀回合橫幅
+    #[cfg(windows)]
+    let cmd = {
+      let wait = next_banner.saturating_duration_since(Instant::now());
+      match rx.recv_timeout(wait) {
+        Ok(c) => Some(c),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => None,
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+      }
+    };
+    #[cfg(not(windows))]
+    let cmd = match rx.recv() {
+      Ok(c) => Some(c),
+      Err(_) => break,
+    };
+    let Some(cmd) = cmd else {
+      #[cfg(windows)]
+      {
+        next_banner = Instant::now() + Duration::from_secs(1);
+        if cfg.enabled && !maps.is_empty() {
+          let fg = win::foreground();
+          let focused = fg.as_ref().is_some_and(|(exe, _)| win::is_overwatch(exe));
+          if focused || cfg.test_mode {
+            let device = fg.map(|(_, dev)| dev);
+            polls += 1;
+            if polls % 30 == 1 {
+              let miss = ocr::LAST_MISS.with(|m| std::mem::take(&mut *m.borrow_mut()));
+              win::dlog(&format!("回合橫幅：已讀 {polls} 次，最近對不上的字 {miss:?}"));
+            }
+            if let Some(b) = read_banner(&mut cap, &mut reader, &maps, device.as_deref()) {
+              if on_banner(&mut game, &mut game_no, b) {
+                emit_match(&app, &game, game_no, last_ms);
+              }
+            }
+          }
+        }
+      }
+      continue;
+    };
     match cmd {
       Cmd::Configure(c) => {
         let roles_changed = c.roles.len() != cfg.roles.len() || db.is_none();
-        maps = c.maps.iter().map(|m| ocr::MapNames { id: m.id.clone(), names: m.names.clone() }).collect();
+        maps = c
+          .maps
+          .iter()
+          .map(|m| ocr::MapNames {
+            id: m.id.clone(),
+            names: m.names.clone(),
+          })
+          .collect();
         cfg = c;
         if roles_changed && !cfg.roles.is_empty() {
           let roles: HashMap<String, Role> = cfg.roles.iter().filter_map(|(k, v)| Some((k.clone(), Role::parse(v)?))).collect();
@@ -305,6 +371,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
       }
       Cmd::Reset => {
         game = Game::new();
+        game_no += 1;
         *app.state::<Vision>().last.lock().unwrap() = None;
         let _ = app.emit("vision-match", MatchOut::default());
       }
@@ -328,7 +395,9 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
       }
       #[cfg(windows)]
       Cmd::Key(win::Key::TabUp) => {
-        let (Some(device), Some(d)) = (after_board.take(), db.as_ref()) else { continue };
+        let (Some(device), Some(d)) = (after_board.take(), db.as_ref()) else {
+          continue;
+        };
         if d.letters.is_empty() {
           continue;
         }
@@ -337,11 +406,15 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         let got = cap.grab_until(device.as_deref(), Duration::from_millis(400), |f| {
           d.letters.read(&recognize::View::new(f))
         });
-        win::dlog(&format!("控制點 {:?}（{} ms）", got.as_ref().ok().map(|g| g.1), t0.elapsed().as_millis()));
+        win::dlog(&format!(
+          "控制點 {:?}（{} ms）",
+          got.as_ref().ok().map(|g| g.1),
+          t0.elapsed().as_millis()
+        ));
         if let Ok((_, (ch, _))) = got {
           if game.point != Some(ch) {
             game.point = Some(ch);
-            emit_match(&app, &game, last_ms);
+            emit_match(&app, &game, game_no, last_ms);
           }
         }
       }
@@ -392,16 +465,19 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         let map = read_map(&mut reader, &maps, &frame);
         if map.is_some() && game.map.is_some() && map != game.map {
           game = Game::new();
+          game_no += 1;
         }
         if map.is_some() {
           game.map = map;
         }
-        apply(&mut game, &board);
+        if apply(&mut game, &board) {
+          game_no += 1;
+        }
         let analyze_ms = t1.elapsed().as_millis() as u64;
         save_pending(d, &board, &dirs, &mut game.pending_taken);
 
         last_ms = (capture_ms, analyze_ms);
-        emit_match(&app, &game, last_ms);
+        emit_match(&app, &game, game_no, last_ms);
         after_board = Some(device.clone());
         set_status(&app, |s| {
           s.game_focused = focused;
@@ -415,7 +491,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
 }
 
 /// 把目前這場的結果送給網頁，也存起來給晚點打開陣容頁的時候用
-fn emit_match(app: &AppHandle, game: &Game, (capture_ms, analyze_ms): (u64, u64)) {
+fn emit_match(app: &AppHandle, game: &Game, game_no: u32, (capture_ms, analyze_ms): (u64, u64)) {
   let out = MatchOut {
     bans: game.bans.clone(),
     ally: game.ally.iter().map(Track::out).collect(),
@@ -423,6 +499,10 @@ fn emit_match(app: &AppHandle, game: &Game, (capture_ms, analyze_ms): (u64, u64)
     me: game.me,
     map: game.map.clone(),
     point: game.point.map(String::from),
+    sub: game.sub.clone(),
+    side: game.side.clone(),
+    board: game.board,
+    game: game_no,
     capture_ms,
     analyze_ms,
     at: now_ms(),
@@ -451,15 +531,19 @@ fn read_map(reader: &mut Option<ocr::Ocr>, maps: &[ocr::MapNames], frame: &img::
   found.map(|f| f.0)
 }
 
-/// 把一次辨識結果融合進目前這場
-fn apply(game: &mut Game, board: &Board) {
-  // 被禁英雄換了 → 新的一場
+/// 把一次辨識結果融合進目前這場；回傳是不是換了一場
+fn apply(game: &mut Game, board: &Board) -> bool {
+  // 被禁英雄換了 → 新的一場（地圖、回合資訊留著）
   let bans: Vec<String> = board.bans.iter().map(|p| p.id.clone()).collect();
-  if !bans.is_empty() && !game.bans.is_empty() && bans != game.bans {
-    let map = game.map.take();
-    *game = Game::new();
-    game.map = map;
+  let new_game = !bans.is_empty() && !game.bans.is_empty() && bans != game.bans;
+  if new_game {
+    let old = std::mem::replace(game, Game::new());
+    game.map = old.map;
+    game.sub = old.sub;
+    game.side = old.side;
+    game.point = old.point;
   }
+  game.board = true;
   if !bans.is_empty() {
     game.bans = bans;
   }
@@ -472,6 +556,50 @@ fn apply(game: &mut Game, board: &Board) {
   if board.me.is_some() {
     game.me = board.me;
   }
+  new_game
+}
+
+/// 讀左上角的回合橫幅（第一次用到才建立文字辨識器）
+#[cfg(windows)]
+fn read_banner(
+  cap: &mut capture::Capture,
+  reader: &mut Option<ocr::Ocr>,
+  maps: &[ocr::MapNames],
+  device: Option<&str>,
+) -> Option<(String, Option<String>, Option<&'static str>)> {
+  let r = reader.get_or_insert_with(ocr::Ocr::new);
+  if !r.available() {
+    return None;
+  }
+  let frame = cap.grab(device, 0).ok()?;
+  let got = ocr::read_banner(r, &recognize::View::new(&frame), maps);
+  if got.is_some() {
+    win::dlog(&format!("回合橫幅 {got:?}"));
+  }
+  got
+}
+
+/// 回合橫幅：地圖換了是新的一場；子地圖或攻守換了是新的一回合（控制點字母清掉）。回傳有沒有變
+fn on_banner(game: &mut Game, game_no: &mut u32, (map, sub, side): (String, Option<String>, Option<&'static str>)) -> bool {
+  if game.map.as_ref().is_some_and(|m| *m != map) {
+    *game = Game::new();
+    *game_no += 1;
+  }
+  let side = side.map(String::from);
+  // 讀不到的欄位沿用之前的（同一回合每秒都會讀到，偶爾漏字）
+  let new_round = (sub.is_some() && sub != game.sub) || (side.is_some() && side != game.side);
+  let changed = game.map.as_ref() != Some(&map) || new_round;
+  game.map = Some(map);
+  if new_round {
+    if sub.is_some() {
+      game.sub = sub;
+    }
+    if side.is_some() {
+      game.side = side;
+    }
+    game.point = None;
+  }
+  changed
 }
 
 /// 還沒有 2D 頭像的英雄（靠粗略比對認的）存起來給使用者確認
@@ -610,4 +738,36 @@ fn base64(data: &[u8]) -> String {
     s.push(if c.len() > 2 { T[n as usize & 63] as char } else { '=' });
   }
   s
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  fn banner(map: &str, sub: Option<&str>, side: Option<&'static str>) -> (String, Option<String>, Option<&'static str>) {
+    (map.into(), sub.map(String::from), side)
+  }
+
+  #[test]
+  fn banner_rounds() {
+    let mut g = Game::new();
+    let mut n = 1;
+    assert!(on_banner(&mut g, &mut n, banner("nepal", Some("圣所"), Some("attack"))));
+    g.point = Some('C');
+    // 同一回合每秒都讀到：沒變
+    assert!(!on_banner(&mut g, &mut n, banner("nepal", Some("圣所"), Some("attack"))));
+    // 偶爾漏讀子地圖、攻守：沿用
+    assert!(!on_banner(&mut g, &mut n, banner("nepal", None, None)));
+    assert_eq!(g.point, Some('C'));
+    // 下一回合：字母清掉，同一場
+    assert!(on_banner(&mut g, &mut n, banner("nepal", Some("圣坛"), Some("attack"))));
+    assert_eq!((g.point, g.sub.as_deref(), n), (None, Some("圣坛"), 1));
+    // 換地圖：新的一場
+    g.board = true;
+    assert!(on_banner(&mut g, &mut n, banner("kings-row", None, Some("defense"))));
+    assert_eq!((g.board, g.side.as_deref(), g.sub.as_deref(), n), (false, Some("defense"), None, 2));
+    // 護送換邊
+    assert!(on_banner(&mut g, &mut n, banner("kings-row", None, Some("attack"))));
+    assert_eq!(n, 2);
+  }
 }

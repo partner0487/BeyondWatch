@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router'
 import { REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL } from '../data/labels.ts'
 import {
@@ -20,7 +20,7 @@ import RoleIcon from '../components/RoleIcon.tsx'
 import { indexRelations, recommend, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import { isDesktop } from '../lib/desktop.ts'
 import { SLOT_ROLES, useVision } from '../lib/vision.ts'
-import { learnLetter, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
+import { bannerToPoint, learnLetter, learnSub, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
 import VisionPanel from '../components/VisionPanel.tsx'
 import './Draft.css'
 
@@ -66,22 +66,35 @@ export default function Draft() {
   const vision = useVision(meta, rel)
   const visionAt = vision.match?.at ?? 0
   const autoFill = vision.settings.autoFill
+  const filledGame = useRef(0)
   useEffect(() => {
     const m = vision.match
     if (!isDesktop || !m || !autoFill) return
-    const me = m.me
-    const pick = (slots: typeof m.ally, skip?: number | null) =>
-      [...new Set(slots.flatMap((s, i) => (i !== skip && s.hero ? [s.hero] : [])))]
-    const patch: Record<string, string> = {
-      a: pick(m.ally, me).join(','),
-      e: pick(m.enemy).join(','),
-      b: m.bans.join(','),
+    const patch: Record<string, string> = {}
+    if (m.board) {
+      const me = m.me
+      const pick = (slots: typeof m.ally, skip?: number | null) =>
+        [...new Set(slots.flatMap((s, i) => (i !== skip && s.hero ? [s.hero] : [])))]
+      patch.a = pick(m.ally, me).join(',')
+      patch.e = pick(m.enemy).join(',')
+      patch.b = m.bans.join(',')
+      if (me != null) patch.role = SLOT_ROLES[me]
+    } else if (filledGame.current && filledGame.current !== m.game) {
+      // 回合橫幅說換了一場、還沒按 Tab：清掉上一場的英雄
+      Object.assign(patch, { a: '', e: '', b: '' })
     }
-    if (me != null) patch.role = SLOT_ROLES[me]
-    if (m.map) patch.map = m.map
-    // 控制點字母 → 子地圖（不知道對應的地圖，等使用者選一次）
-    const pt = m.map && m.point ? letterToPoint(m.map, m.point) : null
-    if (pt) patch.pt = pt
+    filledGame.current = m.game
+    if (m.map) {
+      patch.map = m.map
+      // 點位：回合橫幅（子地圖名、攻守）優先，其次控制點字母
+      const fromBanner = op ? bannerToPoint(op, m.map, m.sub, m.side) : null
+      const fromLetter = m.point ? letterToPoint(m.map, m.point) : null
+      // 橫幅認出子地圖、同一回合又讀到字母：記住字母對應
+      if (fromBanner && m.point && op?.points?.[m.map]?.mode === 'control') learnLetter(m.map, m.point, fromBanner)
+      const pt = fromBanner ?? fromLetter
+      if (pt) patch.pt = pt
+      else if (m.map !== map) patch.pt = ''
+    }
     set(patch)
     // 只在有新結果時填入；之後手動修改不會被蓋掉
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,11 +187,11 @@ export default function Draft() {
   const mapLabel = mapName && point ? `${mapName}・${pointShort(point)}` : mapName
   const choosePoint = (value: string) => {
     set({ pt: value })
-    // 辨識到控制點字母、但還不知道是哪張子地圖：記住使用者選的
+    // 辨識到子地圖名或控制點字母、但還不知道是哪個點位：記住使用者選的
     const m = vision.match
-    if (value && m?.map === map && m.point && op.points?.[map]?.mode === 'control' && !letterToPoint(map, m.point)) {
-      learnLetter(map, m.point, value)
-    }
+    if (!value || m?.map !== map) return
+    if (m.sub && !bannerToPoint(op, map, m.sub, m.side)) learnSub(map, m.sub, value)
+    if (m.point && op.points?.[map]?.mode === 'control' && !letterToPoint(map, m.point)) learnLetter(map, m.point, value)
   }
   const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
 
@@ -251,7 +264,7 @@ export default function Draft() {
         </div>
       </div>
 
-      {isDesktop && <VisionPanel vision={vision} meta={meta} heroById={heroById} />}
+      {isDesktop && <VisionPanel vision={vision} meta={meta} op={op} heroById={heroById} />}
 
       {bans.length > 0 && (
         <div className="bans-row">

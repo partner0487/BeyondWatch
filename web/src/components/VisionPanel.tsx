@@ -1,14 +1,14 @@
 import { useState } from 'react'
 import { ROLE_LABEL, ROLE_ORDER } from '../data/labels.ts'
-import type { Hero, Meta } from '../data/stats.ts'
+import type { Hero, Meta, Overpicker } from '../data/stats.ts'
 import type { PendingFace, Vision } from '../lib/vision.ts'
-import { letterToPoint, pointShort } from '../lib/points.ts'
+import { bannerToPoint, letterToPoint, pointShort } from '../lib/points.ts'
 import './VisionPanel.css'
 
-type Props = { vision: Vision; meta: Meta; heroById: Map<string, Hero> }
+type Props = { vision: Vision; meta: Meta; op: Overpicker; heroById: Map<string, Hero> }
 
 /** 桌面版：按住 Tab 自動辨識的開關、狀態，以及「教它認英雄」 */
-export default function VisionPanel({ vision, meta, heroById }: Props) {
+export default function VisionPanel({ vision, meta, op, heroById }: Props) {
   const { settings, update, status, match, pending } = vision
   const [teach, setTeach] = useState(false)
 
@@ -23,6 +23,7 @@ export default function VisionPanel({ vision, meta, heroById }: Props) {
   const meHero = me ? heroById.get(me) : undefined
   const mapName = match?.map ? meta?.maps.find((m) => m.id === match.map)?.name : undefined
   const pointName = match?.map && match.point ? letterToPoint(match.map, match.point) : null
+  const bannerPoint = match?.map ? bannerToPoint(op, match.map, match.sub, match.side) : null
 
   return (
     <div className="vision">
@@ -60,13 +61,23 @@ export default function VisionPanel({ vision, meta, heroById }: Props) {
           {match && (
             <div className="vision-row vision-found">
               {mapName && <span className="chip">地圖：{mapName}</span>}
+              {bannerPoint ? (
+                <span className="chip" title="回合開始時左上角的橫幅">
+                  回合：{pointShort(bannerPoint)}
+                </span>
+              ) : (
+                match.sub && (
+                  <span className="chip warn">子地圖「{match.sub}」：第一次遇到，請在上方「點位」選一次，之後會記住</span>
+                )
+              )}
               {match.point &&
+                !bannerPoint &&
                 (pointName ? (
                   <span className="chip">
                     控制點 {match.point}：{pointShort(pointName)}
                   </span>
                 ) : (
-                  <span className="chip warn">控制點 {match.point}：第一次遇到，請在上方「點位」選目前的子地圖，之後會記住</span>
+                  !match.sub && <span className="chip warn">控制點 {match.point}：第一次遇到，請在上方「點位」選目前的子地圖，之後會記住</span>
                 ))}
               {meHero && (
                 <span className="chip">

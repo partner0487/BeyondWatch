@@ -53,6 +53,8 @@ pub struct Db {
   faces2d: Vec<(String, Template)>,
   faces3d: Vec<(String, Features)>,
   unknown: Template,
+  /// 陣亡時的骷髏頭（台服客戶端；參考影片的國服是復活倒數圈）
+  dead: Vec<Template>,
   roles: HashMap<String, Role>,
   /// 每隻英雄已有幾張 2D 頭像（內建＋學到的）
   pub face2d_count: HashMap<String, usize>,
@@ -75,6 +77,7 @@ impl Db {
       faces2d: vec![],
       faces3d: vec![],
       unknown: Template::new(&Rgb::new(2, 2)),
+      dead: vec![],
       roles,
       face2d_count: HashMap::new(),
       letters: super::point::Letters::new(),
@@ -98,6 +101,7 @@ impl Db {
             db.letters.add(ch, g.as_raw(), g.width() as usize, g.height() as usize);
           }
         }
+        Some("dead") => db.dead.push(face_template(&Rgb::from_image(&im.to_rgb8()))),
         Some("unknown") => {
           let u = Rgb::from_image(&im.to_rgb8());
           db.unknown = Template::new(&u.crop(8, 8, 54, 52));
@@ -243,6 +247,7 @@ const UNKNOWN_MIN: f64 = 0.9;
 const RING_MIN: f64 = 0.55;
 const FACE2D_SURE: f64 = 0.75;
 const BAN_MIN: f64 = 0.7;
+const SKULL_MIN: f64 = 0.8;
 
 fn rank(mut v: Vec<(f64, String)>) -> Vec<(f64, String)> {
   v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
@@ -260,6 +265,13 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
   };
   if ncc_max_in(&slot, &db.unknown, (4, 12), (4, 12)) > UNKNOWN_MIN {
     return mk(SlotState::Unknown, None, 0.0, 0.0, "", slot);
+  }
+  let skull = db
+    .dead
+    .iter()
+    .any(|t| ncc_max_in(&slot, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4)) > SKULL_MIN);
+  if skull {
+    return mk(SlotState::Dead, None, 0.0, 0.0, "", slot);
   }
   let dead = ring_score(&slot) > RING_MIN;
   let ok_role = |id: &str| db.role(id) == Some(role);
@@ -308,7 +320,8 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
 
 pub fn match_bans(db: &Db, v: &View) -> Vec<Pick> {
   let mut out = vec![];
-  for i in 0..4 {
+  // 最多 5 格（參考影片的國服禁 4 隻，台服禁 5 隻）
+  for i in 0..5 {
     let cx = 375.0 + 62.0 * i as f64;
     let s = v.get(cx - 26.0, 18.0, 52, 52);
     let c = (s.w - db.cards[0].1.w) / 2;
