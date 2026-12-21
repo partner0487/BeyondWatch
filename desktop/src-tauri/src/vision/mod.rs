@@ -151,7 +151,8 @@ impl Track {
         lum,
       }
     };
-    if s.source == "2d" {
+    // 彩色有點被擋（擊殺訊息、聊天字蓋到）但灰階也是同一隻、而且遠勝第二名：一樣很有把握
+    if s.source == "2d" || (s.source == "2d+gray" && s.margin >= SURE_GRAY_MARGIN) {
       set(self, true);
       return;
     }
@@ -189,6 +190,8 @@ impl Track {
 }
 
 /// 頭像亮度低於上次的這個比例就當作陣亡變暗
+/// 「彩色＋灰階」認到的，領先第二名這麼多就跟 2D 頭像一樣有把握
+const SURE_GRAY_MARGIN: f64 = 0.25;
 const DIM_RATIO: f64 = 0.75;
 
 pub struct Vision {

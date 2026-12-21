@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL } from '../data/labels.ts'
 import {
   loadMeta,
@@ -17,7 +17,8 @@ import {
 import HeroGrid from '../components/HeroGrid.tsx'
 import RecCard from '../components/RecCard.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
-import { indexRelations, recommend, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
+import { indexRelations, recommend, recommendBans, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
+import { usePool } from '../lib/pool.ts'
 import { isDesktop } from '../lib/desktop.ts'
 import { SLOT_ROLES, useVision } from '../lib/vision.ts'
 import { bannerToPoint, learnLetter, learnSub, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
@@ -42,6 +43,7 @@ export default function Draft() {
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [active, setActive] = useState<Team>('enemy')
+  const [pool] = usePool()
 
   const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
   const valid = (ids: string[]) => (meta ? ids.filter((id) => heroById.has(id)) : ids)
@@ -201,6 +203,20 @@ export default function Draft() {
 
   const byRole = (r: Role) => recs.filter((x) => x.hero.role === r)
 
+  // ---- 開打前（還沒有禁用、還沒看到敵方）：同一頁先列推薦禁用 ----
+  const preGame = bans.length === 0 && enemies.length === 0 && !vision.match?.board
+  // 預選畫面讀到的偏好：第一個是自己（算進常用英雄），其他是隊友（不推薦禁）
+  const prefs = vision.match && !vision.match.board ? vision.match.prefs : []
+  const myPool = pool.filter((id) => heroById.has(id))
+  const myPref = prefs[0] && heroById.has(prefs[0]) && !myPool.includes(prefs[0]) ? prefs[0] : null
+  const teamPrefs = [...new Set(prefs.slice(1).filter((id): id is string => !!id && heroById.has(id)))]
+  const banRecs =
+    preGame && meta && idx && stats !== undefined
+      ? recommendBans({ heroes: meta.heroes, idx, stats, pool: myPref ? [...myPool, myPref] : myPool }).filter(
+          (r) => !teamPrefs.includes(r.hero.id),
+        )
+      : []
+
   if (error) return <p className="state error">讀取資料失敗：{error}</p>
   if (!meta || !op) return <p className="state muted">載入中…</p>
 
@@ -223,6 +239,25 @@ export default function Draft() {
         <h1>陣容推薦</h1>
         <p className="muted">選好雙方英雄和地圖，依克制、配合、地圖與官方勝率推薦你該玩誰。</p>
       </header>
+
+      {banRecs.length > 0 && (
+        <div className="results ban-recs">
+          <div className="results-head">
+            <h2>推薦禁用</h2>
+            <p className="muted">
+              {myPool.length === 0 && !myPref ? '沒設定常用英雄，只看版本強度' : '版本強勢、又剛好克制你的英雄優先'}
+              {teamPrefs.length > 0 && `　‧　隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁`}
+              {'　‧　'}
+              <Link to="/bans">設定常用英雄</Link>
+            </p>
+          </div>
+          <ol className="rec-list">
+            {banRecs.slice(0, TOP_N).map((r, i) => (
+              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line />
+            ))}
+          </ol>
+        </div>
+      )}
 
       <div className="results">
         <div className="results-head">
