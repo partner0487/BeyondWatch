@@ -120,6 +120,14 @@ struct Track {
   sure: bool,
   cand: Option<String>,
   cand_n: u8,
+  /// 上次認到英雄時頭像的亮度：陣亡的人頭像會變暗，暗很多時粗略比對的結果不採用
+  lum: f64,
+}
+
+/// 頭像中間（臉）的平均亮度
+pub fn face_lum(slot: &img::Rgb) -> f64 {
+  let c = slot.crop(10, 6, 52, 54).mean();
+  0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 }
 
 impl Track {
@@ -128,13 +136,18 @@ impl Track {
       return; // 「?」、陣亡、沒把握：保留之前的結果
     }
     let Some(id) = s.hero.clone() else { return };
-    if s.source == "2d" {
-      *self = Track {
-        hero: Some(id),
-        sure: true,
+    let lum = face_lum(&s.image);
+    let set = |t: &mut Track, sure: bool| {
+      *t = Track {
+        hero: Some(id.clone()),
+        sure,
         cand: None,
         cand_n: 0,
-      };
+        lum,
+      }
+    };
+    if s.source == "2d" {
+      set(self, true);
       return;
     }
     if self.hero.as_ref() == Some(&id) {
@@ -142,26 +155,20 @@ impl Track {
       return;
     }
     if self.hero.is_none() {
-      self.hero = Some(id);
-      self.sure = false;
+      set(self, false);
       return;
     }
-    // 已經有結果、粗略比對說是別隻：連續兩次一樣才換（陣亡的 X 等遮擋常常亂猜）。
-    // 原本是 2D 頭像認到的（很有把握）：粗略比對要有點把握、連續三次一樣才換——
-    // 陣亡變灰、骷髏頭剛冒出來時，粗略比對會亂猜
-    if self.sure && s.margin < 0.1 {
+    // 已經有結果、粗略比對說是別隻：
+    // - 頭像比上次認到時暗很多：是陣亡變暗，粗略比對會亂猜，不採用
+    // - 連續兩次一樣才換；原本是 2D 頭像認到的（很有把握）要連續三次
+    if self.lum > 0.0 && lum < self.lum * DIM_RATIO {
       return;
     }
     let need = if self.sure { 3 } else { 2 };
     if self.cand.as_ref() == Some(&id) {
       self.cand_n += 1;
       if self.cand_n >= need {
-        *self = Track {
-          hero: Some(id),
-          sure: false,
-          cand: None,
-          cand_n: 0,
-        };
+        set(self, false);
       }
     } else {
       self.cand = Some(id);
@@ -175,6 +182,9 @@ impl Track {
     }
   }
 }
+
+/// 頭像亮度低於上次的這個比例就當作陣亡變暗
+const DIM_RATIO: f64 = 0.75;
 
 pub struct Vision {
   tx: Mutex<Sender<Cmd>>,
@@ -655,6 +665,10 @@ fn on_banner(game: &mut Game, game_no: &mut u32, (map, sub, side): (String, Opti
   let changed = game.map.as_ref() != Some(&map) || new_round;
   game.map = Some(map);
   if new_round {
+    // 新的一回合：遊戲裡敵方會重新變回「?」，上一回合的敵方英雄不一定還在
+    if game.sub.is_some() || game.side.is_some() {
+      game.enemy = vec![Track::default(); 5];
+    }
     if sub.is_some() {
       game.sub = sub;
     }

@@ -87,12 +87,13 @@ fn main() {
       Some(b) => {
         let fmt = |s: &beyondwatch_lib::vision::recognize::Slot| {
           format!(
-            "{:?}:{}({:.2}/{:.2}{})",
+            "{:?}:{}({:.2}/{:.2}{})L{:.0}",
             s.state,
             s.hero.as_deref().unwrap_or("-"),
             s.score,
             s.margin,
-            s.source
+            s.source,
+            beyondwatch_lib::vision::face_lum(&s.image)
           )
         };
         println!("{name} ({dt:?}) me={:?}", b.me);
