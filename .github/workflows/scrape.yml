@@ -1,0 +1,33 @@
+name: 更新官方英雄數據
+
+on:
+  schedule:
+    - cron: '0 20 * * *' # 每天 UTC 20:00（台灣 04:00）
+  workflow_dispatch: # 可在 Actions 頁面手動執行
+
+permissions:
+  contents: write
+
+concurrency: scrape
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scraper/scrape.ts
+      - name: 有變動才 commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # meta.json 只有 updatedAt 變了不算變動
+          if git diff --quiet -- web/public/data/stats && [ "$(git diff --numstat -- web/public/data/meta.json | awk '{print $1+$2}')" -le 2 ]; then
+            echo "數據沒有變動"; exit 0
+          fi
+          git add web/public/data
+          git commit -m "更新官方英雄數據 $(date -u +%Y-%m-%d)"
+          git push
