@@ -61,7 +61,7 @@ fn main() {
         {
           let v = beyondwatch_lib::vision::recognize::View::new(&frame);
           if let Ok(dir) = std::env::var("BW_DUMP") {
-            let _ = ocr::banner_name(&v).to_image().save(format!("{dir}/{name}.name.png"));
+            let _ = ocr::banner_name(&v)[1].to_image().save(format!("{dir}/{name}.name.png"));
             let _ = ocr::banner_side(&v)[0].to_image().save(format!("{dir}/{name}.side.png"));
           }
           if let Some(pre) = beyondwatch_lib::vision::recognize::read_preselect(&db, &v) {
@@ -107,6 +107,19 @@ fn main() {
         );
         println!("  ally : {}", b.ally.iter().map(fmt).collect::<Vec<_>>().join(" "));
         println!("  enemy: {}", b.enemy.iter().map(fmt).collect::<Vec<_>>().join(" "));
+        {
+          use beyondwatch_lib::vision::recognize as rz;
+          let v = rz::View::new(&frame);
+          if let Some(left) = rz::panel_left(&v) {
+            let r = |ys: &[f64]| {
+              ys.iter()
+                .map(|&y| format!("{:?}", rz::row_role(&v, left, y)))
+                .collect::<Vec<_>>()
+                .join(" ")
+            };
+            println!("  roles: {} | {}", r(&rz::ALLY_Y), r(&rz::ENEMY_Y));
+          }
+        }
         #[cfg(windows)]
         {
           let t = Instant::now();

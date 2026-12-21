@@ -38,12 +38,11 @@ impl Role {
 }
 
 /// 角色佇列：每隊依序 1 坦、2 輸出、2 輔助
-pub const SLOT_ROLES: [Role; 5] = [Role::Tank, Role::Damage, Role::Damage, Role::Support, Role::Support];
 
 const SLOT_W: usize = 72;
 const SLOT_H: usize = 66;
-const ALLY_Y: [f64; 5] = [188.0, 254.0, 320.0, 386.0, 452.0];
-const ENEMY_Y: [f64; 5] = [594.0, 660.0, 726.0, 792.0, 858.0];
+pub const ALLY_Y: [f64; 5] = [188.0, 254.0, 320.0, 386.0, 452.0];
+pub const ENEMY_Y: [f64; 5] = [594.0, 660.0, 726.0, 792.0, 858.0];
 /// 2D 頭像模板：頭像格中間這塊
 const FACE_X: (usize, usize) = (10, 62);
 const FACE_Y: (usize, usize) = (6, 60);
@@ -285,7 +284,7 @@ pub fn is_scoreboard(v: &View) -> bool {
 }
 
 /// 表頭淺灰色橫條的左端（面板寬度會隨模式改變，例如有沒有道具欄）
-fn panel_left(v: &View) -> Option<f64> {
+pub fn panel_left(v: &View) -> Option<f64> {
   let strip = v.get(0.0, 170.0, 1920, 6);
   let gray: Vec<f64> = (0..strip.w)
     .map(|x| {
@@ -357,7 +356,8 @@ fn rank(mut v: Vec<(f64, String)>) -> Vec<(f64, String)> {
   v
 }
 
-pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
+/// role 是這一列的職責（列左邊的圖示）；None＝看不到圖示，所有英雄都比
+pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
   let mk = |state, hero: Option<String>, score: f64, margin: f64, source, image| Slot {
     state,
     hero,
@@ -373,7 +373,7 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
     return mk(SlotState::Dead, None, 0.0, 0.0, "", slot);
   }
   let dead = ring_score(&slot) > RING_MIN;
-  let ok_role = |id: &str| db.role(id) == Some(role);
+  let ok_role = |id: &str| role.is_none() || db.role(id) == role;
 
   // 1) 2D 頭像（精準）
   let mut best2d: HashMap<&str, f64> = HashMap::new();
@@ -468,6 +468,58 @@ fn ban_slash_x(v: &View) -> Option<f64> {
   (18..=44).contains(&(end - start)).then(|| (start + end) as f64 / 2.0)
 }
 
+/// 計分面板每列最左邊的職責圖示（白色）：盾牌＝坦克、三條直線＝輸出、十字＝支援
+pub fn row_role(v: &View, left: f64, y: f64) -> Option<Role> {
+  let s = v.get(left - 6.0, y, 30, 66);
+  let white = |x: usize, y: usize| s.px(x, y).iter().all(|&c| c > 190);
+  let pts: Vec<(usize, usize)> = (0..s.h)
+    .flat_map(|y| (0..s.w).map(move |x| (x, y)))
+    .filter(|&(x, y)| white(x, y))
+    .collect();
+  if pts.len() < 60 {
+    return None;
+  }
+  let (x0, x1) = (pts.iter().map(|p| p.0).min()?, pts.iter().map(|p| p.0).max()?);
+  let (y0, y1) = (pts.iter().map(|p| p.1).min()?, pts.iter().map(|p| p.1).max()?);
+  let (w, h) = (x1 - x0 + 1, y1 - y0 + 1);
+  if !(8..=26).contains(&w) || !(8..=30).contains(&h) {
+    return None;
+  }
+  // 左上角那一塊有多滿：盾牌是滿的、十字是空的
+  let (cw, ch) = (w / 4, h / 4);
+  let corner = (y0..y0 + ch.max(1))
+    .flat_map(|y| (x0..x0 + cw.max(1)).map(move |x| (x, y)))
+    .filter(|&(x, y)| white(x, y))
+    .count() as f64
+    / (cw.max(1) * ch.max(1)) as f64;
+  // 上半部中間那一行有幾段白色：輸出是 3 條
+  let yy = y0 + h / 3;
+  let runs = (x0..=x1).filter(|&x| white(x, yy) && (x == x0 || !white(x - 1, yy))).count();
+  if runs >= 3 {
+    Some(Role::Damage)
+  } else if corner > 0.6 {
+    Some(Role::Tank)
+  } else if corner < 0.2 {
+    Some(Role::Support)
+  } else {
+    None
+  }
+}
+
+/// 職責佇列固定 1 坦 2 輸出 2 支援：只有一列的圖示沒讀到（被提示擋住等）就用其他四列推回來
+pub fn fill_role(mut r: [Option<Role>; 5]) -> [Option<Role>; 5] {
+  let missing: Vec<usize> = (0..5).filter(|&i| r[i].is_none()).collect();
+  if missing.len() == 1 {
+    let n = |role| r.iter().filter(|&&x| x == Some(role)).count();
+    let need = [(Role::Tank, 1), (Role::Damage, 2), (Role::Support, 2)];
+    let short: Vec<Role> = need.iter().filter(|&&(role, k)| n(role) < k).map(|&(role, _)| role).collect();
+    if short.len() == 1 && need.iter().all(|&(role, k)| n(role) <= k) {
+      r[missing[0]] = Some(short[0]);
+    }
+  }
+  r
+}
+
 /// 辨識一張畫面；不是計分面板就回傳 None
 pub fn analyze(db: &Db, frame: &Rgb) -> Option<Board> {
   let v = View::new(frame);
@@ -476,16 +528,12 @@ pub fn analyze(db: &Db, frame: &Rgb) -> Option<Board> {
   }
   let left = panel_left(&v)?;
   let slot = |y: f64| v.get(left + 24.0, y, SLOT_W, SLOT_H);
-  let ally: Vec<Slot> = ALLY_Y
-    .iter()
-    .enumerate()
-    .map(|(i, &y)| match_slot(db, slot(y), SLOT_ROLES[i]))
-    .collect();
-  let enemy: Vec<Slot> = ENEMY_Y
-    .iter()
-    .enumerate()
-    .map(|(i, &y)| match_slot(db, slot(y), SLOT_ROLES[i]))
-    .collect();
+  // 職責看每列左邊的圖示：競技是固定的坦補輸出順序，快速對戰自己排第一、其他人順序不定；
+  // 快速對戰的敵方列沒有圖示 → 不限職責
+  let roles = |ys: &[f64; 5]| fill_role(ys.map(|y| row_role(&v, left, y)));
+  let (ra, re) = (roles(&ALLY_Y), roles(&ENEMY_Y));
+  let ally: Vec<Slot> = ALLY_Y.iter().zip(ra).map(|(&y, r)| match_slot(db, slot(y), r)).collect();
+  let enemy: Vec<Slot> = ENEMY_Y.iter().zip(re).map(|(&y, r)| match_slot(db, slot(y), r)).collect();
   // 自己那一列底色比較亮
   let bright: Vec<f64> = ALLY_Y
     .iter()
@@ -560,4 +608,22 @@ pub fn read_preselect(db: &Db, v: &View) -> Option<PreSelect> {
 /// 預選畫面右上角的地圖名（1080p）：大號斜體白字，前處理同回合橫幅的攻守字
 pub fn preselect_map(v: &View) -> Rgb {
   super::ocr::italic_white(&v.get(1440.0, 30.0, 440, 60))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn fills_one_missing_role() {
+    use Role::*;
+    // 快速對戰：自己（支援）排第一，坦克那列的圖示沒讀到
+    let r = fill_role([Some(Support), Some(Damage), Some(Damage), None, Some(Support)]);
+    assert_eq!(r[3], Some(Tank));
+    // 缺兩列：不猜
+    let r = fill_role([Some(Support), None, Some(Damage), None, Some(Support)]);
+    assert_eq!(r, [Some(Support), None, Some(Damage), None, Some(Support)]);
+    // 快速對戰敵方沒有圖示：全部 None
+    assert_eq!(fill_role([None; 5]), [None; 5]);
+  }
 }

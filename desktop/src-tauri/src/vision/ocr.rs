@@ -22,23 +22,32 @@ pub fn header(v: &View) -> Rgb {
 
 /// 回合開始（備戰時間）左上角的橫幅：大字「競技比賽」、粉紅字「進攻／防守」、白色小字「地圖·子地圖」
 const BANNER_NAME: (f64, f64, usize, usize) = (150.0, 193.0, 520, 42);
-const BANNER_SIDE: (f64, f64, usize, usize) = (150.0, 122.0, 320, 70);
+/// 攻守那行：對戰中的回合橫幅在 y≈122；選英雄畫面字比較高（y≈105 開始），先試前者
+const BANNER_SIDE: [(f64, f64, usize, usize); 2] = [(150.0, 122.0, 320, 70), (150.0, 100.0, 320, 92)];
 
 /// 橫幅「地圖·子地圖」那行：白色小字壓在亮暗不定的場景上，直接辨識會讀成一堆亂字，
-/// 所以先把「接近純白」的程度轉成白底黑字（保留字邊的漸層），再交給文字辨識
-pub fn banner_name(v: &View) -> Rgb {
+/// 所以先把「接近純白」的程度轉成白底黑字（保留字邊的漸層），再交給文字辨識。
+/// 回傳兩種：先試純白；選英雄畫面的地圖名是較小的淺灰字（約 200），純白門檻會把它濾掉，再試寬鬆的
+pub fn banner_name(v: &View) -> [Rgb; 2] {
   let (x, y, w, h) = BANNER_NAME;
   let img = v.get(x, y, w, h);
-  ink(&img.resize(img.w * 2, img.h * 2), |[r, g, b]| {
-    let (lo, hi) = (r.min(g).min(b) as f64, r.max(g).max(b) as f64);
-    ramp(lo, 190.0, 235.0) * ramp(60.0 - (hi - lo), 0.0, 30.0)
-  })
+  let img = img.resize(img.w * 2, img.h * 2);
+  let gray = |lo0: f64, lo1: f64| {
+    move |[r, g, b]: [u8; 3]| {
+      let (lo, hi) = (r.min(g).min(b) as f64, r.max(g).max(b) as f64);
+      ramp(lo, lo0, lo1) * ramp(60.0 - (hi - lo), 0.0, 30.0)
+    }
+  };
+  [ink(&img, gray(190.0, 235.0)), ink(&img, gray(130.0, 185.0))]
 }
 
 /// 橫幅攻守那行是彩色的大斜體字。回傳兩種前處理：先試粉紅色（進攻），
-/// 讀不到再試「亮又鮮豔」（防守的顏色還沒看過，不限色相）
-pub fn banner_side(v: &View) -> [Rgb; 2] {
-  let (x, y, w, h) = BANNER_SIDE;
+/// 讀不到再試「亮又鮮豔」（防守是藍色，不限色相）
+pub fn banner_side(v: &View) -> Vec<Rgb> {
+  BANNER_SIDE.iter().flat_map(|&r| side_inks(v, r)).collect()
+}
+
+fn side_inks(v: &View, (x, y, w, h): (f64, f64, usize, usize)) -> [Rgb; 2] {
   // 斜度和放大倍率是用錄影試出來的（0.25、1.25 倍時 15 張都讀到「进攻」）
   let (k, sc) = (0.25, 1.25);
   let img = unslant(&v.get(x, y, w, h), k);
@@ -159,10 +168,16 @@ thread_local! {
 #[cfg(windows)]
 pub fn read_banner(r: &Ocr, v: &View, maps: &[MapNames]) -> Option<(String, Option<String>, Option<&'static str>)> {
   let mut found = None;
-  let texts = r.read_with(&banner_name(v), |s| {
-    found = match_banner(s, maps);
-    found.is_some()
-  });
+  let mut texts = vec![];
+  for img in banner_name(v) {
+    texts.extend(r.read_with(&img, |s| {
+      found = match_banner(s, maps);
+      found.is_some()
+    }));
+    if found.is_some() {
+      break;
+    }
+  }
   // 有讀到字卻對不上地圖：記下來（之後調整用；平常畫面這裡幾乎都是空的）
   if found.is_none() && texts.iter().any(|t| t.chars().filter(|c| !c.is_whitespace()).count() >= 3) {
     LAST_MISS.with(|m| *m.borrow_mut() = texts.join(" / "));
