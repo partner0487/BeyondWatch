@@ -1,0 +1,20 @@
+:root {
+  --bg: #0d111b;
+  --panel: #151b29;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #e8ecf4;
+  --muted: #8c96ab;
+  --accent: #f99e1a;
+  --tank: #5b9bd5;
+  --damage: #e0565b;
+  --support: #4fc38a;
+
+  color-scheme: dark;
+  font-family: 'Noto Sans TC', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100svh; }
+button { font: inherit; color: inherit; }
