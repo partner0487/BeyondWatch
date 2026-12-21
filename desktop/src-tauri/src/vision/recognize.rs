@@ -350,6 +350,8 @@ const FACE2D_SURE: f64 = 0.75;
 const BAN_MIN: f64 = 0.7;
 const SKULL_MIN: f64 = 0.75;
 const GRAY_DEAD: f64 = 0.75;
+/// 灰階已經很像時，彩色只要到這個分數、而且兩邊最像的是同一隻，就算認出
+const FACE2D_SAME_GRAY: f64 = 0.6;
 
 fn rank(mut v: Vec<(f64, String)>) -> Vec<(f64, String)> {
   v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
@@ -399,12 +401,25 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
   }
   // 彩色比不到、灰階卻很像某隻有 2D 頭像的英雄：是陣亡變灰的頭像，沿用之前的結果（不要拿去粗略比對亂猜）
   let g = gray(&slot);
-  let gray_best = db
+  let (gray_best, gray_id) = db
     .faces2d_gray
     .iter()
     .filter(|(id, _)| ok_role(id))
-    .map(|(_, t)| ncc_max_in(&g, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4)))
-    .fold(-1.0, f64::max);
+    .map(|(id, t)| {
+      (
+        ncc_max_in(&g, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4)),
+        id.as_str(),
+      )
+    })
+    .fold((-1.0, ""), |a, b| if b.0 > a.0 { b } else { a });
+  // 彩色和灰階最像的是同一隻、彩色也不差：同造型但底色不同（例如模板是敵方紅底、這格是我方藍底），
+  // 或頭像變暗，都還是這隻英雄
+  if let Some((s, id)) = r2.first() {
+    if gray_best >= GRAY_DEAD && *s >= FACE2D_SAME_GRAY && id == gray_id {
+      let margin = s - r2.get(1).map(|x| x.0).unwrap_or(0.0);
+      return mk(SlotState::Hero, Some(id.clone()), *s, margin, "2d+gray", slot);
+    }
+  }
   if gray_best >= GRAY_DEAD {
     return mk(SlotState::Dead, None, gray_best, 0.0, "gray", slot);
   }

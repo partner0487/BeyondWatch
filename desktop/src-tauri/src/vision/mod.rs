@@ -327,6 +327,11 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   let mut next_banner = Instant::now();
   #[cfg(windows)]
   let mut polls = 0u32;
+  // 上次鬥陣特攻在前景時在哪個螢幕（遊戲關掉就清掉）
+  #[cfg(windows)]
+  let mut ow_device: Option<String> = None;
+  #[cfg(windows)]
+  let mut ow_seen = Instant::now();
 
   loop {
     // 沒有指令時每秒醒來一次讀回合橫幅
@@ -351,8 +356,21 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         if cfg.enabled && !maps.is_empty() {
           let fg = win::foreground();
           let focused = fg.as_ref().is_some_and(|(exe, _)| win::is_overwatch(exe));
-          if focused || cfg.test_mode {
-            let device = fg.map(|(_, dev)| dev);
+          if focused {
+            ow_device = fg.as_ref().map(|(_, dev)| dev.clone());
+            ow_seen = Instant::now();
+          } else if ow_device.is_some() && ow_seen.elapsed() > Duration::from_secs(10) {
+            // 遊戲不在前景時每 10 秒確認一次還有沒有在執行
+            ow_seen = Instant::now();
+            if !win::overwatch_running() {
+              ow_device = None;
+            }
+          }
+          // 遊戲沒在前景、但前景視窗在另一個螢幕（雙螢幕時在副螢幕看 BeyondWatch、瀏覽器）：
+          // 遊戲畫面還在主螢幕上，照樣讀那個螢幕。前景視窗在同一個螢幕就是蓋住遊戲了，不讀
+          let beside = !focused && ow_device.is_some() && fg.as_ref().map(|(_, dev)| dev) != ow_device.as_ref();
+          if focused || beside || cfg.test_mode {
+            let device = if beside { ow_device.clone() } else { fg.map(|(_, dev)| dev) };
             polls += 1;
             if polls % 30 == 1 {
               let miss = ocr::LAST_MISS.with(|m| std::mem::take(&mut *m.borrow_mut()));
