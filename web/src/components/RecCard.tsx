@@ -1,0 +1,68 @@
+import { useState, type CSSProperties } from 'react'
+import type { Hero } from '../data/stats.ts'
+import type { Reason, Recommendation } from '../lib/recommend.ts'
+import './RecCard.css'
+
+const fmtPts = (p: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}`
+
+type Props = {
+  rec: Recommendation
+  rank: number
+  heroById: Map<string, Hero>
+  mapName?: string
+  compact?: boolean
+}
+
+/** 一張推薦卡：名次、頭像、總分、逐條原因（太多時可展開） */
+export default function RecCard({ rec, rank, heroById, mapName, compact }: Props) {
+  const [open, setOpen] = useState(false)
+  const limit = compact ? 2 : 4
+  const shown = open ? rec.reasons : rec.reasons.slice(0, limit)
+  return (
+    <li className={`rec${compact ? ' compact' : ''}`} style={{ '--hero': rec.hero.color } as CSSProperties}>
+      <span className="rec-rank">{rank}</span>
+      <img className="rec-portrait" src={rec.hero.portrait} alt="" />
+      <div className="rec-body">
+        <div className="rec-title">
+          <strong>{rec.hero.name}</strong>
+          <span className={`rec-score ${rec.score >= 0 ? 'pos' : 'neg'}`}>{fmtPts(rec.score)}</span>
+        </div>
+        <ul className="reasons">
+          {shown.map((r, i) => (
+            <ReasonLine key={i} r={r} heroById={heroById} mapName={mapName} />
+          ))}
+        </ul>
+        {rec.reasons.length > limit && (
+          <button className="link" onClick={() => setOpen(!open)}>
+            {open ? '收合' : `還有 ${rec.reasons.length - limit} 條原因`}
+          </button>
+        )}
+      </div>
+    </li>
+  )
+}
+
+function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string, Hero>; mapName?: string }) {
+  const who = r.hero ? heroById.get(r.hero)?.name ?? r.hero : ''
+  const head: Record<Reason['kind'], string> = {
+    counter: `克制 ${who}`,
+    countered: `被 ${who} 克制`,
+    synergy: `和 ${who} 配合`,
+    map: `${mapName ?? '地圖'}推薦`,
+    winrate: `官方勝率 ${r.text}`,
+    threat: `克制你的 ${who}`,
+    answered: `你的 ${who} 克制牠`,
+    pickrate: `選用率 ${r.text}`,
+    banrate: `禁用率 ${r.text}`,
+  }
+  const showText = r.text && !['winrate', 'pickrate', 'banrate'].includes(r.kind)
+  return (
+    <li className={`reason ${r.kind}`}>
+      <span className="pts">{fmtPts(r.points)}</span>
+      <span>
+        <b>{head[r.kind]}</b>
+        {showText && <>：{r.text}</>}
+      </span>
+    </li>
+  )
+}

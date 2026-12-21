@@ -12,7 +12,9 @@ import {
   type Relations,
   type Role,
 } from '../data/stats.ts'
-import { indexRelations, recommend, ROLE_SLOTS, type Reason, type Recommendation } from '../lib/recommend.ts'
+import HeroGrid from '../components/HeroGrid.tsx'
+import RecCard from '../components/RecCard.tsx'
+import { indexRelations, recommend, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import './Draft.css'
 
 type Team = 'ally' | 'enemy'
@@ -29,7 +31,6 @@ export default function Draft() {
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [active, setActive] = useState<Team>('enemy')
-  const [search, setSearch] = useState('')
 
   const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
   const valid = (ids: string[]) => (meta ? ids.filter((id) => heroById.has(id)) : ids)
@@ -117,7 +118,6 @@ export default function Draft() {
   if (error) return <p className="state error">讀取資料失敗：{error}</p>
   if (!meta || !rel) return <p className="state muted">載入中…</p>
 
-  const q = search.trim().toLowerCase()
   const mapName = meta.maps.find((m) => m.id === map)?.name
   const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
 
@@ -240,51 +240,18 @@ export default function Draft() {
         ))}
       </div>
 
-      <div className="palette">
-        <div className="palette-head">
-          <p>
+      <HeroGrid
+        heroes={meta.heroes}
+        hint={
+          <>
             點英雄加入<strong className={`team-word team-${active}`}>{TEAM_LABEL[active]}</strong>，再點一次移除
-          </p>
-          <input
-            className="search"
-            type="search"
-            placeholder="搜尋英雄"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="搜尋英雄"
-          />
-        </div>
-        {ROLE_ORDER.map((r) => (
-          <div key={r} className="palette-role">
-            <h3 className={`role-${r}`}>{ROLE_LABEL[r]}</h3>
-            <div className="palette-grid">
-              {meta.heroes
-                .filter((h) => h.role === r)
-                .filter((h) => !q || h.name.toLowerCase().includes(q) || h.nameEn.toLowerCase().includes(q))
-                .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'))
-                .map((h) => {
-                  const inAlly = allies.includes(h.id)
-                  const inEnemy = enemies.includes(h.id)
-                  const selected = active === 'ally' ? inAlly : inEnemy
-                  const ok = canAdd(active, h)
-                  return (
-                    <button
-                      key={h.id}
-                      className={`pick${selected ? ' selected' : ''}${inAlly ? ' in-ally' : ''}${inEnemy ? ' in-enemy' : ''}`}
-                      disabled={!ok}
-                      aria-pressed={selected}
-                      title={ok ? h.name : `${TEAM_LABEL[active]}的${ROLE_LABEL[r]}已滿`}
-                      onClick={() => toggle(active, h.id)}
-                    >
-                      <img src={h.portrait} alt="" loading="lazy" />
-                      <span>{h.name}</span>
-                    </button>
-                  )
-                })}
-            </div>
-          </div>
-        ))}
-      </div>
+          </>
+        }
+        pressed={(h) => teamIds(active).includes(h.id)}
+        classFor={(h) => `${allies.includes(h.id) ? 'in-ally' : ''} ${enemies.includes(h.id) ? 'in-enemy' : ''}`}
+        disabledReason={(h) => (canAdd(active, h) ? null : `${TEAM_LABEL[active]}的${ROLE_LABEL[h.role]}已滿`)}
+        onPick={(h) => toggle(active, h.id)}
+      />
 
       <div className="results">
         <div className="results-head">
@@ -348,69 +315,4 @@ function MeSlot({ role, ghost }: { role: Role | null; ghost?: Hero }) {
 
 function RoleIcon({ role }: { role: Role | null }) {
   return <i className={`role-icon role-${role ?? 'any'}`} aria-hidden="true" />
-}
-
-const fmtPts = (p: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}`
-
-function RecCard({
-  rec,
-  rank,
-  heroById,
-  mapName,
-  compact,
-}: {
-  rec: Recommendation
-  rank: number
-  heroById: Map<string, Hero>
-  mapName?: string
-  compact?: boolean
-}) {
-  const [open, setOpen] = useState(false)
-  const shown = open ? rec.reasons : rec.reasons.slice(0, compact ? 2 : 4)
-  const more = rec.reasons.length - shown.length
-  return (
-    <li className={`rec${compact ? ' compact' : ''}`} style={{ '--hero': rec.hero.color } as CSSProperties}>
-      <span className="rec-rank">{rank}</span>
-      <img className="rec-portrait" src={rec.hero.portrait} alt="" />
-      <div className="rec-body">
-        <div className="rec-title">
-          <strong>{rec.hero.name}</strong>
-          <span className={`rec-score ${rec.score >= 0 ? 'pos' : 'neg'}`}>{fmtPts(rec.score)}</span>
-        </div>
-        <ul className="reasons">
-          {shown.map((r, i) => (
-            <ReasonLine key={i} r={r} heroById={heroById} mapName={mapName} />
-          ))}
-        </ul>
-        {(more > 0 || open) && rec.reasons.length > (compact ? 2 : 4) && (
-          <button className="link" onClick={() => setOpen(!open)}>
-            {open ? '收合' : `還有 ${more} 條原因`}
-          </button>
-        )}
-      </div>
-    </li>
-  )
-}
-
-function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string, Hero>; mapName?: string }) {
-  const who = r.hero ? heroById.get(r.hero)?.name ?? r.hero : ''
-  const head =
-    r.kind === 'counter'
-      ? `克制 ${who}`
-      : r.kind === 'countered'
-        ? `被 ${who} 克制`
-        : r.kind === 'synergy'
-          ? `和 ${who} 配合`
-          : r.kind === 'map'
-            ? `${mapName ?? '地圖'}推薦`
-            : `官方勝率 ${r.text}`
-  return (
-    <li className={`reason ${r.kind}`}>
-      <span className="pts">{fmtPts(r.points)}</span>
-      <span>
-        <b>{head}</b>
-        {r.kind !== 'winrate' && r.text && <>：{r.text}</>}
-      </span>
-    </li>
-  )
 }

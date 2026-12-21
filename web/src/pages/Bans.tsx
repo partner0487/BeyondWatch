@@ -1,0 +1,233 @@
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useSearchParams } from 'react-router'
+import HeroGrid from '../components/HeroGrid.tsx'
+import RecCard from '../components/RecCard.tsx'
+import { REGION_LABEL, ROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
+import { loadMeta, loadRelations, loadStats, type HeroStat, type Meta, type Query, type Relations } from '../data/stats.ts'
+import { usePool } from '../lib/pool.ts'
+import { countersOf, indexRelations, recommendBans } from '../lib/recommend.ts'
+import './Bans.css'
+
+const DEFAULTS = { region: 'Asia', tier: 'All', map: '' }
+const MAX_POOL = 12
+
+export default function Bans() {
+  const [params, setParams] = useSearchParams()
+  const [meta, setMeta] = useState<Meta | null>(null)
+  const [rel, setRel] = useState<Relations | null>(null)
+  const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [pool, setPool] = usePool()
+  // 打開頁面時還沒有常用英雄，就直接展開英雄清單
+  const [open, setOpen] = useState(() => pool.length === 0)
+
+  const region = (Object.keys(REGION_LABEL).includes(params.get('region') ?? '') ? params.get('region') : DEFAULTS.region) as Query['region']
+  const tier = Object.keys(TIER_LABEL).includes(params.get('tier') ?? '') ? params.get('tier')! : DEFAULTS.tier
+  const map = meta?.maps.some((m) => m.id === params.get('map')) ? params.get('map')! : ''
+  const set = (patch: Record<string, string>) => {
+    const next = new URLSearchParams(window.location.search)
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === '' || v === DEFAULTS[k as keyof typeof DEFAULTS]) next.delete(k)
+      else next.set(k, v)
+    }
+    setParams(next, { replace: true })
+  }
+
+  useEffect(() => {
+    Promise.all([loadMeta(), loadRelations()]).then(
+      ([m, r]) => {
+        setMeta(m)
+        setRel(r)
+      },
+      (e: Error) => setError(e.message),
+    )
+  }, [])
+
+  const statsKey = `${region}|${map ? 'All' : tier}|${map || 'all-maps'}`
+  const stats = loaded?.key === statsKey ? loaded.data : undefined
+  useEffect(() => {
+    let alive = true
+    const [r, t, m] = statsKey.split('|')
+    loadStats({ input: 'PC', mode: 'comp', region: r as Query['region'], tier: t, map: m }).then(
+      (data) => alive && setLoaded({ key: statsKey, data }),
+      (e: Error) => alive && setError(e.message),
+    )
+    return () => {
+      alive = false
+    }
+  }, [statsKey])
+
+  const idx = useMemo(() => (rel ? indexRelations(rel) : null), [rel])
+  const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
+
+  if (error) return <p className="state error">讀取資料失敗：{error}</p>
+  if (!meta || !idx) return <p className="state muted">載入中…</p>
+
+  const myPool = pool.filter((id) => heroById.has(id))
+  const toggle = (id: string) => setPool(myPool.includes(id) ? myPool.filter((x) => x !== id) : [...myPool, id])
+  const bans = stats === undefined ? [] : recommendBans({ heroes: meta.heroes, idx, stats, pool: myPool })
+  const mapName = meta.maps.find((m) => m.id === map)?.name
+  const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
+
+  return (
+    <section className="bans">
+      <header>
+        <h1>禁用推薦</h1>
+        <p className="muted">設定你常玩的英雄，推薦競技模式該禁誰：版本強勢、又剛好克制你的英雄優先。</p>
+      </header>
+
+      <div className="filters">
+        <label className="field">
+          <span>地區</span>
+          <select value={region} onChange={(e) => set({ region: e.target.value })}>
+            {Object.entries(REGION_LABEL).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>階級</span>
+          <select value={map ? 'All' : tier} disabled={!!map} onChange={(e) => set({ tier: e.target.value })}>
+            {Object.entries(TIER_LABEL).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span>地圖</span>
+          <select value={map} onChange={(e) => set({ map: e.target.value })}>
+            <option value="">不指定</option>
+            {meta.maps.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.modeName}：{m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="pool">
+        <div className="pool-head">
+          <h2>
+            我的常用英雄 <small className="muted">{myPool.length} / {MAX_POOL}</small>
+          </h2>
+          <div className="pool-actions">
+            {myPool.length > 0 && (
+              <button className="link" onClick={() => setPool([])}>
+                清空
+              </button>
+            )}
+            <button className="btn" onClick={() => setOpen(!open)}>
+              {open ? '完成' : '編輯'}
+            </button>
+          </div>
+        </div>
+        {myPool.length === 0 ? (
+          <p className="muted pool-empty">還沒設定。從下面點選你常玩的英雄（存在這台裝置的瀏覽器裡）。</p>
+        ) : (
+          <div className="pool-chips">
+            {myPool.map((id) => {
+              const h = heroById.get(id)!
+              return (
+                <button key={id} className="chip" style={{ '--hero': h.color } as CSSProperties} onClick={() => toggle(id)} title={`移除 ${h.name}`}>
+                  <img src={h.portrait} alt="" />
+                  {h.name}
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {open && (
+          <HeroGrid
+            heroes={meta.heroes}
+            hint="點英雄加入或移除常用英雄"
+            pressed={(h) => myPool.includes(h.id)}
+            classFor={(h) => (myPool.includes(h.id) ? 'in-pool' : '')}
+            disabledReason={(h) => (myPool.includes(h.id) || myPool.length < MAX_POOL ? null : `最多 ${MAX_POOL} 隻`)}
+            onPick={(h) => toggle(h.id)}
+          />
+        )}
+      </div>
+
+      <div className="results">
+        <div className="results-head">
+          <h2>推薦禁用</h2>
+          <p className="muted">
+            數據：{REGION_LABEL[region]}競技，{statsLabel}
+            {myPool.length === 0 && '　‧　沒設定常用英雄，只看版本強度'}
+          </p>
+        </div>
+        {stats === undefined ? (
+          <p className="state muted">計算中…</p>
+        ) : (
+          <ol className="rec-list">
+            {bans.slice(0, 6).map((r, i) => (
+              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} />
+            ))}
+          </ol>
+        )}
+      </div>
+
+      {myPool.length > 0 && stats !== undefined && (
+        <div className="fears">
+          <h2>你的英雄怕誰</h2>
+          <p className="muted">每隻常用英雄最怕的對手，以及被禁掉的機率（官方禁用率）。</p>
+          <div className="fear-grid">
+            {myPool.map((id) => {
+              const h = heroById.get(id)!
+              const ban = stats?.[id]?.[2]
+              const foes = countersOf(id, idx, stats ?? null).slice(0, 3)
+              return (
+                <div key={id} className="fear" style={{ '--hero': h.color } as CSSProperties}>
+                  <div className="fear-head">
+                    <img src={h.portrait} alt="" />
+                    <div>
+                      <strong>{h.name}</strong>
+                      <span className="muted">{ROLE_LABEL[h.role]}</span>
+                    </div>
+                    {ban != null && (
+                      <span className={`ban-chance${ban >= 15 ? ' high' : ''}`} title="官方禁用率">
+                        被禁 {ban.toFixed(1)}%
+                      </span>
+                    )}
+                  </div>
+                  {foes.length === 0 ? (
+                    <p className="muted fear-none">沒有明顯剋星</p>
+                  ) : (
+                    <ul>
+                      {foes.map((f) => {
+                        const fh = heroById.get(f.hero)
+                        if (!fh) return null
+                        return (
+                          <li key={f.hero}>
+                            <img src={fh.portrait} alt="" />
+                            <span>
+                              <b>{fh.name}</b>
+                              {f.reason && <>：{f.reason}</>}
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <p className="credit muted">
+        克制資料由{' '}
+        <a href={rel!.source.repo} target="_blank" rel="noreferrer">
+          cyrus123456 / Overwatch-2-Hero-Counters
+        </a>{' '}
+        整理，經作者同意使用；勝率、選用率、禁用率為官方統計。
+      </p>
+    </section>
+  )
+}

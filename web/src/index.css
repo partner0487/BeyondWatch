@@ -68,3 +68,8 @@ button { font: inherit; color: inherit; }
 .state.error { color: #f0767a; }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 0.82rem; }
 button.link:hover { text-decoration: underline; }
+
+/* 角色色（給 color: var(--role) 用） */
+.role-tank { --role: var(--tank); }
+.role-damage { --role: var(--damage); }
+.role-support { --role: var(--support); }

@@ -1,0 +1,42 @@
+.rec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.rec {
+  display: grid;
+  grid-template-columns: 1.6rem 56px 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--hero);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.rec.compact { grid-template-columns: 1.2rem 44px 1fr; gap: 0.6rem; padding: 0.7rem; }
+.rec-rank { color: var(--muted); font: 600 1.3rem/56px 'Teko', sans-serif; text-align: center; }
+.rec.compact .rec-rank { font-size: 1.1rem; line-height: 44px; }
+.rec-portrait { width: 56px; height: 56px; border-radius: 9px; object-fit: cover; background: color-mix(in srgb, var(--hero) 30%, #0d111b); }
+.rec.compact .rec-portrait { width: 44px; height: 44px; }
+.rec-title { display: flex; align-items: baseline; gap: 0.6rem; }
+.rec-title strong { font-size: 1.05rem; font-weight: 500; }
+.rec-score { font: 600 1.15rem 'Teko', sans-serif; letter-spacing: 0.02em; }
+.rec-score.pos { color: #5fd49a; }
+.rec-score.neg { color: #f0767a; }
+.reasons { list-style: none; margin: 0.35rem 0 0.2rem; padding: 0; display: grid; gap: 0.22rem; font-size: 0.82rem; color: var(--muted); }
+.reason { display: grid; grid-template-columns: 2.6rem 1fr; gap: 0.4rem; line-height: 1.45; }
+.reason .pts { font-variant-numeric: tabular-nums; text-align: right; }
+.reason b { font-weight: 500; color: var(--text); }
+.reason.counter .pts { color: #5fd49a; }
+.reason.countered .pts, .reason.countered b { color: #f0767a; }
+.reason.synergy .pts { color: #6aa6ff; }
+.reason.map .pts { color: var(--accent); }
+.reason.winrate .pts { color: var(--muted); }
+.reason.threat .pts, .reason.threat b { color: #f0767a; }
+.reason.answered .pts { color: #5fd49a; }
+.reason.pickrate .pts { color: #6aa6ff; }
+.reason.banrate .pts { color: #c792ea; }
+.rec button.link { margin-top: 0.15rem; }
+
+@media (max-width: 640px) {
+  .rec { grid-template-columns: 1.2rem 44px 1fr; gap: 0.55rem; padding: 0.7rem; }
+  .rec-portrait { width: 44px; height: 44px; }
+  .rec-rank { line-height: 44px; font-size: 1.1rem; }
+}
