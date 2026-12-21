@@ -431,8 +431,11 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
 pub fn match_bans(db: &Db, v: &View) -> Vec<Pick> {
   let mut out = vec![];
   // 最多 5 格（參考影片的國服禁 4 隻，台服禁 5 隻）
+  // 禁用頭像排在紅色 ⊘ 右邊：對戰中的計分面板 ⊘ 在 x≈315（左邊有「英雄資訊／得分面板」分頁），
+  // 賽後的面板沒有分頁，⊘ 移到 x≈55。找不到 ⊘ 就用前者。
+  let first = ban_slash_x(v).map_or(375.0, |x| x + 59.0);
   for i in 0..5 {
-    let cx = 375.0 + 62.0 * i as f64;
+    let cx = first + 62.0 * i as f64;
     let s = v.get(cx - 26.0, 18.0, 52, 52);
     let c = (s.w - db.cards[0].1.w) / 2;
     let r = rank(
@@ -448,6 +451,21 @@ pub fn match_bans(db: &Db, v: &View) -> Vec<Pick> {
     }
   }
   out
+}
+
+/// 禁用列的紅色 ⊘ 中心 x：左上角第一段連續有紅色的直行
+fn ban_slash_x(v: &View) -> Option<f64> {
+  let strip = v.get(0.0, 28.0, 760, 34);
+  let red = |x: usize| {
+    (0..strip.h).any(|y| {
+      let [r, g, b] = strip.px(x, y);
+      r > 170 && (g as i32) < 90 && (b as i32) < 90
+    })
+  };
+  let start = (0..strip.w).find(|&x| red(x))?;
+  let end = (start..strip.w).find(|&x| !red(x)).unwrap_or(strip.w);
+  // ⊘ 寬約 24～34 px；太窄是雜點、太寬是別的紅色東西
+  (18..=44).contains(&(end - start)).then(|| (start + end) as f64 / 2.0)
 }
 
 /// 辨識一張畫面；不是計分面板就回傳 None
