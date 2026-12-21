@@ -1,5 +1,5 @@
 {
- "updatedAt": "2026-12-21T04:59:28.555Z",
+ "updatedAt": "2026-12-21T05:02:57.500Z",
  "source": "https://overwatch.blizzard.com/zh-tw/rates/",
  "heroes": [
   {
@@ -733,10 +733,10 @@
    "Silver",
    "Gold",
    "Platinum",
+   "Emerald",
    "Diamond",
    "Master",
-   "Grandmaster",
-   "Emerald"
+   "Grandmaster"
   ],
   "modes": [
    "qp",

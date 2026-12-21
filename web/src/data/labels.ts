@@ -1,0 +1,34 @@
+/** 官方中文用語（取自 overwatch.blizzard.com/zh-tw/rates 的篩選選項） */
+import type { Role } from './stats.ts'
+
+export const ROLE_LABEL: Record<Role, string> = { tank: '肉盾', damage: '攻擊', support: '輔助' }
+export const ROLE_ORDER: Role[] = ['tank', 'damage', 'support']
+
+export const SUBROLE_LABEL: Record<string, string> = {
+  stalwart: '堅守者',
+  initiator: '前鋒',
+  bruiser: '戰士',
+  flanker: '側襲者',
+  sharpshooter: '神射手',
+  specialist: '專家',
+  recon: '偵查者',
+  medic: '醫護兵',
+  tactician: '戰略家',
+  survivor: '生存專家',
+}
+
+export const TIER_LABEL: Record<string, string> = {
+  All: '所有階級',
+  Bronze: '青銅',
+  Silver: '白銀',
+  Gold: '黃金',
+  Platinum: '白金',
+  Emerald: '碧綠',
+  Diamond: '鑽石',
+  Master: '大師',
+  Grandmaster: '宗師及王者',
+}
+
+export const REGION_LABEL: Record<string, string> = { Americas: '美洲', Asia: '亞洲', Europe: '歐洲' }
+export const INPUT_LABEL: Record<string, string> = { PC: '鍵盤及滑鼠', Console: '控制器' }
+export const MODE_LABEL: Record<string, string> = { comp: '競技對戰', qp: '快速對戰' }

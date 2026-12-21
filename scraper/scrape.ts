@@ -24,7 +24,7 @@ const CONCURRENCY = 4
 
 const INPUTS = ['PC', 'Console'] as const
 const REGIONS = ['Americas', 'Asia', 'Europe'] as const
-const TIERS = ['All', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Grandmaster', 'Emerald'] as const
+const TIERS = ['All', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Diamond', 'Master', 'Grandmaster'] as const
 const MODES = { qp: '0', comp: '1' } as const
 type Mode = keyof typeof MODES
 

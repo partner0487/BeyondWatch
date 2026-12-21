@@ -42,3 +42,5 @@
 @media (hover: none) {
   .landing-hint kbd { display: none; }
 }
+
+.landing-sound { position: absolute; top: 1.2rem; right: 1.2rem; }

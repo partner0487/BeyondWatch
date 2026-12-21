@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import SoundToggle from '../components/SoundToggle.tsx'
 import UltMeter from '../components/UltMeter.tsx'
 import './Landing.css'
 
@@ -7,6 +8,7 @@ export default function Landing() {
   return (
     <main className="landing">
       <div className="landing-bg" aria-hidden="true" />
+      <SoundToggle className="landing-sound" />
       <header className="landing-title">
         <h1>
           BEYOND<span>WATCH</span>

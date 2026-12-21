@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { sound } from '../lib/sound.ts'
 import './UltMeter.css'
 
 const SEGMENTS = 36
@@ -24,10 +25,12 @@ export default function UltMeter({ onFire }: Props) {
   const [shown, setShown] = useState(0) // 畫面上的百分比（平滑追上 target）
   const [ult, setUlt] = useState(() => randomUlt(0))
   const [firing, setFiring] = useState(false)
+  const firingRef = useRef(false)
   const ready = shown >= 100
 
   // 滑鼠距離 → 充能目標值
   useEffect(() => {
+    sound.preload()
     const touchOnly = window.matchMedia('(hover: none)').matches
     if (touchOnly) {
       const start = performance.now()
@@ -74,17 +77,22 @@ export default function UltMeter({ onFire }: Props) {
   // 每次充滿都換一個大招
   const wasReady = useRef(false)
   useEffect(() => {
-    if (ready && !wasReady.current) setUlt((p) => randomUlt(p))
+    if (ready && !wasReady.current) {
+      setUlt((p) => randomUlt(p))
+      if (!firingRef.current) sound.ready()
+    }
     wasReady.current = ready
   }, [ready])
 
   const fire = useCallback(() => {
-    if (firing) return
+    if (firingRef.current) return
+    firingRef.current = true
+    sound.fire()
     target.current = 100
     setShown(100)
     setFiring(true)
     setTimeout(onFire, 700)
-  }, [firing, onFire])
+  }, [onFire])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

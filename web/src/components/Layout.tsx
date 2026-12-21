@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router'
+import SoundToggle from './SoundToggle.tsx'
 import './Layout.css'
 
 const links = [
@@ -21,10 +22,16 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <SoundToggle className="topbar-sound" />
       </header>
       <main className="page">
         <Outlet />
       </main>
+      <footer className="site-footer">
+        BeyondWatch 為玩家自製網站，與暴雪娛樂（Blizzard Entertainment）無關。英雄數據來自{' '}
+        <a href="https://overwatch.blizzard.com/zh-tw/rates/" target="_blank" rel="noreferrer">鬥陣特攻官方英雄數據</a>
+        ；遊戲名稱、英雄名稱與圖示為暴雪娛樂所有。
+      </footer>
     </>
   )
 }

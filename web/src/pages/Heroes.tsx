@@ -1,0 +1,321 @@
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useSearchParams } from 'react-router'
+import { INPUT_LABEL, MODE_LABEL, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
+import { loadMeta, loadStats, type Hero, type HeroStat, type Meta, type Query } from '../data/stats.ts'
+import './Heroes.css'
+
+type SortKey = 'name' | 'win' | 'pick' | 'ban'
+const DEFAULTS = {
+  mode: 'comp',
+  input: 'PC',
+  region: 'Asia',
+  tier: 'All',
+  map: 'all-maps',
+  role: 'all',
+  sort: 'win',
+  dir: 'desc',
+} as const
+type Param = keyof typeof DEFAULTS
+
+const ALLOWED: Partial<Record<Param, readonly string[]>> = {
+  mode: Object.keys(MODE_LABEL),
+  input: Object.keys(INPUT_LABEL),
+  region: Object.keys(REGION_LABEL),
+  tier: Object.keys(TIER_LABEL),
+  role: ['all', ...ROLE_ORDER],
+  sort: ['name', 'win', 'pick', 'ban'],
+  dir: ['asc', 'desc'],
+}
+
+type Row = { hero: Hero; win: number | null; pick: number | null; ban: number | null }
+
+export default function Heroes() {
+  const [params, setParams] = useSearchParams()
+  const [meta, setMeta] = useState<Meta | null>(null)
+  const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+
+  /** 網址參數 → 篩選條件（不合法的值退回預設） */
+  const get = (k: Param): string => {
+    const v = params.get(k)
+    if (v == null) return DEFAULTS[k]
+    if (k === 'map') return v === 'all-maps' || meta?.maps.some((m) => m.id === v) || !meta ? v : DEFAULTS.map
+    return ALLOWED[k]?.includes(v) ? v : DEFAULTS[k]
+  }
+  const f = {
+    mode: get('mode') as Query['mode'],
+    input: get('input') as Query['input'],
+    region: get('region') as Query['region'],
+    tier: get('tier'),
+    map: get('map'),
+    role: get('role'),
+    // 快速對戰沒有禁用率欄位
+    sort: (get('mode') === 'qp' && get('sort') === 'ban' ? 'win' : get('sort')) as SortKey,
+    dir: get('dir') as 'asc' | 'desc',
+  }
+  const isComp = f.mode === 'comp'
+
+  const set = (patch: Partial<Record<Param, string>>) => {
+    // 官方只有「各階級 × 全部地圖」與「所有階級 × 單一地圖」：選了一邊，另一邊回到全部
+    if (patch.tier && patch.tier !== 'All') patch.map = 'all-maps'
+    if (patch.map && patch.map !== 'all-maps') patch.tier = 'All'
+    // 以網址列當下的值為底（連續快速操作時，元件還沒重新渲染，params 可能是舊的）
+    const next = new URLSearchParams(window.location.search)
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === DEFAULTS[k as Param]) next.delete(k)
+      else next.set(k, v)
+    }
+    setParams(next, { replace: true })
+  }
+
+  useEffect(() => {
+    loadMeta().then(setMeta, (e: Error) => setError(e.message))
+  }, [])
+
+  // 條件變了而新數據還沒回來時，stats 是 undefined（顯示載入中）
+  const statsKey = [f.input, f.mode, f.region, f.tier, f.map].join('|')
+  const stats = loaded?.key === statsKey ? loaded.data : undefined
+  useEffect(() => {
+    let alive = true
+    const [input, mode, region, tier, map] = statsKey.split('|') as [Query['input'], Query['mode'], Query['region'], string, string]
+    loadStats({ input, mode, region, tier, map }).then(
+      (data) => alive && setLoaded({ key: statsKey, data }),
+      (e: Error) => alive && setError(e.message),
+    )
+    return () => {
+      alive = false
+    }
+  }, [statsKey])
+
+  const rows = useMemo<Row[]>(() => {
+    if (!meta || !stats) return []
+    const q = search.trim().toLowerCase()
+    const list = meta.heroes
+      .filter((h) => f.role === 'all' || h.role === f.role)
+      .filter((h) => !q || h.name.toLowerCase().includes(q) || h.nameEn.toLowerCase().includes(q))
+      .map((hero) => {
+        const s = stats[hero.id]
+        return { hero, win: s?.[0] ?? null, pick: s?.[1] ?? null, ban: s?.[2] ?? null }
+      })
+    const sign = f.dir === 'asc' ? 1 : -1
+    const val = (r: Row) => (f.sort === 'name' ? null : r[f.sort])
+    return list.sort((a, b) => {
+      if (f.sort === 'name') return sign * a.hero.name.localeCompare(b.hero.name, 'zh-Hant')
+      const va = val(a)
+      const vb = val(b)
+      if (va == null && vb == null) return 0
+      if (va == null) return 1 // 沒資料永遠排最後
+      if (vb == null) return -1
+      return sign * (va - vb) || a.hero.nameEn.localeCompare(b.hero.nameEn)
+    })
+  }, [meta, stats, search, f.role, f.sort, f.dir])
+
+  const maxPick = Math.max(1, ...rows.map((r) => r.pick ?? 0))
+  const maxBan = Math.max(1, ...rows.map((r) => r.ban ?? 0))
+
+  const toggleSort = (k: SortKey) => {
+    if (f.sort === k) set({ dir: f.dir === 'desc' ? 'asc' : 'desc' })
+    else set({ sort: k, dir: k === 'name' ? 'asc' : 'desc' })
+  }
+  const ariaSort = (k: SortKey) => (f.sort === k ? (f.dir === 'asc' ? 'ascending' : 'descending') : undefined)
+
+  const mapGroups = useMemo(() => {
+    const g = new Map<string, Meta['maps']>()
+    for (const m of meta?.maps ?? []) g.set(m.modeName, [...(g.get(m.modeName) ?? []), m])
+    return [...g]
+  }, [meta])
+
+  const roleCount = (r: string) => meta?.heroes.filter((h) => r === 'all' || h.role === r).length ?? 0
+
+  return (
+    <section className="heroes">
+      <header className="heroes-head">
+        <div>
+          <h1>英雄數據</h1>
+          <p className="muted">
+            官方統計的勝率、選用率、禁用率
+            {meta && <> ‧ 更新於 {new Date(meta.updatedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</>}
+          </p>
+        </div>
+      </header>
+
+      <div className="filters">
+        <Seg label="模式" value={f.mode} options={MODE_LABEL} onChange={(v) => set({ mode: v })} />
+        <Seg label="裝置" value={f.input} options={INPUT_LABEL} onChange={(v) => set({ input: v })} />
+        <Seg label="地區" value={f.region} options={REGION_LABEL} onChange={(v) => set({ region: v })} />
+        {isComp && (
+          <label className="field">
+            <span>階級</span>
+            <select value={f.tier} onChange={(e) => set({ tier: e.target.value })}>
+              {Object.entries(TIER_LABEL).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="field">
+          <span>地圖</span>
+          <select value={f.map} onChange={(e) => set({ map: e.target.value })}>
+            <option value="all-maps">所有地圖</option>
+            {mapGroups.map(([mode, maps]) => (
+              <optgroup key={mode} label={mode}>
+                {maps.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      </div>
+      {isComp && (
+        <p className="filters-note muted">官方的階級與地圖只能擇一細分：選了特定階級就是全部地圖，選了特定地圖就是所有階級。</p>
+      )}
+
+      <div className="toolbar">
+        <div className="role-tabs" role="tablist" aria-label="角色類型">
+          {(['all', ...ROLE_ORDER] as const).map((r) => (
+            <button
+              key={r}
+              role="tab"
+              aria-selected={f.role === r}
+              className={`role-tab role-${r}`}
+              onClick={() => set({ role: r })}
+            >
+              {r === 'all' ? '全部' : ROLE_LABEL[r]}
+              <small>{roleCount(r)}</small>
+            </button>
+          ))}
+        </div>
+        <input
+          className="search"
+          type="search"
+          placeholder="搜尋英雄（中英文）"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="搜尋英雄"
+        />
+      </div>
+
+      {error ? (
+        <p className="state error">讀取數據失敗：{error}</p>
+      ) : !meta || stats === undefined ? (
+        <p className="state muted">載入中…</p>
+      ) : stats === null ? (
+        <p className="state muted">這個條件組合沒有數據。</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="stats-table">
+            <thead>
+              <tr>
+                <th className="col-rank">#</th>
+                <th className="col-hero" aria-sort={ariaSort('name')}>
+                  <button onClick={() => toggleSort('name')}>英雄</button>
+                </th>
+                <th className="col-num" aria-sort={ariaSort('win')}>
+                  <button onClick={() => toggleSort('win')}>勝率</button>
+                </th>
+                <th className="col-num" aria-sort={ariaSort('pick')}>
+                  <button onClick={() => toggleSort('pick')}>選用率</button>
+                </th>
+                {isComp && (
+                  <th className="col-num" aria-sort={ariaSort('ban')}>
+                    <button onClick={() => toggleSort('ban')}>禁用率</button>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.hero.id} style={{ '--hero': r.hero.color } as CSSProperties}>
+                  <td className="col-rank">{i + 1}</td>
+                  <td className="col-hero">
+                    <div className="hero-cell">
+                      <img src={r.hero.portrait} alt="" width="44" height="44" loading="lazy" />
+                      <div>
+                        <strong>{r.hero.name}</strong>
+                        <span className={`sub role-${r.hero.role}`}>
+                          {ROLE_LABEL[r.hero.role]} ‧ {SUBROLE_LABEL[r.hero.subrole] ?? r.hero.subrole}
+                          {r.hero.nameEn !== r.hero.name && <em> ‧ {r.hero.nameEn}</em>}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="col-num">
+                    <WinBar v={r.win} />
+                  </td>
+                  <td className="col-num">
+                    <Bar v={r.pick} max={maxPick} kind="pick" />
+                  </td>
+                  {isComp && (
+                    <td className="col-num">
+                      <Bar v={r.ban} max={maxBan} kind="ban" />
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {rows.length === 0 && <p className="state muted">找不到符合的英雄。</p>}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Seg({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: Record<string, string>
+  onChange: (v: string) => void
+}) {
+  return (
+    <div className="field">
+      <span id={`seg-${label}`}>{label}</span>
+      <div className="seg" role="radiogroup" aria-labelledby={`seg-${label}`}>
+        {Object.entries(options).map(([k, v]) => (
+          <button key={k} role="radio" aria-checked={value === k} onClick={() => onChange(k)}>
+            {v}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const fmt = (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`)
+
+/** 勝率：以 50% 為中心往左（低）或往右（高）長，±8% 畫滿 */
+function WinBar({ v }: { v: number | null }) {
+  const diff = v == null ? 0 : v - 50
+  const w = Math.min(Math.abs(diff) / 8, 1) * 50
+  const tone = v == null ? '' : diff >= 2 ? 'good' : diff <= -2 ? 'bad' : 'even'
+  return (
+    <div className={`metric win ${tone}`}>
+      <span className="val">{fmt(v)}</span>
+      <span className="track diverge">
+        <i style={diff >= 0 ? { left: '50%', width: `${w}%` } : { right: '50%', width: `${w}%` }} />
+      </span>
+    </div>
+  )
+}
+
+function Bar({ v, max, kind }: { v: number | null; max: number; kind: string }) {
+  return (
+    <div className={`metric ${kind}`}>
+      <span className="val">{fmt(v)}</span>
+      <span className="track">
+        <i style={{ width: `${((v ?? 0) / max) * 100}%` }} />
+      </span>
+    </div>
+  )
+}

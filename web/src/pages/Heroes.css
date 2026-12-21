@@ -1,0 +1,142 @@
+.muted { color: var(--muted); }
+.heroes h1 { margin: 0; font-size: 1.7rem; }
+.heroes-head p { margin: 0.35rem 0 0; font-size: 0.9rem; }
+
+/* 篩選 */
+.filters { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; margin-top: 1.5rem; align-items: flex-end; }
+.field { display: grid; gap: 0.4rem; }
+.field > span { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.05em; }
+.seg { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); }
+.seg button {
+  padding: 0.38rem 0.85rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.seg button:hover { color: #fff; }
+.seg button[aria-checked='true'] { background: rgba(249, 158, 26, 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgba(249, 158, 26, 0.5); }
+.field select, .search {
+  height: 40px;
+  min-width: 150px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+.filters-note { margin: 0.6rem 0 0; font-size: 0.78rem; opacity: 0.8; }
+
+/* 角色分頁＋搜尋 */
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin: 1.6rem 0 0.75rem; }
+.role-tabs { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.role-tab {
+  --c: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.role-tab small { font-size: 0.72rem; opacity: 0.7; }
+.role-tab.role-tank { --c: var(--tank); }
+.role-tab.role-damage { --c: var(--damage); }
+.role-tab.role-support { --c: var(--support); }
+.role-tab:hover { color: #fff; border-color: rgba(255, 255, 255, 0.2); }
+.role-tab[aria-selected='true'] { color: #fff; border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.search { min-width: 220px; }
+
+/* 表格 */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.stats-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.stats-table th {
+  position: sticky;
+  top: 0;
+  padding: 0.7rem 1rem;
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.stats-table th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.stats-table th button:hover { color: #fff; }
+.stats-table th[aria-sort] { color: var(--accent); }
+.stats-table th[aria-sort='descending'] button::after { content: ' ▼'; font-size: 0.65em; }
+.stats-table th[aria-sort='ascending'] button::after { content: ' ▲'; font-size: 0.65em; }
+.stats-table td { padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); }
+.stats-table tbody tr:last-child td { border-bottom: 0; }
+.stats-table tbody tr { transition: background 0.12s; }
+.stats-table tbody tr:hover { background: rgba(255, 255, 255, 0.035); }
+
+.col-rank { width: 3rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center !important; }
+.col-num { width: 22%; }
+
+.hero-cell { display: flex; align-items: center; gap: 0.8rem; }
+.hero-cell img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--hero) 35%, #0d111b);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.hero-cell strong { display: block; font-weight: 500; }
+.hero-cell .sub { font-size: 0.75rem; color: var(--muted); }
+.hero-cell .sub em { font-style: normal; opacity: 0.7; }
+.sub.role-tank::before, .sub.role-damage::before, .sub.role-support::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  vertical-align: 0.05em;
+}
+.sub.role-tank::before { background: var(--tank); }
+.sub.role-damage::before { background: var(--damage); }
+.sub.role-support::before { background: var(--support); }
+
+/* 數值＋長條 */
+.metric { display: grid; grid-template-columns: 4.2rem 1fr; align-items: center; gap: 0.6rem; }
+.metric .val { font-variant-numeric: tabular-nums; text-align: right; }
+.track { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.track i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; background: var(--accent); transition: width 0.3s ease; }
+.track.diverge::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255, 255, 255, 0.3); }
+.metric.win.good .val { color: #5fd49a; }
+.metric.win.bad .val { color: #f0767a; }
+.metric.win.good .track i { background: #5fd49a; }
+.metric.win.bad .track i { background: #f0767a; }
+.metric.win.even .track i { background: #c3c9d6; }
+.metric.pick .track i { background: #6aa6ff; }
+.metric.ban .track i { background: #c792ea; }
+
+.state { padding: 2.5rem 1rem; text-align: center; }
+.state.error { color: #f0767a; }
+
+@media (max-width: 640px) {
+  .heroes h1 { font-size: 1.4rem; }
+  .filters { gap: 0.8rem 1rem; }
+  .seg button { padding: 0.38rem 0.6rem; }
+  .field select { min-width: 0; width: 100%; }
+  .field:has(select) { flex: 1 1 40%; }
+  .search { width: 100%; }
+  .stats-table { min-width: 0; }
+  .stats-table th, .stats-table td { padding: 0.5rem 0.4rem; }
+  .col-rank { width: 1.8rem; }
+  .col-num { width: auto; }
+  .hero-cell { gap: 0.5rem; }
+  .hero-cell img { width: 36px; height: 36px; }
+  .hero-cell .sub em { display: none; }
+  .metric { grid-template-columns: 1fr; gap: 0.25rem; }
+  .metric .val { text-align: left; font-size: 0.9rem; }
+  .track { height: 4px; }
+}

@@ -32,3 +32,21 @@
 .topbar nav a.active { color: #fff; background: rgba(249, 158, 26, 0.16); box-shadow: inset 0 -2px 0 var(--accent); }
 .page { max-width: 1200px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5rem); animation: page-in 0.5s ease both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
+
+.topbar-sound { margin-left: auto; }
+.site-footer {
+  max-width: 1200px;
+  margin: 3rem auto 0;
+  padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 2.5rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.7;
+}
+.site-footer a { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .topbar { flex-wrap: wrap; height: auto; gap: 0 1rem; padding-top: 0.5rem; }
+  .topbar nav { order: 3; width: 100%; margin: 0.25rem -0.5rem 0.4rem; }
+  .page { padding-top: 1.25rem; }
+}
