@@ -1,6 +1,10 @@
-# BeyondWatch
+<p align="center"><img src="assets-src/icon/icon.png" alt="BeyondWatch" width="128"></p>
 
-鬥陣特攻 2（Overwatch 2）輔助網站與工具：英雄數據、陣容推薦、競技禁用推薦。
+<h1 align="center">BeyondWatch</h1>
+
+<p align="center">鬥陣特攻 2（Overwatch 2）輔助網站與工具：英雄數據、陣容推薦、競技禁用推薦。</p>
+
+<p align="center"><a href="https://beyond-watch.vercel.app">網站</a> ‧ <a href="https://beyond-watch.vercel.app/download/BeyondWatch-setup.exe">下載桌面版（Windows）</a></p>
 
 前身為「Overwatch2 最佳陣容模擬器」（2022 網頁程式設計期末專題）。
 

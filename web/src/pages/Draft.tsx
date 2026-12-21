@@ -463,7 +463,7 @@ export default function Draft() {
         <a href="https://github.com/cyrus123456/Overwatch-2-Hero-Counters" target="_blank" rel="noreferrer">
           cyrus123456 / Overwatch-2-Hero-Counters
         </a>{' '}
-        整理。皆經作者同意使用，謝謝！勝率、選用率、禁用率為官方統計。
+        整理，謝謝！勝率、選用率、禁用率為官方統計。
       </p>
     </section>
   )
