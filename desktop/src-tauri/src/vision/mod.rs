@@ -142,10 +142,16 @@ impl Track {
       self.sure = false;
       return;
     }
-    // 已經有結果、粗略比對說是別隻：連續兩次一樣才換（陣亡的 X 等遮擋常常亂猜）
+    // 已經有結果、粗略比對說是別隻：連續兩次一樣才換（陣亡的 X 等遮擋常常亂猜）。
+    // 原本是 2D 頭像認到的（很有把握）：粗略比對要有點把握、連續三次一樣才換——
+    // 陣亡變灰、骷髏頭剛冒出來時，粗略比對會亂猜
+    if self.sure && s.margin < 0.1 {
+      return;
+    }
+    let need = if self.sure { 3 } else { 2 };
     if self.cand.as_ref() == Some(&id) {
       self.cand_n += 1;
-      if self.cand_n >= 2 {
+      if self.cand_n >= need {
         *self = Track {
           hero: Some(id),
           sure: false,

@@ -51,15 +51,103 @@ const BAN_CARD: usize = 44; // 選角卡縮到這個大小時，和計分面板�
 pub struct Db {
   cards: Vec<(String, Template)>,
   faces2d: Vec<(String, Template)>,
+  /// 同一批 2D 頭像的灰階版：陣亡的人頭像會變灰，彩色比不到時用來認出「是這隻、只是陣亡了」
+  faces2d_gray: Vec<(String, Template)>,
   faces3d: Vec<(String, Features)>,
   unknown: Template,
-  /// 陣亡時的骷髏頭（台服客戶端；參考影片的國服是復活倒數圈）
-  dead: Vec<Template>,
+  /// 陣亡時的骷髏頭形狀（白色像素的遮罩，幾種大小；剛陣亡時骷髏頭會從小放大）
+  skulls: Vec<Mask>,
   roles: HashMap<String, Role>,
   /// 每隻英雄已有幾張 2D 頭像（內建＋學到的）
   pub face2d_count: HashMap<String, usize>,
   /// 控制點字母模板
   pub letters: super::point::Letters,
+}
+
+/// 轉灰階（三個通道都放亮度，方便沿用同一套比對）
+fn gray(im: &Rgb) -> Rgb {
+  let mut g = im.clone();
+  for p in g.d.chunks_exact_mut(3) {
+    let y = (0.299 * p[0] as f64 + 0.587 * p[1] as f64 + 0.114 * p[2] as f64).round() as u8;
+    p.fill(y);
+  }
+  g
+}
+
+/// 二值遮罩
+pub struct Mask {
+  w: usize,
+  h: usize,
+  m: Vec<bool>,
+}
+
+/// 接近純白（骷髏頭）
+fn is_white(p: [u8; 3]) -> bool {
+  let (lo, hi) = (p[0].min(p[1]).min(p[2]), p[0].max(p[1]).max(p[2]));
+  lo > 185 && hi - lo < 40
+}
+
+impl Mask {
+  /// 骷髏頭模板：頭像中間那塊的白色像素，裁到外框，再縮成 60%～100% 幾種大小
+  fn skull_scales(slot: &Rgb) -> Vec<Mask> {
+    let c = slot.crop(FACE_X.0 as i64, FACE_Y.0 as i64, FACE_X.1 - FACE_X.0, FACE_Y.1 - FACE_Y.0);
+    let (mut x0, mut y0, mut x1, mut y1) = (c.w, c.h, 0, 0);
+    for y in 0..c.h {
+      for x in 0..c.w {
+        if is_white(c.px(x, y)) {
+          (x0, y0, x1, y1) = (x0.min(x), y0.min(y), x1.max(x), y1.max(y));
+        }
+      }
+    }
+    if x1 < x0 {
+      return vec![];
+    }
+    let b = c.crop(x0 as i64, y0 as i64, x1 - x0 + 1, y1 - y0 + 1);
+    [0.6, 0.7, 0.8, 0.9, 1.0]
+      .iter()
+      .map(|&s| {
+        let (w, h) = (((b.w as f64) * s).round() as usize, ((b.h as f64) * s).round() as usize);
+        let r = b.resize(w, h);
+        Mask {
+          w,
+          h,
+          m: (0..w * h).map(|i| is_white(r.px(i % w, i / w))).collect(),
+        }
+      })
+      .collect()
+  }
+}
+
+/// 頭像格的白色像素和骷髏頭遮罩最大的重疊率（交集／聯集）
+fn skull_score(slot: &Rgb, skulls: &[Mask]) -> f64 {
+  if skulls.is_empty() {
+    return 0.0;
+  }
+  let c = slot.crop(FACE_X.0 as i64, FACE_Y.0 as i64, FACE_X.1 - FACE_X.0, FACE_Y.1 - FACE_Y.0);
+  let white: Vec<bool> = (0..c.w * c.h).map(|i| is_white(c.px(i % c.w, i / c.w))).collect();
+  let mut best = 0.0f64;
+  for t in skulls {
+    if t.w > c.w || t.h > c.h {
+      continue;
+    }
+    for oy in (0..=c.h - t.h).step_by(2) {
+      for ox in (0..=c.w - t.w).step_by(2) {
+        let (mut inter, mut uni) = (0u32, 0u32);
+        for y in 0..t.h {
+          for x in 0..t.w {
+            let a = white[(oy + y) * c.w + ox + x];
+            let b = t.m[y * t.w + x];
+            inter += (a && b) as u32;
+            uni += (a || b) as u32;
+          }
+        }
+        if uni > 0 {
+          best = best.max(inter as f64 / uni as f64);
+        }
+      }
+    }
+  }
+  best
 }
 
 fn face_template(slot: &Rgb) -> Template {
@@ -75,9 +163,10 @@ impl Db {
     let mut db = Db {
       cards: vec![],
       faces2d: vec![],
+      faces2d_gray: vec![],
       faces3d: vec![],
       unknown: Template::new(&Rgb::new(2, 2)),
-      dead: vec![],
+      skulls: vec![],
       roles,
       face2d_count: HashMap::new(),
       letters: super::point::Letters::new(),
@@ -101,7 +190,7 @@ impl Db {
             db.letters.add(ch, g.as_raw(), g.width() as usize, g.height() as usize);
           }
         }
-        Some("dead") => db.dead.push(face_template(&Rgb::from_image(&im.to_rgb8()))),
+        Some("dead") => db.skulls.extend(Mask::skull_scales(&Rgb::from_image(&im.to_rgb8()))),
         Some("unknown") => {
           let u = Rgb::from_image(&im.to_rgb8());
           db.unknown = Template::new(&u.crop(8, 8, 54, 52));
@@ -114,6 +203,7 @@ impl Db {
 
   pub fn add_face(&mut self, id: &str, slot: &Rgb) {
     self.faces2d.push((id.to_string(), face_template(slot)));
+    self.faces2d_gray.push((id.to_string(), face_template(&gray(slot))));
     *self.face2d_count.entry(id.to_string()).or_default() += 1;
   }
 
@@ -247,7 +337,8 @@ const UNKNOWN_MIN: f64 = 0.9;
 const RING_MIN: f64 = 0.55;
 const FACE2D_SURE: f64 = 0.75;
 const BAN_MIN: f64 = 0.7;
-const SKULL_MIN: f64 = 0.8;
+const SKULL_MIN: f64 = 0.75;
+const GRAY_DEAD: f64 = 0.75;
 
 fn rank(mut v: Vec<(f64, String)>) -> Vec<(f64, String)> {
   v.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
@@ -266,11 +357,7 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
   if ncc_max_in(&slot, &db.unknown, (4, 12), (4, 12)) > UNKNOWN_MIN {
     return mk(SlotState::Unknown, None, 0.0, 0.0, "", slot);
   }
-  let skull = db
-    .dead
-    .iter()
-    .any(|t| ncc_max_in(&slot, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4)) > SKULL_MIN);
-  if skull {
+  if skull_score(&slot, &db.skulls) > SKULL_MIN {
     return mk(SlotState::Dead, None, 0.0, 0.0, "", slot);
   }
   let dead = ring_score(&slot) > RING_MIN;
@@ -297,6 +384,17 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Role) -> Slot {
   }
   if dead {
     return mk(SlotState::Dead, None, 0.0, 0.0, "", slot);
+  }
+  // 彩色比不到、灰階卻很像某隻有 2D 頭像的英雄：是陣亡變灰的頭像，沿用之前的結果（不要拿去粗略比對亂猜）
+  let g = gray(&slot);
+  let gray_best = db
+    .faces2d_gray
+    .iter()
+    .filter(|(id, _)| ok_role(id))
+    .map(|(_, t)| ncc_max_in(&g, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4)))
+    .fold(-1.0, f64::max);
+  if gray_best >= GRAY_DEAD {
+    return mk(SlotState::Dead, None, gray_best, 0.0, "gray", slot);
   }
 
   // 2) 官網 3D 頭像（粗略）
