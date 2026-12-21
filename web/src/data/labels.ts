@@ -19,6 +19,11 @@ export const SUBROLE_LABEL: Record<string, string> = {
 
 export const TIER_LABEL: Record<string, string> = {
   All: '所有階級',
+  // 區間：由各牌位依場數比例加總（scraper/rank-ranges.ts）
+  'Platinum+': '白金+',
+  'Emerald+': '碧綠+',
+  'Diamond+': '鑽石+',
+  'Master+': '大師+',
   Bronze: '青銅',
   Silver: '白銀',
   Gold: '黃金',
@@ -28,6 +33,9 @@ export const TIER_LABEL: Record<string, string> = {
   Master: '大師',
   Grandmaster: '宗師及王者',
 }
+
+/** Overpicker 分級用哪個牌位：區間（白金+）用最低的那個牌位 */
+export const opTierKey = (tier: string) => tier.replace(/\+$/, '')
 
 export const REGION_LABEL: Record<string, string> = { Americas: '美洲', Asia: '亞洲', Europe: '歐洲' }
 export const INPUT_LABEL: Record<string, string> = { PC: '鍵盤及滑鼠', Console: '控制器' }

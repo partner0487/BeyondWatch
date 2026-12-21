@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useSearchParams } from 'react-router'
-import { INPUT_LABEL, MODE_LABEL, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
+import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
 import { loadMeta, loadOverpicker, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Query, type Tier } from '../data/stats.ts'
 import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
@@ -95,7 +95,7 @@ export default function Heroes() {
   }, [statsKey])
 
   /** Overpicker 分級：選了階級就用該階級的，否則用 Overpicker 自評 */
-  const tiers = op ? (op.tiers[f.tier] ?? op.tiers.All) : null
+  const tiers = useMemo(() => (op ? (op.tiers[opTierKey(f.tier)] ?? op.tiers.All) : null), [op, f.tier])
   const rows = useMemo<Row[]>(() => {
     if (!meta || !stats) return []
     const q = search.trim().toLowerCase()
@@ -186,7 +186,10 @@ export default function Heroes() {
         </label>
       </div>
       {isComp && (
-        <p className="filters-note muted">官方的階級與地圖只能擇一細分：選了特定階級就是全部地圖，選了特定地圖就是所有階級。</p>
+        <p className="filters-note muted">
+          官方的階級與地圖只能擇一細分：選了特定階級就是全部地圖，選了特定地圖就是所有階級。
+          {opTierKey(f.tier) !== f.tier && '「白金+」這類區間是本站依各牌位的場數比例加總估算（官方沒有提供），分級沿用最低那個牌位的。'}
+        </p>
       )}
 
       <div className="toolbar">

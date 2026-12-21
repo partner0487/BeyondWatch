@@ -16,6 +16,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { addRankRanges, RANGES, SINGLE_TIERS } from './rank-ranges.ts'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web', 'public', 'data')
 const BASE = 'https://overwatch.blizzard.com'
@@ -150,7 +151,14 @@ async function main() {
     if (++done % 25 === 0 || done === todo.length) console.log(`${done}/${todo.length}（${((Date.now() - t0) / 1000).toFixed(0)} 秒）`)
   })
 
-  // 4. 寫檔（key 排序，讓 git diff 穩定）
+  // 4. 競技加上「X+」牌位區間（rank-ranges.ts）
+  for (const [f, data] of files) {
+    if (!f.includes('-comp-')) continue
+    const w = addRankRanges(data)
+    console.log(`${f} 各牌位場數比例：${w ? SINGLE_TIERS.map((t, i) => `${t} ${(w[i] * 100).toFixed(1)}%`).join('、') : '資料不足，沒算區間'}`)
+  }
+
+  // 5. 寫檔（key 排序，讓 git diff 穩定）
   const sortObj = <T,>(o: Record<string, T>) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)))
   for (const [f, data] of files) {
     const sorted = sortObj(Object.fromEntries(Object.entries(data).map(([k, v]) => [k, sortObj(v)])))
@@ -161,7 +169,7 @@ async function main() {
     source: `${BASE}/zh-tw/rates/`,
     heroes,
     maps,
-    filters: { inputs: INPUTS, regions: REGIONS, tiers: TIERS, modes: Object.keys(MODES) },
+    filters: { inputs: INPUTS, regions: REGIONS, tiers: [...TIERS, ...Object.keys(RANGES)], modes: Object.keys(MODES) },
   }
   await writeFile(join(OUT, 'meta.json'), JSON.stringify(meta, null, 1))
 

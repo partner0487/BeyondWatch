@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL } from '../data/labels.ts'
+import { opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL } from '../data/labels.ts'
 import {
   loadMeta,
   loadOverpicker,
@@ -199,7 +199,7 @@ export default function Draft() {
           point: point || null,
           role: effectiveRole,
           // 分級：選了地圖（階級固定所有階級）用 Overpicker 自評，否則用該階級的
-          tiers: op ? (op.tiers[map ? 'All' : tier] ?? op.tiers.All) : null,
+          tiers: op ? (op.tiers[map ? 'All' : opTierKey(tier)] ?? op.tiers.All) : null,
         })
       : []
 
