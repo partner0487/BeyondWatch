@@ -28,12 +28,11 @@ node scraper/scrape.ts   # Node 22.18 以上
 
 ## 克制、配合與地圖推薦資料
 
-來自 [cyrus123456/Overwatch-2-Hero-Counters](https://github.com/cyrus123456/Overwatch-2-Hero-Counters)，經作者同意使用，謝謝！
 `scraper/import-cyrus.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
 
 ```bash
 cd scraper && npm install
-node build-skill-glossary.ts   # 技能名稱對照：cyrus 的大陸譯名 ↔ 官網台灣技能名，輸出 skill-glossary.json
+node build-skill-glossary.ts   # 技能名稱對照：大陸譯名 ↔ 官網台灣技能名，輸出 skill-glossary.json
 node import-cyrus.ts           # 要更新時先改 cyrus.ts 的 COMMIT
 ```
 
