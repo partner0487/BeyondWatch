@@ -38,7 +38,7 @@ node scraper/scrape.ts   # Node 22.18 以上
 node scraper/overpicker.ts
 ```
 
-推薦卡上的原因文字另外由 `scraper/import-relations.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
+推薦卡上的原因文字來自 [cyrus123456/Overwatch-2-Hero-Counters](https://github.com/cyrus123456/Overwatch-2-Hero-Counters)，由 `scraper/import-relations.ts` 固定在某個 commit 匯入，簡體轉台灣用語、英雄名換成台灣官方譯名，輸出 `web/public/data/relations.json`：
 
 ```bash
 cd scraper && npm install
