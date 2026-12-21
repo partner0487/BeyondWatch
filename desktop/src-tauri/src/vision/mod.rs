@@ -388,6 +388,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
               device.as_deref(),
               &mut game,
               &mut game_no,
+              cfg.save_samples.then_some(dirs.samples.as_path()),
             ) {
               emit_match(&app, &game, game_no, last_ms);
             }
@@ -633,6 +634,12 @@ fn apply(game: &mut Game, board: &Board) -> bool {
   new_game
 }
 
+#[cfg(windows)]
+thread_local! {
+  /// 上次存下的禁用畫面讀到什麼（一樣的就不重複存）
+  static LAST_BAN_SAVE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
 /// 每秒抓一張畫面：預選／禁用畫面讀職責、隊友偏好、地圖；比賽中讀左上角的回合橫幅。回傳結果有沒有變
 #[cfg(windows)]
 fn poll_screen(
@@ -644,6 +651,7 @@ fn poll_screen(
   device: Option<&str>,
   game: &mut Game,
   game_no: &mut u32,
+  samples: Option<&std::path::Path>,
 ) -> bool {
   let r = reader.get_or_insert_with(ocr::Ocr::new);
   if !r.available() {
@@ -679,6 +687,16 @@ fn poll_screen(
       });
     }
     win::dlog(&format!("禁用畫面 {ban:?} 地圖 {map:?}"));
+    // 開了「保存截圖」：投票畫面存第一張、結果畫面每張讀法不同就存（空禁、讀錯時方便之後調整）
+    if let Some(dir) = samples {
+      let key = format!("{ban:?}");
+      LAST_BAN_SAVE.with(|k| {
+        if *k.borrow() != key {
+          let _ = frame.to_image().save(dir.join(format!("ban_{}.jpg", now_ms())));
+          *k.borrow_mut() = key;
+        }
+      });
+    }
     return on_ban(game, game_no, ban, map);
   }
   false
