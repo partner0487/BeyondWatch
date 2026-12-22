@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ROLE_LABEL, ROLE_ORDER } from '../data/labels.ts'
 import type { Hero, Meta, Overpicker } from '../data/stats.ts'
 import type { PendingFace, Vision } from '../lib/vision.ts'
 import { bannerToPoint, letterToPoint, pointShort } from '../lib/points.ts'
+import { isAutostart, setAutostart } from '../lib/desktop.ts'
 import './VisionPanel.css'
 
 type Props = { vision: Vision; meta: Meta; op: Overpicker; heroById: Map<string, Hero> }
@@ -11,6 +12,11 @@ type Props = { vision: Vision; meta: Meta; op: Overpicker; heroById: Map<string,
 export default function VisionPanel({ vision, meta, op, heroById }: Props) {
   const { settings, update, status, match, pending } = vision
   const [teach, setTeach] = useState(false)
+  // 開機自動啟動：狀態存在 Windows（登錄檔的啟動項目），不是網頁設定
+  const [autostart, setAutostartState] = useState<boolean | null>(null)
+  useEffect(() => {
+    isAutostart().then(setAutostartState, () => {})
+  }, [])
 
   let state: { text: string; tone: 'ok' | 'warn' | 'idle' }
   if (!settings.enabled) state = { text: '已關閉', tone: 'idle' }
@@ -54,6 +60,20 @@ export default function VisionPanel({ vision, meta, op, heroById }: Props) {
               <input type="checkbox" checked={settings.saveSamples} onChange={(e) => update({ saveSamples: e.target.checked })} />
               保存截圖
             </label>
+            {autostart !== null && (
+              <label className="check" title="開機後自動開啟 BeyondWatch（視窗先縮到工作列）">
+                <input
+                  type="checkbox"
+                  checked={autostart}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    setAutostartState(on)
+                    setAutostart(on).catch(() => isAutostart().then(setAutostartState, () => {}))
+                  }}
+                />
+                開機自動啟動
+              </label>
+            )}
             <button className="link" onClick={() => void vision.reset()}>
               新的一場
             </button>

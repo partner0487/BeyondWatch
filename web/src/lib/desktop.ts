@@ -84,6 +84,17 @@ export async function setCompact(on: boolean) {
   }
 }
 
+/** 開機自動啟動（Windows 登錄檔的「啟動」項目） */
+export async function isAutostart(): Promise<boolean> {
+  const { isEnabled } = await import('@tauri-apps/plugin-autostart')
+  return isEnabled()
+}
+
+export async function setAutostart(on: boolean) {
+  const { enable, disable } = await import('@tauri-apps/plugin-autostart')
+  await (on ? enable() : disable())
+}
+
 /** 用系統瀏覽器開外部連結（桌面版裡 target="_blank" 不會自己開） */
 export function interceptExternalLinks() {
   document.addEventListener('click', async (e) => {

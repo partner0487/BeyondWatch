@@ -48,6 +48,11 @@ pub fn run() {
     )
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_updater::Builder::new().build())
+    // 開機啟動（設定在「自動偵測」面板）：開機時帶 --autostart 啟動，視窗先最小化
+    .plugin(tauri_plugin_autostart::init(
+      tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+      Some(vec!["--autostart"]),
+    ))
     .plugin(
       tauri_plugin_global_shortcut::Builder::new()
         .with_handler(move |app, shortcut, event| {
@@ -64,6 +69,11 @@ pub fn run() {
           .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
       }
       vision::init(app.handle());
+      if std::env::args().any(|a| a == "--autostart") {
+        if let Some(w) = app.get_webview_window("main") {
+          let _ = w.minimize();
+        }
+      }
       if let Err(e) = vision::overlay::create(app.handle()) {
         log::warn!("無法建立 Tab 浮動小視窗：{e}");
       }

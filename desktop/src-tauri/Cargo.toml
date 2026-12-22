@@ -26,6 +26,7 @@ tauri-plugin-single-instance = "2"
 # 畫面辨識（只在 Windows）
 image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 tauri-plugin-updater = "2"
+tauri-plugin-autostart = "2"
 
 [target.'cfg(windows)'.dependencies]
 windows-capture = "2.0.1"
