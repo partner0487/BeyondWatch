@@ -32,7 +32,7 @@
 
 .topbar-right { margin-left: auto; display: flex; flex: none; align-items: center; gap: 0.5rem; }
 .brand { flex: none; }
-.brand .bw-word { padding-top: 0.2em; } /* 上方列的字標再往下一點，看起來才跟圖示置中 */
+.brand .bw-word { padding-top: 0.335em; } /* 上方列的字標再往下一點，看起來才跟圖示置中 */
 .desktop-controls { display: flex; gap: 0.35rem; }
 .download-btn {
   display: inline-flex;
