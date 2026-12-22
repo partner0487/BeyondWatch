@@ -263,7 +263,8 @@ impl Db {
         Some("dead") => db.skulls.extend(Mask::skull_scales(&Rgb::from_image(&im.to_rgb8()))),
         Some("unknown") => {
           let u = Rgb::from_image(&im.to_rgb8());
-          db.unknown.push(Template::new(&u.crop(8, 8, 54, 52)));
+          // 只取中間「頭的剪影 + ?」那段：上下常被聊天、擊殺訊息的字蓋到
+          db.unknown.push(Template::new(&u.crop(8, 15, 54, 35)));
         }
         _ => {}
       }
@@ -468,7 +469,7 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
     source,
     image,
   };
-  if db.unknown.iter().any(|u| ncc_max_in(&slot, u, (4, 12), (4, 12)) > UNKNOWN_MIN) {
+  if db.unknown.iter().any(|u| ncc_max_in(&slot, u, (4, 12), (11, 19)) > UNKNOWN_MIN) {
     return mk(SlotState::Unknown, None, 0.0, 0.0, "", slot);
   }
   if skull_score(&slot, &db.skulls) > SKULL_MIN {
