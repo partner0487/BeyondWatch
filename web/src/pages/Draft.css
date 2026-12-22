@@ -144,3 +144,6 @@
   .rec-pair > .results { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
 }
 .ban-col-head { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.5rem; font-size: 0.95rem; color: #e5484d; }
+
+/* 說明文字整段不拆開，只在標點和「‧」之間換行 */
+.nobr { white-space: nowrap; }

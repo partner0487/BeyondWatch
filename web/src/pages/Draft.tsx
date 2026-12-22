@@ -329,11 +329,23 @@ export default function Draft() {
             <div className="results-head">
               <h2>推薦禁用</h2>
               <p className="muted">
-                {myPool.length === 0 && !myPref ? '沒設定常用英雄，只看版本強度' : '版本強勢、又剛好克制你的英雄優先'}
-                {teamPrefs.length > 0 && `　‧　隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁、克制他們的優先`}
-                {teamVotes.length > 0 && `　‧　隊伍正在投：${teamVotes.map((id) => heroById.get(id)!.name).join('、')}`}
+                <Phrases text={myPool.length === 0 && !myPref ? '沒設定常用英雄，只看版本強度' : '版本強勢、又剛好克制你的英雄優先'} />
+                {teamPrefs.length > 0 && (
+                  <>
+                    {'　‧　'}
+                    <Phrases text={`隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁、克制他們的優先`} />
+                  </>
+                )}
+                {teamVotes.length > 0 && (
+                  <>
+                    {'　‧　'}
+                    <Phrases text={`隊伍正在投：${teamVotes.map((id) => heroById.get(id)!.name).join('、')}`} />
+                  </>
+                )}
                 {'　‧　'}
-                <Link to="/bans">設定常用英雄</Link>
+                <Link className="nobr" to="/bans">
+                  設定常用英雄
+                </Link>
               </p>
             </div>
             <div>
@@ -366,7 +378,12 @@ export default function Draft() {
                   （這場牌位 <RankRange low={rankLow} high={vision.match?.rankHigh} />）
                 </>
               )}
-              {!effectiveRole && '　‧　選「我要玩」或排滿 4 位隊友，就只看你那個位置'}
+              {!effectiveRole && (
+                <>
+                  {'　‧　'}
+                  <Phrases text="選「我要玩」或排滿 4 位隊友，就只看你那個位置" />
+                </>
+              )}
             </p>
           </div>
           {stats === undefined ? (
@@ -602,5 +619,19 @@ function MeSlot({ role, ghost, current }: { role: Role | null; ghost?: Hero; cur
       {ghost ? <img src={ghost.portrait} alt="" /> : role ? <RoleIcon role={role} size={26} /> : null}
       <span>你{ghost ? `：${ghost.name}？` : ''}</span>
     </div>
+  )
+}
+
+/** 說明文字只在標點後面換行，不會把一個詞拆成兩行（例如「優／先」） */
+function Phrases({ text }: { text: string }) {
+  const parts = text.match(/[^、，：]+[、，：]?/g) ?? [text]
+  return (
+    <>
+      {parts.map((p, i) => (
+        <span key={i} className="nobr">
+          {p}
+        </span>
+      ))}
+    </>
   )
 }
