@@ -1,0 +1,83 @@
+//! Tab 浮動小視窗：單螢幕玩家按住 Tab 時，在計分面板旁邊顯示推薦英雄、自己英雄的威能，
+//! 不用切出遊戲。內容由主視窗的「陣容推薦」頁算好送過來（事件 overlay-data），這裡只管顯示、隱藏與位置。
+//!
+//! - 視窗一開始就建好（隱藏），按下 Tab 時用 Win32 的 SW_SHOWNOACTIVATE 顯示：不搶焦點，遊戲保持在前景
+//! - 滑鼠點擊穿透、不在工作列出現、半透明背景由網頁畫（視窗本身透明）
+//! - 位置跟著遊戲所在的螢幕，用 1080p 座標換算（計分面板右邊、英雄數據欄外面的空白）
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+
+pub const LABEL: &str = "overlay";
+/// 設定裡的「按 Tab 時顯示浮動小視窗」
+pub static ENABLED: AtomicBool = AtomicBool::new(true);
+/// 測試模式：不限前景視窗（用影片測試）
+pub static TEST_MODE: AtomicBool = AtomicBool::new(false);
+/// 1080p 座標（x, y, 寬, 高）：右上角「對戰排名範圍」下面、右下角技能列上面
+const BOX: (f64, f64, f64, f64) = (1622.0, 190.0, 288.0, 430.0);
+
+/// 程式啟動時建立（隱藏）
+pub fn create(app: &AppHandle) -> tauri::Result<()> {
+  let w = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("overlay".into()))
+    .title("BeyondWatch Tab")
+    .inner_size(BOX.2, BOX.3)
+    .transparent(true)
+    .decorations(false)
+    .shadow(false)
+    .resizable(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .focused(false)
+    .focusable(false)
+    .visible(false)
+    .build()?;
+  w.set_ignore_cursor_events(true)?;
+  Ok(())
+}
+
+#[cfg(windows)]
+fn hwnd(app: &AppHandle) -> Option<isize> {
+  app.get_webview_window(LABEL)?.hwnd().ok().map(|h| h.0 as isize)
+}
+
+/// 在前景視窗所在的螢幕顯示（不搶焦點）
+#[cfg(windows)]
+pub fn show(app: &AppHandle) {
+  let (Some(h), Some([mx, my, mw, mh])) = (hwnd(app), super::win::foreground_monitor_rect()) else {
+    return;
+  };
+  let (sx, sy) = (mw as f64 / 1920.0, mh as f64 / 1080.0);
+  let rect = [
+    mx + (BOX.0 * sx).round() as i32,
+    my + (BOX.1 * sy).round() as i32,
+    (BOX.2 * sx).round() as i32,
+    (BOX.3 * sy).round() as i32,
+  ];
+  super::win::show_no_activate(h, rect);
+  let _ = app.emit_to(LABEL, "overlay-tab", true);
+}
+
+#[cfg(windows)]
+pub fn hide(app: &AppHandle) {
+  if let Some(h) = hwnd(app) {
+    super::win::hide_window(h);
+  }
+  let _ = app.emit_to(LABEL, "overlay-tab", false);
+}
+
+/// Tab 按下、放開（鍵盤監聽執行緒直接呼叫，不等辨識）
+#[cfg(windows)]
+pub fn on_tab(app: &AppHandle, down: bool) {
+  if !down {
+    hide(app);
+    return;
+  }
+  if !ENABLED.load(Ordering::Relaxed) {
+    return;
+  }
+  let in_game = super::win::foreground().is_some_and(|(exe, _)| super::win::is_overwatch(&exe));
+  if in_game || TEST_MODE.load(Ordering::Relaxed) {
+    show(app);
+  }
+}

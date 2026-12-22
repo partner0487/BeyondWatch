@@ -42,6 +42,10 @@ export default function VisionPanel({ vision, meta, op, heroById }: Props) {
               <input type="checkbox" checked={settings.autoFill} onChange={(e) => update({ autoFill: e.target.checked })} />
               自動填入陣容
             </label>
+            <label className="check" title="按住 Tab 時在計分面板右邊顯示推薦英雄與威能，單螢幕不用切出遊戲">
+              <input type="checkbox" checked={settings.overlay} onChange={(e) => update({ overlay: e.target.checked })} />
+              Tab 浮動視窗
+            </label>
             <label className="check" title="不限鬥陣特攻視窗：播影片測試用">
               <input type="checkbox" checked={settings.testMode} onChange={(e) => update({ testMode: e.target.checked })} />
               測試模式

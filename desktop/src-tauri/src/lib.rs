@@ -40,7 +40,12 @@ pub fn run() {
   tauri::Builder::default()
     // single-instance 要最先註冊
     .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
-    .plugin(tauri_plugin_window_state::Builder::default().build())
+    // 浮動小視窗的位置每次按 Tab 都重算，不記
+    .plugin(
+      tauri_plugin_window_state::Builder::default()
+        .with_denylist(&[vision::overlay::LABEL])
+        .build(),
+    )
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_updater::Builder::new().build())
     .plugin(
@@ -59,6 +64,9 @@ pub fn run() {
           .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
       }
       vision::init(app.handle());
+      if let Err(e) = vision::overlay::create(app.handle()) {
+        log::warn!("無法建立 Tab 浮動小視窗：{e}");
+      }
       // 快捷鍵被其他程式占用時不要讓整個程式起不來
       if let Err(e) = app.global_shortcut().register(toggle) {
         log::warn!("無法註冊快捷鍵 Alt+Shift+B：{e}");
@@ -76,6 +84,7 @@ pub fn run() {
       vision::vision_label,
       vision::vision_discard,
       vision::vision_open_folder,
+      vision::overlay_preview,
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");

@@ -58,13 +58,15 @@ export type VisionSettings = {
   testMode: boolean
   /** 保存每次辨識的整張畫面 */
   saveSamples: boolean
+  /** 按住 Tab 時在計分面板旁邊顯示浮動小視窗（單螢幕不用切出遊戲） */
+  overlay: boolean
 }
 
 /** 計分面板每隊依序：1 坦、2 輸出、2 輔助 */
 export const SLOT_ROLES: Role[] = ['tank', 'damage', 'damage', 'support', 'support']
 
 const KEY = 'bw-vision'
-const DEFAULT_SETTINGS: VisionSettings = { enabled: true, autoFill: true, testMode: false, saveSamples: false }
+const DEFAULT_SETTINGS: VisionSettings = { enabled: true, autoFill: true, testMode: false, saveSamples: false, overlay: true }
 
 export function loadSettings(): VisionSettings {
   try {
@@ -94,7 +96,15 @@ function configure(meta: Meta, rel: Relations | null, settings: VisionSettings) 
   // 英雄名稱：讀「禁用結果」畫面頭像下面的名字
   const heroes = meta.heroes.map((h) => ({ id: h.id, names: [h.name, h.nameEn].filter(Boolean) }))
   return invoke('vision_configure', {
-    config: { enabled: settings.enabled, testMode: settings.testMode, saveSamples: settings.saveSamples, roles, maps, heroes },
+    config: {
+      enabled: settings.enabled,
+      testMode: settings.testMode,
+      saveSamples: settings.saveSamples,
+      overlay: settings.overlay,
+      roles,
+      maps,
+      heroes,
+    },
   })
 }
 

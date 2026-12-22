@@ -1,0 +1,48 @@
+/* 浮動小視窗：視窗本身透明，字級跟著視窗寬度縮放（各種解析度都佔一樣的比例）；底板只有內容那麼高，其餘透明 */
+html.is-overlay,
+html.is-overlay body,
+html.is-overlay #root {
+  background: transparent !important;
+  overflow: hidden;
+}
+html.is-overlay { font-size: calc(100vw / 20.5); }
+.ov {
+  box-sizing: border-box;
+  max-height: 100vh;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.8rem;
+  background: rgba(10, 14, 23, 0.74);
+  color: #e8ecf4;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow: hidden;
+  user-select: none;
+}
+.ov-head { display: flex; align-items: baseline; gap: 0.5rem; }
+.ov-brand { font-weight: 800; letter-spacing: 0.04em; font-size: 0.8rem; }
+.ov-brand b { color: #f99e1a; }
+.ov-title { margin-left: auto; color: #b9c2d4; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov h3 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.35rem; font-size: 0.82rem; color: #f99e1a; font-weight: 700; }
+.ov-recs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.ov-recs li { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.4rem; border-left: 0.2rem solid var(--hero, #888); border-radius: 0.4rem; background: rgba(255, 255, 255, 0.05); }
+.ov-rank { width: 0.9rem; color: #8c96ab; font-weight: 700; text-align: center; }
+.ov-recs img { width: 2.3rem; height: 2.3rem; border-radius: 0.4rem; object-fit: cover; }
+.ov-rec-text { flex: 1; min-width: 0; }
+.ov-rec-head { display: flex; align-items: baseline; gap: 0.35rem; }
+.ov-rec-head strong { font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-role { color: #8c96ab; font-size: 0.7rem; }
+.ov-score { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+.ov-score.pos { color: #4fc38a; }
+.ov-score.neg { color: #e0565b; }
+.ov-summary { display: block; color: #aab3c5; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-cur { width: 1.4rem; height: 1.4rem; border-radius: 50%; object-fit: cover; }
+.ov-perk { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; }
+.ov-perk-type { width: 1.9rem; color: #8c96ab; font-size: 0.72rem; }
+.ov-perk img { width: 1.5rem; height: 1.5rem; object-fit: contain; }
+.ov-perk-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-perk-pct { color: #f99e1a; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+.ov-empty { margin: auto 0; color: #aab3c5; font-size: 0.82rem; text-align: center; }

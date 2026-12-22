@@ -9,6 +9,7 @@
 mod capture;
 pub mod img;
 pub mod ocr;
+pub mod overlay;
 pub mod point;
 pub mod recognize;
 #[cfg(windows)]
@@ -43,6 +44,13 @@ pub struct Config {
   /// 英雄 id 與名稱（讀「禁用結果」畫面頭像下面的名字）
   #[serde(default)]
   pub heroes: Vec<MapCfg>,
+  /// 按 Tab 時顯示浮動小視窗（overlay.rs）
+  #[serde(default = "yes")]
+  pub overlay: bool,
+}
+
+fn yes() -> bool {
+  true
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -259,8 +267,11 @@ pub fn init(app: &AppHandle) {
     let (ktx, krx) = channel::<win::Key>();
     win::start_key_watch(ktx);
     let fwd = tx.clone();
+    let app2 = app.clone();
     std::thread::spawn(move || {
       for k in krx {
+        // 浮動小視窗馬上顯示／隱藏，不等辨識
+        overlay::on_tab(&app2, matches!(k, win::Key::TabDown));
         if fwd.send(Cmd::Key(k)).is_err() {
           break;
         }
@@ -846,7 +857,20 @@ fn send(app: &AppHandle, c: Cmd) {
 
 #[tauri::command]
 pub fn vision_configure(app: AppHandle, config: Config) {
+  overlay::ENABLED.store(config.overlay, std::sync::atomic::Ordering::Relaxed);
+  overlay::TEST_MODE.store(config.test_mode, std::sync::atomic::Ordering::Relaxed);
   send(&app, Cmd::Configure(config));
+}
+
+/// 測試用：不用按 Tab、不管前景是不是遊戲，直接顯示或隱藏浮動小視窗
+#[tauri::command]
+pub fn overlay_preview(app: AppHandle, show: bool) {
+  #[cfg(windows)]
+  if show {
+    overlay::show(&app);
+  } else {
+    overlay::hide(&app);
+  }
 }
 
 #[tauri::command]

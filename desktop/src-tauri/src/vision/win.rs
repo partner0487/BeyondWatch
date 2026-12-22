@@ -10,7 +10,9 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_TAB};
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+use windows::Win32::UI::WindowsAndMessaging::{
+  GetForegroundWindow, GetWindowThreadProcessId, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetWindowPos, ShowWindow,
+};
 
 #[derive(Debug, Clone, Copy)]
 pub enum Key {
@@ -60,6 +62,38 @@ pub fn start_key_watch(tx: Sender<Key>) {
 }
 
 /// 前景視窗：(執行檔名稱, 所在螢幕的裝置名稱 \\.\DISPLAYn)
+/// 前景視窗所在螢幕的範圍（實體像素：左、上、寬、高）
+pub fn foreground_monitor_rect() -> Option<[i32; 4]> {
+  unsafe {
+    let hwnd: HWND = GetForegroundWindow();
+    if hwnd.0.is_null() {
+      return None;
+    }
+    let mon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+    GetMonitorInfoW(mon, &mut info as *mut _ as *mut _).as_bool().then(|| {
+      let r = info.monitorInfo.rcMonitor;
+      [r.left, r.top, r.right - r.left, r.bottom - r.top]
+    })
+  }
+}
+
+/// 把視窗放到指定位置並顯示在最上層，但**不搶焦點**（遊戲保持在前景）
+pub fn show_no_activate(hwnd: isize, [x, y, w, h]: [i32; 4]) {
+  unsafe {
+    let hwnd = HWND(hwnd as *mut _);
+    let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), x, y, w, h, SWP_NOACTIVATE);
+    let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+  }
+}
+
+pub fn hide_window(hwnd: isize) {
+  unsafe {
+    let _ = ShowWindow(HWND(hwnd as *mut _), SW_HIDE);
+  }
+}
+
 pub fn foreground() -> Option<(String, String)> {
   unsafe {
     let hwnd: HWND = GetForegroundWindow();

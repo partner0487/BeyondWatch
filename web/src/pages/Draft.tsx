@@ -12,17 +12,20 @@ import {
   type Meta,
   type Query,
   type Overpicker,
+  type Perk,
   type Perks,
   type Relations,
   type Role,
 } from '../data/stats.ts'
 import HeroGrid from '../components/HeroGrid.tsx'
 import RecCard from '../components/RecCard.tsx'
+import { reasonHead } from '../lib/reasons.ts'
 import RoleIcon from '../components/RoleIcon.tsx'
 import PerkPicks from '../components/PerkPicks.tsx'
 import { indexRelations, recommend, recommendBans, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import { usePool } from '../lib/pool.ts'
 import { isDesktop } from '../lib/desktop.ts'
+import { sendOverlay } from '../lib/overlay.ts'
 import { SLOT_ROLES, useAutoTier, useVision } from '../lib/vision.ts'
 import { bannerToPoint, learnLetter, learnSub, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
 import VisionPanel from '../components/VisionPanel.tsx'
@@ -226,6 +229,37 @@ export default function Draft() {
           (r) => !teamPrefs.includes(r.hero.id),
         )
       : []
+
+  // ---- 桌面版：按住 Tab 時浮動小視窗的內容（跟著推薦更新；內容一樣不會重送） ----
+  useEffect(() => {
+    if (!isDesktop || !meta) return
+    const mName = meta.maps.find((m) => m.id === map)?.name
+    const list = effectiveRole
+      ? recs.slice(0, TOP_N)
+      : ROLE_ORDER.map((r) => recs.find((x) => x.hero.role === r)).filter((x): x is Recommendation => !!x)
+    const hp = current ? perks?.heroes[current.id] : undefined
+    const topPerk = (ps?: Perk[]) => (ps?.length ? ps.reduce((a, b) => (b.pct > a.pct ? b : a)) : null)
+    const slim = (p: Perk | null) => (p ? { id: p.id, name: p.name, pct: p.pct } : null)
+    sendOverlay({
+      title: mName ? (point ? `${mName}・${pointShort(point)}` : mName) : '',
+      heading: effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '各位置推薦',
+      recs: list.map((r) => ({
+        id: r.hero.id,
+        name: r.hero.name,
+        portrait: r.hero.portrait,
+        color: r.hero.color,
+        role: effectiveRole ? '' : r.hero.role,
+        score: r.score,
+        summary: r.reasons
+          .slice(0, 2)
+          .map((x) => reasonHead(x, heroById, mName))
+          .join('、'),
+      })),
+      current: current
+        ? { name: current.name, portrait: current.portrait, color: current.color, minor: slim(topPerk(hp?.minor)), major: slim(topPerk(hp?.major)) }
+        : null,
+    })
+  })
 
   if (error) return <p className="state error">讀取資料失敗：{error}</p>
   if (!meta || !op) return <p className="state muted">載入中…</p>
