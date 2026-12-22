@@ -468,6 +468,10 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
             // 換角畫面：顯示推薦英雄；連續兩次沒看到（按了確認、Esc、再按 H）就收起來
             if hero {
               hero_miss = 0;
+              // 禁用結束直接進開局選角：不等禁用畫面連續兩次沒看到，馬上換成推薦英雄
+              if overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
+                overlay::hide_ban(&app);
+              }
               if !overlay::HERO_ACTIVE.load(Ordering::Relaxed)
                 && !overlay::BAN_ACTIVE.load(Ordering::Relaxed)
                 && overlay::ENABLED.load(Ordering::Relaxed)
