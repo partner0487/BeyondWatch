@@ -1,5 +1,5 @@
-//! 開發用：對圖片檔跑計分面板辨識。
-//! cargo run --release --bin analyze -- <meta.json> <圖片...>
+//! 開發用：對圖片檔跑計分面板辨識（放在 examples，才不會被打包進安裝檔）。
+//! cargo run --release --example analyze -- <meta.json> <圖片...>
 //! 地圖的國服名稱讀 meta.json 同資料夾的 relations.json
 use std::collections::HashMap;
 use std::time::Instant;

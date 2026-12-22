@@ -100,7 +100,7 @@ python vision/rank_badges.py                  # 從 vision/rank_badges.png 裁�
 python vision/fandom_faces.py --pack          # 從 Fandom Wiki 下載 2D 頭像、合成計分面板頭像模板並更新模板包（新英雄出來重跑）
 python vision/build_assets.py Rank_ref.mp4    # 重建 desktop/src-tauri/assets/vision.pack（參考錄影不進 git）
 cd desktop/src-tauri
-cargo run --release --bin analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖
+cargo run --release --example analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖
 ```
 
 模板來源：`vision/faces/`（計分面板頭像，`unknown__*` 是還沒選英雄的「?」，`*__fandom-*` 是用 Wiki 頭像合成的）、`vision/cards/`（選角卡）、`vision/ranks/`（牌位徽章）。
