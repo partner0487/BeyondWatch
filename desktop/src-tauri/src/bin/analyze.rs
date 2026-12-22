@@ -135,6 +135,11 @@ fn main() {
                 .join(" ")
             };
             println!("  roles: {} | {}", r(&rz::ALLY_Y), r(&rz::ENEMY_Y));
+            println!(
+              "  rank : {:?} 最像 {:?}",
+              b.rank.as_ref().map(|r| (&r.low, &r.high)),
+              rz::rank_scores(&db, &v)
+            );
           }
         }
         #[cfg(windows)]

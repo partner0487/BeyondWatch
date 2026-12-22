@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL } from '../data/labels.ts'
+import { opTierKey, RANK_NAME, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL, tierForLowest } from '../data/labels.ts'
 import {
   loadMeta,
   loadOverpicker,
@@ -23,7 +23,7 @@ import PerkPicks from '../components/PerkPicks.tsx'
 import { indexRelations, recommend, recommendBans, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import { usePool } from '../lib/pool.ts'
 import { isDesktop } from '../lib/desktop.ts'
-import { SLOT_ROLES, useVision } from '../lib/vision.ts'
+import { SLOT_ROLES, useAutoTier, useVision } from '../lib/vision.ts'
 import { bannerToPoint, learnLetter, learnSub, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
 import VisionPanel from '../components/VisionPanel.tsx'
 import './Draft.css'
@@ -75,6 +75,8 @@ export default function Draft() {
 
   // ---- 桌面版：按 Tab 辨識計分面板，自動填入 ----
   const vision = useVision(meta, rel)
+  // 認出這場的牌位範圍 → 勝率自動用「最低牌位+」
+  useAutoTier('draft', tierForLowest, (t) => set({ tier: t }))
   const visionAt = vision.match?.at ?? 0
   const autoFill = vision.settings.autoFill
   const filledGame = useRef(0)
@@ -239,7 +241,9 @@ export default function Draft() {
     if (m.sub && !bannerToPoint(op, map, m.sub, m.side)) learnSub(map, m.sub, value)
     if (m.point && op.points?.[map]?.mode === 'control' && !letterToPoint(map, m.point)) learnLetter(map, m.point, value)
   }
-  const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
+  const rankLow = vision.match?.rankLow
+  const rankNote = rankLow ? `（這場牌位 ${RANK_NAME[rankLow]} – ${RANK_NAME[vision.match?.rankHigh ?? ''] ?? '?'}）` : ''
+  const statsLabel = (map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`) + rankNote
 
   return (
     <section className="draft">

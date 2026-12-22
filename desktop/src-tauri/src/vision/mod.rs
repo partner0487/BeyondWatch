@@ -112,6 +112,9 @@ pub struct MatchOut {
   prefs: Vec<Option<String>>,
   /// 禁用階段：ban＝投票中、banned＝看到禁用結果；比賽開始（回合橫幅、計分面板）後是 None
   phase: Option<String>,
+  /// 競技：計分面板右上角「對戰排名範圍」的最低、最高牌位（官方英文名，例如 Gold）
+  rank_low: Option<String>,
+  rank_high: Option<String>,
   /// 按下 Tab 到抓到計分面板的時間
   capture_ms: u64,
   /// 辨識花的時間
@@ -306,6 +309,7 @@ struct Game {
   my_role: Option<String>,
   prefs: Vec<Option<String>>,
   phase: Option<String>,
+  rank: Option<(String, String)>,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
 }
@@ -325,6 +329,7 @@ impl Game {
       my_role: None,
       prefs: vec![],
       phase: None,
+      rank: None,
       pending_taken: HashMap::new(),
     }
   }
@@ -563,6 +568,9 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
         if apply(&mut game, &board) {
           game_no += 1;
         }
+        if let Some(r) = &board.rank {
+          win::dlog(&format!("牌位範圍 {} – {} ({:.2}/{:.2})", r.low, r.high, r.scores[0], r.scores[1]));
+        }
         let analyze_ms = t1.elapsed().as_millis() as u64;
         save_pending(d, &board, &dirs, &mut game.pending_taken);
 
@@ -596,6 +604,8 @@ fn emit_match(app: &AppHandle, game: &Game, game_no: u32, (capture_ms, analyze_m
     my_role: game.my_role.clone(),
     prefs: game.prefs.clone(),
     phase: game.phase.clone(),
+    rank_low: game.rank.as_ref().map(|r| r.0.clone()),
+    rank_high: game.rank.as_ref().map(|r| r.1.clone()),
     capture_ms,
     analyze_ms,
     at: now_ms(),
@@ -651,6 +661,9 @@ fn apply(game: &mut Game, board: &Board) -> bool {
   }
   if board.me.is_some() {
     game.me = board.me;
+  }
+  if let Some(r) = &board.rank {
+    game.rank = Some((r.low.clone(), r.high.clone()));
   }
   new_game
 }
@@ -1048,6 +1061,7 @@ mod tests {
       ally: vec![],
       enemy: vec![],
       me: None,
+      rank: None,
     };
     assert!(!apply(&mut g, &board));
     assert_eq!(g.bans.len(), 4);

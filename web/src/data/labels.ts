@@ -35,6 +35,19 @@ export const TIER_LABEL: Record<string, string> = {
   Grandmaster: '宗師及王者',
 }
 
+/** 牌位中文名（含網站統計沒有單獨分開的王者） */
+export const RANK_NAME: Record<string, string> = { ...TIER_LABEL, Grandmaster: '宗師', Champion: '王者' }
+
+/**
+ * 這場最低牌位 → 數據用哪個階級：有「X+」區間就用（黃金～大師）；
+ * 青銅、白銀最低時幾乎所有人都在範圍內，用所有階級；宗師、王者只有「宗師及王者」
+ */
+export function tierForLowest(low: string): string {
+  if (low === 'Grandmaster' || low === 'Champion') return 'Grandmaster'
+  if (`${low}+` in TIER_LABEL) return `${low}+`
+  return 'All'
+}
+
 /** Overpicker 分級用哪個牌位：區間（白金+）用最低的那個牌位 */
 export const opTierKey = (tier: string) => tier.replace(/\+$/, '')
 

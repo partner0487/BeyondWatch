@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router'
-import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
+import { INPUT_LABEL, MODE_LABEL, opTierKey, RANK_NAME, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL, tierForLowest } from '../data/labels.ts'
+import { useAutoTier } from '../lib/vision.ts'
 import { loadMeta, loadOverpicker, loadPerks, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Perks, type Query, type Tier } from '../data/stats.ts'
 import PerkPicks from '../components/PerkPicks.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
@@ -82,6 +83,10 @@ export default function Heroes() {
     }
     setParams(next, { replace: true })
   }
+
+  // 桌面版：認出這場的牌位範圍 → 自動切到競技、「最低牌位+」
+  const rankMatch = useAutoTier('heroes', tierForLowest, (t) => set({ mode: 'comp', tier: t }))
+  const autoTier = rankMatch?.rankLow ? tierForLowest(rankMatch.rankLow) : null
 
   useEffect(() => {
     loadMeta().then(setMeta, (e: Error) => setError(e.message))
@@ -201,6 +206,11 @@ export default function Heroes() {
         <p className="filters-note muted">
           官方的階級與地圖只能擇一細分：選了特定階級就是全部地圖，選了特定地圖就是所有階級。
           {opTierKey(f.tier) !== f.tier && '「白金+」這類區間是本站依各牌位的場數比例加總估算（官方沒有提供），分級沿用最低那個牌位的。'}
+          {rankMatch?.rankLow && autoTier === f.tier && (
+            <strong className="auto-tier">
+              {' '}已依這場的牌位範圍（{RANK_NAME[rankMatch.rankLow]} – {RANK_NAME[rankMatch.rankHigh ?? ''] ?? '?'}）自動切到「{TIER_LABEL[f.tier]}」。
+            </strong>
+          )}
         </p>
       )}
 

@@ -144,3 +144,4 @@
   .stats-table tbody tr.perk-tr td { padding: 0 0.4rem 0.6rem; }
   .perk-panel { margin-left: 0; }
 }
+.filters-note .auto-tier { color: var(--accent); font-weight: 600; }

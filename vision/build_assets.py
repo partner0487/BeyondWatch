@@ -6,6 +6,8 @@
 - vision/faces/*.png：實際遊戲截圖切下來的計分面板頭像（72×66，檔名「英雄id__來源.png」），
   台服客戶端陣亡時頭像換成骷髏頭，檔名 dead__*.png；選角時還沒選的隊友是藍底問號，檔名 unknown__*.png
 - vision/cards/*.png：台服「選擇偏好的英雄」畫面切下的選角卡（77×72），補影片沒有的英雄
+- vision/ranks/*.png：計分面板右上角「對戰排名範圍」的牌位徽章（54×46，不含下面的段位數字，檔名「牌位__來源.png」，
+  牌位用官方英文：Bronze、Silver、Gold、Platinum、Emerald、Diamond、Master、Grandmaster、Champion）
 - 官網 3D 頭像（meta.json 的 portrait）：計分面板 2D 頭像還沒收集到的英雄，用顏色＋構圖粗略比對
 - 控制點字母（畫面上方中間圓圈裡的 A/B/C）：B、C 取自影片，影片沒有 A，用 Windows 的 Bahnschrift 字型畫一個斜體 A
   （畫出來的 B、C 跟影片裡的相似度約 0.9，A 跟 B、C 幾乎不像，所以可以當模板）
@@ -171,7 +173,15 @@ def main(video):
         print(f'字母 {ch}：{n}/{len(times)} 張')
     add('letter', 'A', rendered_letter('A'))
 
-    # 4) 官網 3D 頭像（縮成 96px，保留透明度）
+    # 4) 牌位徽章
+    rdir = os.path.join(os.path.dirname(__file__), 'ranks')
+    for name in sorted(os.listdir(rdir)):
+        if name.endswith('.png') and '__' in name:
+            im = Image.open(os.path.join(rdir, name)).convert('RGB')
+            assert im.size == (54, 46), (name, im.size)
+            add('rank', name.split('__')[0], im)
+
+    # 5) 官網 3D 頭像（縮成 96px，保留透明度）
     for h in meta['heroes']:
         with urllib.request.urlopen(h['portrait']) as r:
             im = Image.open(io.BytesIO(r.read())).convert('RGBA').resize((96, 96), Image.LANCZOS)

@@ -14,7 +14,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use super::img::{Features, Rgb, Rgba, Template, coarse_score, ncc_max_in, portrait_features, ring_score, slot_features};
+use super::img::{Features, Rgb, Rgba, Template, coarse_score, ncc_max, ncc_max_in, portrait_features, ring_score, slot_features};
 
 pub const PACK: &[u8] = include_bytes!("../../assets/vision.pack");
 
@@ -69,6 +69,8 @@ pub struct Db {
   pub face2d_count: HashMap<String, usize>,
   /// 控制點字母模板
   pub letters: super::point::Letters,
+  /// 牌位徽章（計分面板右上角「對戰排名範圍」）：(牌位英文名, 模板)
+  ranks: Vec<(String, Template)>,
 }
 
 /// 轉灰階（三個通道都放亮度，方便沿用同一套比對）
@@ -178,6 +180,7 @@ impl Db {
       roles,
       face2d_count: HashMap::new(),
       letters: super::point::Letters::new(),
+      ranks: vec![],
     };
     for it in head["items"].as_array().ok_or("pack 表頭格式錯誤")? {
       let len = it["len"].as_u64().unwrap_or(0) as usize;
@@ -201,6 +204,7 @@ impl Db {
             db.letters.add(ch, g.as_raw(), g.width() as usize, g.height() as usize);
           }
         }
+        Some("rank") => db.ranks.push((id, Template::new(&Rgb::from_image(&im.to_rgb8())))),
         Some("dead") => db.skulls.extend(Mask::skull_scales(&Rgb::from_image(&im.to_rgb8()))),
         Some("unknown") => {
           let u = Rgb::from_image(&im.to_rgb8());
@@ -336,7 +340,24 @@ pub struct Board {
   pub enemy: Vec<Slot>,
   /// 自己在我方第幾列（那一列比較亮）
   pub me: Option<usize>,
+  /// 競技：右上角「對戰排名範圍」的最低、最高牌位（認不出或沒有就是 None）
+  pub rank: Option<RankRange>,
 }
+
+/// 這場的牌位範圍（官方英文名，例如 Gold、Platinum）
+#[derive(Clone, Debug, Serialize)]
+pub struct RankRange {
+  pub low: String,
+  pub high: String,
+  /// 兩個徽章各自的比對分數
+  pub scores: [f64; 2],
+}
+
+/// 「對戰排名範圍：[最低] – [最高]」兩個徽章的搜尋框（1080p 左上角；徽章 54×46 在框裡左右上下各留一點空間）。
+/// 只看徽章，不含下面的段位數字。只有一個人的牌位時（例如剛開場還沒載入）右邊是空的，不採用
+const RANK_BOX: [(f64, f64); 2] = [(1741.0, 79.0), (1818.0, 80.0)];
+const RANK_BOX_SIZE: (usize, usize) = (78, 62);
+const RANK_MIN: f64 = 0.93;
 
 impl std::fmt::Debug for Rgb {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -562,7 +583,47 @@ pub fn analyze(db: &Db, frame: &Rgb) -> Option<Board> {
     ally,
     enemy,
     me,
+    rank: read_rank_range(db, &v),
   })
+}
+
+/// 讀右上角的牌位範圍：兩個徽章都要認得出來（分數夠高）才回傳
+pub fn read_rank_range(db: &Db, v: &View) -> Option<RankRange> {
+  if db.ranks.is_empty() {
+    return None;
+  }
+  let read = |(x, y): (f64, f64)| -> (Option<String>, f64) {
+    let win = v.get(x, y, RANK_BOX_SIZE.0, RANK_BOX_SIZE.1);
+    let mut best: (Option<&str>, f64) = (None, -1.0);
+    for (tier, t) in &db.ranks {
+      let s = ncc_max(&win, t);
+      if s > best.1 {
+        best = (Some(tier), s);
+      }
+    }
+    (best.0.filter(|_| best.1 >= RANK_MIN).map(String::from), best.1)
+  };
+  let (low, s0) = read(RANK_BOX[0]);
+  let (high, s1) = read(RANK_BOX[1]);
+  Some(RankRange {
+    low: low?,
+    high: high?,
+    scores: [s0, s1],
+  })
+}
+
+/// 除錯用：兩個徽章最像哪個牌位、分數多少（不管門檻）
+pub fn rank_scores(db: &Db, v: &View) -> Vec<(String, f64)> {
+  RANK_BOX
+    .iter()
+    .map(|&(x, y)| {
+      let win = v.get(x, y, RANK_BOX_SIZE.0, RANK_BOX_SIZE.1);
+      db.ranks
+        .iter()
+        .map(|(tier, t)| (tier.clone(), ncc_max(&win, t)))
+        .fold((String::new(), -1.0), |a, b| if b.1 > a.1 { b } else { a })
+    })
+    .collect()
 }
 
 /// 「選擇偏好的英雄」（預選）畫面

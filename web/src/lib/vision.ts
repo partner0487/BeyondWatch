@@ -2,7 +2,7 @@
  * 桌面版畫面辨識（desktop/src-tauri/src/vision）：按住 Tab 時辨識計分面板，平常每秒看一次畫面（預選畫面、回合開始的橫幅）。
  * 網站版不會載入 Tauri 的程式（都用動態 import）。
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadMeta, loadRelations, type Meta, type Relations, type Role } from '../data/stats.ts'
 import { isDesktop } from './desktop.ts'
 
@@ -31,6 +31,9 @@ export type VisionMatch = {
   prefs: (string | null)[]
   /** 禁用階段：ban＝投票中、banned＝看到禁用結果；比賽開始後是 null */
   phase: 'ban' | 'banned' | null
+  /** 競技：計分面板右上角「對戰排名範圍」的最低、最高牌位（官方英文名，例如 Gold） */
+  rankLow: string | null
+  rankHigh: string | null
   captureMs: number
   analyzeMs: number
   at: number
@@ -110,6 +113,30 @@ export function useVisionMatch(): VisionMatch | null {
     invoke<VisionMatch | null>('vision_last').then((m) => m && setMatch(m), () => {})
     return onVisionMatch(setMatch)
   }, [])
+  return match
+}
+
+/** 每一頁上次自動切過哪一場的哪個牌位（換頁回來不重複切，手動改過的不會被拉回） */
+const autoTierDone: Record<string, string> = {}
+
+/**
+ * 桌面版：認出這場的牌位範圍後，自動把數據切到「最低牌位+」（tierForLowest 的結果）。
+ * 每一頁、每一場、每個牌位只切一次；之後手動換階級不會被拉回來。關掉「自動填入」就不切。
+ */
+export function useAutoTier(page: string, toTier: (low: string) => string, apply: (tier: string) => void) {
+  const match = useVisionMatch()
+  const applyRef = useRef(apply)
+  useEffect(() => {
+    applyRef.current = apply
+  })
+  useEffect(() => {
+    const low = match?.rankLow
+    if (!low || !loadSettings().autoFill) return
+    const key = `${match.game}|${low}`
+    if (autoTierDone[page] === key) return
+    autoTierDone[page] = key
+    applyRef.current(toTier(low))
+  }, [match, page, toTier])
   return match
 }
 
