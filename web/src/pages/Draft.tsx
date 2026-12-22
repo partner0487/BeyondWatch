@@ -286,25 +286,6 @@ export default function Draft() {
         <p className="muted">選好雙方英雄和地圖，依克制、配合、地圖與官方勝率推薦你該玩誰。</p>
       </header>
 
-      {banRecs.length > 0 && (
-        <div className="results ban-recs">
-          <div className="results-head">
-            <h2>推薦禁用</h2>
-            <p className="muted">
-              {myPool.length === 0 && !myPref ? '沒設定常用英雄，只看版本強度' : '版本強勢、又剛好克制你的英雄優先'}
-              {teamPrefs.length > 0 && `　‧　隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁`}
-              {'　‧　'}
-              <Link to="/bans">設定常用英雄</Link>
-            </p>
-          </div>
-          <ol className="rec-list">
-            {banRecs.slice(0, TOP_N).map((r, i) => (
-              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line />
-            ))}
-          </ol>
-        </div>
-      )}
-
       {current && perks?.heroes[current.id] && (
         <div className="my-perks" style={{ '--hero': current.color } as CSSProperties}>
           <img src={current.portrait} alt="" />
@@ -317,41 +298,64 @@ export default function Draft() {
         </div>
       )}
 
-      <div className="results">
-        <div className="results-head">
-          <h2>{effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '推薦英雄'}</h2>
-          <p className="muted">
-            勝率：{REGION_LABEL[region]}競技，{statsLabel}
-            {!effectiveRole && '　‧　選「我要玩」或排滿 4 位隊友，就只看你那個位置'}
-          </p>
-        </div>
-        {stats === undefined ? (
-          <p className="state muted">計算中…</p>
-        ) : effectiveRole ? (
-          <ol className="rec-list">
-            {recs.slice(0, TOP_N).map((r, i) => (
-              <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line perks={perks?.heroes[r.hero.id]} />
-            ))}
-          </ol>
-        ) : (
-          <div className="rec-columns">
-            {ROLE_ORDER.map((role) => (
-              <div key={role}>
-                <h3 className={`role-${role}`}>
-                  <RoleIcon role={role} size={18} />
-                  {ROLE_LABEL[role]}
-                </h3>
-                <ol className="rec-list">
-                  {byRole(role)
-                    .slice(0, TOP_N)
-                    .map((r, i) => (
-                      <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line perks={perks?.heroes[r.hero.id]} />
-                    ))}
-                </ol>
-              </div>
-            ))}
+      {/* 開打前推薦禁用和推薦英雄並排兩欄（禁用在左，照使用順序）；沒有推薦禁用時推薦英雄佔滿 */}
+      <div className={banRecs.length > 0 ? `rec-pair${effectiveRole ? '' : ' wide'}` : undefined}>
+        {banRecs.length > 0 && (
+          <div className="results ban-recs">
+            <div className="results-head">
+              <h2>推薦禁用</h2>
+              <p className="muted">
+                {myPool.length === 0 && !myPref ? '沒設定常用英雄，只看版本強度' : '版本強勢、又剛好克制你的英雄優先'}
+                {teamPrefs.length > 0 && `　‧　隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁`}
+                {'　‧　'}
+                <Link to="/bans">設定常用英雄</Link>
+              </p>
+            </div>
+            <ol className="rec-list">
+              {banRecs.slice(0, TOP_N).map((r, i) => (
+                <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line />
+              ))}
+            </ol>
           </div>
         )}
+
+        <div className="results">
+          <div className="results-head">
+            <h2>{effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '推薦英雄'}</h2>
+            <p className="muted">
+              勝率：{REGION_LABEL[region]}競技，{statsLabel}
+              {!effectiveRole && '　‧　選「我要玩」或排滿 4 位隊友，就只看你那個位置'}
+            </p>
+          </div>
+          {stats === undefined ? (
+            <p className="state muted">計算中…</p>
+          ) : effectiveRole ? (
+            <ol className="rec-list">
+              {recs.slice(0, TOP_N).map((r, i) => (
+                <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line perks={perks?.heroes[r.hero.id]} />
+              ))}
+            </ol>
+          ) : (
+            <div className="rec-columns">
+              {ROLE_ORDER.map((role) => (
+                <div key={role}>
+                  <h3 className={`role-${role}`}>
+                    <RoleIcon role={role} size={18} />
+                    {ROLE_LABEL[role]}
+                  </h3>
+                  <ol className="rec-list">
+                    {byRole(role)
+                      .slice(0, TOP_N)
+                      .map((r, i) => (
+                        <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} mapName={mapLabel} line perks={perks?.heroes[r.hero.id]} />
+                      ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
       </div>
 
       <div className="filters draft-filters">

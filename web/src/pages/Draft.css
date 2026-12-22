@@ -130,3 +130,15 @@
 .my-perks > img { width: 52px; height: 52px; border-radius: 9px; object-fit: cover; }
 .my-perks h2 { margin: 0 0 0.45rem; font-size: 1.05rem; }
 .my-perks h2 small { font-size: 0.75rem; font-weight: 400; margin-left: 0.3rem; }
+
+/* 開打前：推薦禁用（左）＋推薦英雄（右）兩欄；不知道位置時推薦英雄有三個職責欄，給它寬一點 */
+.rec-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.4rem; align-items: start; }
+.rec-pair.wide { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); }
+@media (max-width: 900px) {
+  .rec-pair,
+  .rec-pair.wide { grid-template-columns: minmax(0, 1fr); }
+}
+/* 兩欄的說明文字固定兩行高，兩邊的清單從同一條線開始 */
+@media (min-width: 901px) {
+  .rec-pair .results-head p { min-height: calc(2 * 1.45em); line-height: 1.45; }
+}
