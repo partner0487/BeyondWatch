@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState } from 'react'
+import { isAutostart, setAutostart } from '../lib/desktop.ts'
+import { updateVisionSettings, useVisionSettings, type VisionSettings } from '../lib/vision.ts'
+import './SettingsMenu.css'
+
+async function openSamples() {
+  const { invoke } = await import('@tauri-apps/api/core')
+  await invoke('vision_open_folder')
+}
+
+type Item = { key: keyof VisionSettings; label: string; hint: string }
+const DETECT: Item[] = [
+  { key: 'autoFill', label: '自動填入陣容', hint: '辨識到的英雄、地圖、牌位直接填進陣容推薦' },
+  { key: 'overlay', label: 'Tab 浮動視窗', hint: '按住 Tab、禁用投票時在遊戲上顯示推薦，單螢幕不用切出遊戲' },
+]
+const DEBUG: Item[] = [
+  { key: 'testMode', label: '測試模式', hint: '不限鬥陣特攻視窗，播影片測試用' },
+  { key: 'saveSamples', label: '保存截圖', hint: '每次辨識都保存整張畫面，回報辨識錯誤時用' },
+]
+
+/** 桌面版右上角的齒輪：辨識選項、開機自動啟動 */
+export default function SettingsMenu() {
+  const settings = useVisionSettings()
+  const [open, setOpen] = useState(false)
+  // 開機自動啟動：狀態存在 Windows 的啟動項目，不是網頁設定
+  const [autostart, setAutostartState] = useState<boolean | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    isAutostart().then(setAutostartState, () => {})
+  }, [])
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const check = (it: Item, disabled = false) => (
+    <label key={it.key} className={`set-item${disabled ? ' off' : ''}`}>
+      <input
+        type="checkbox"
+        checked={!!settings[it.key]}
+        disabled={disabled}
+        onChange={(e) => updateVisionSettings({ [it.key]: e.target.checked })}
+      />
+      <span>
+        {it.label}
+        <small>{it.hint}</small>
+      </span>
+    </label>
+  )
+
+  return (
+    <div className="settings" ref={box}>
+      <button className="icon-btn" aria-pressed={open} aria-haspopup="true" title="設定" onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>設定</span>
+      </button>
+      {open && (
+        <div className="settings-pop" role="menu">
+          <h4>自動偵測{!settings.enabled && <em>（已關閉，到陣容推薦開啟）</em>}</h4>
+          {DETECT.map((it) => check(it, !settings.enabled))}
+          <h4>一般</h4>
+          {autostart !== null && (
+            <label className="set-item">
+              <input
+                type="checkbox"
+                checked={autostart}
+                onChange={(e) => {
+                  const on = e.target.checked
+                  setAutostartState(on)
+                  setAutostart(on).catch(() => isAutostart().then(setAutostartState, () => {}))
+                }}
+              />
+              <span>
+                開機自動啟動
+                <small>開機後自動開啟 BeyondWatch，視窗先縮到工作列</small>
+              </span>
+            </label>
+          )}
+          <h4>除錯</h4>
+          {DEBUG.map((it) => check(it))}
+          <button className="link set-link" onClick={() => void openSamples().catch(() => {})}>
+            開啟截圖資料夾
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

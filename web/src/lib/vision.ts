@@ -2,7 +2,7 @@
  * 桌面版畫面辨識（desktop/src-tauri/src/vision）：按住 Tab 時辨識計分面板，平常每秒看一次畫面（預選畫面、回合開始的橫幅）。
  * 網站版不會載入 Tauri 的程式（都用動態 import）。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { loadMeta, loadRelations, type Meta, type Relations, type Role } from '../data/stats.ts'
 import { isDesktop } from './desktop.ts'
 
@@ -78,6 +78,26 @@ export function loadSettings(): VisionSettings {
   } catch {
     return DEFAULT_SETTINGS
   }
+}
+
+// 設定是全站共用的一份：右上角齒輪和陣容推薦頁改的是同一份，改了馬上交給辨識程式
+let current = loadSettings()
+const settingSubs = new Set<() => void>()
+export function getVisionSettings(): VisionSettings {
+  return current
+}
+export function updateVisionSettings(patch: Partial<VisionSettings>) {
+  current = { ...current, ...patch }
+  localStorage.setItem(KEY, JSON.stringify(current))
+  settingSubs.forEach((f) => f())
+  bootVision()
+}
+function subscribeSettings(cb: () => void) {
+  settingSubs.add(cb)
+  return () => void settingSubs.delete(cb)
+}
+export function useVisionSettings(): VisionSettings {
+  return useSyncExternalStore(subscribeSettings, getVisionSettings)
 }
 
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
@@ -157,12 +177,12 @@ export function useAutoTier(page: string, toTier: (low: string) => string, apply
 /** 桌面版一開就啟動辨識（不管停在哪一頁，按 Tab 都會辨識；結果到陣容推薦頁再填入） */
 export function bootVision() {
   if (!isDesktop) return
-  Promise.all([loadMeta(), loadRelations().catch(() => null)]).then(([meta, rel]) => configure(meta, rel, loadSettings()), () => {})
+  Promise.all([loadMeta(), loadRelations().catch(() => null)]).then(([meta, rel]) => configure(meta, rel, getVisionSettings()), () => {})
 }
 
 /** 辨識狀態、最新結果、設定；meta 載入後才會把英雄角色、地圖名稱交給辨識程式 */
 export function useVision(meta: Meta | null, rel: Relations | null) {
-  const [settings, setSettings] = useState<VisionSettings>(loadSettings)
+  const settings = useVisionSettings()
   const [status, setStatus] = useState<VisionStatus | null>(null)
   const [match, setMatch] = useState<VisionMatch | null>(null)
   const [pending, setPending] = useState<PendingFace[]>([])
@@ -180,9 +200,8 @@ export function useVision(meta: Meta | null, rel: Relations | null) {
 
   useEffect(() => {
     if (!isDesktop || !meta) return
-    localStorage.setItem(KEY, JSON.stringify(settings))
-    void configure(meta, rel, settings)
-  }, [meta, rel, settings])
+    void configure(meta, rel, getVisionSettings())
+  }, [meta, rel])
 
   const refreshPending = useCallback(() => {
     if (isDesktop) invoke<PendingFace[]>('vision_pending').then(setPending, () => {})
@@ -200,7 +219,7 @@ export function useVision(meta: Meta | null, rel: Relations | null) {
 
   return {
     settings,
-    update: (patch: Partial<VisionSettings>) => setSettings((s) => ({ ...s, ...patch })),
+    update: updateVisionSettings,
     status,
     match,
     pending,

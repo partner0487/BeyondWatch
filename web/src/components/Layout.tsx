@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { isDesktop } from '../lib/desktop.ts'
 import DesktopControls from './DesktopControls.tsx'
+import SettingsMenu from './SettingsMenu.tsx'
 import SoundToggle from './SoundToggle.tsx'
 import './Layout.css'
 
@@ -38,6 +39,7 @@ export default function Layout() {
             </a>
           )}
           <SoundToggle />
+          {isDesktop && <SettingsMenu />}
         </div>
       </header>
       <main className="page">

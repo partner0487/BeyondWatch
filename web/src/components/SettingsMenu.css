@@ -1,0 +1,38 @@
+.settings { position: relative; }
+.settings-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 300px;
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  padding: 0.6rem 0.75rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #151b29;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.settings-pop h4 {
+  margin: 0.55rem 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.settings-pop h4:first-child { margin-top: 0.1rem; }
+.settings-pop h4 em { font-style: normal; font-weight: 400; letter-spacing: 0; }
+.set-item {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.4rem 0.35rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+}
+.set-item:hover { background: rgba(255, 255, 255, 0.05); }
+.set-item input { margin-top: 0.2rem; accent-color: var(--accent); }
+.set-item small { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.74rem; line-height: 1.4; }
+.set-item.off { opacity: 0.45; cursor: default; }
+.set-link { margin: 0.3rem 0.35rem 0; font-size: 0.82rem; }

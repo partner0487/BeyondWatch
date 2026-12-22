@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ROLE_LABEL, ROLE_ORDER } from '../data/labels.ts'
 import type { Hero, Meta, Overpicker } from '../data/stats.ts'
 import type { PendingFace, Vision } from '../lib/vision.ts'
 import { bannerToPoint, letterToPoint, pointShort } from '../lib/points.ts'
-import { isAutostart, setAutostart } from '../lib/desktop.ts'
 import './VisionPanel.css'
 
 type Props = { vision: Vision; meta: Meta; op: Overpicker; heroById: Map<string, Hero> }
@@ -12,11 +11,6 @@ type Props = { vision: Vision; meta: Meta; op: Overpicker; heroById: Map<string,
 export default function VisionPanel({ vision, meta, op, heroById }: Props) {
   const { settings, update, status, match, pending } = vision
   const [teach, setTeach] = useState(false)
-  // 開機自動啟動：狀態存在 Windows（登錄檔的啟動項目），不是網頁設定
-  const [autostart, setAutostartState] = useState<boolean | null>(null)
-  useEffect(() => {
-    isAutostart().then(setAutostartState, () => {})
-  }, [])
 
   let state: { text: string; tone: 'ok' | 'warn' | 'idle' }
   if (!settings.enabled) state = { text: '已關閉', tone: 'idle' }
@@ -39,49 +33,15 @@ export default function VisionPanel({ vision, meta, op, heroById }: Props) {
           <span>自動偵測（Tab 計分面板）</span>
         </label>
         <span className={`vision-state ${state.tone}`}>{state.text}</span>
+        {settings.enabled && (
+          <button className="link" onClick={() => void vision.reset()} title="清空這場辨識到的英雄、地圖">
+            新的一場
+          </button>
+        )}
       </div>
 
       {settings.enabled && (
         <>
-          <div className="vision-row vision-opts">
-            <label className="check">
-              <input type="checkbox" checked={settings.autoFill} onChange={(e) => update({ autoFill: e.target.checked })} />
-              自動填入陣容
-            </label>
-            <label className="check" title="按住 Tab 時在計分面板右邊顯示推薦英雄與威能，單螢幕不用切出遊戲">
-              <input type="checkbox" checked={settings.overlay} onChange={(e) => update({ overlay: e.target.checked })} />
-              Tab 浮動視窗
-            </label>
-            <label className="check" title="不限鬥陣特攻視窗：播影片測試用">
-              <input type="checkbox" checked={settings.testMode} onChange={(e) => update({ testMode: e.target.checked })} />
-              測試模式
-            </label>
-            <label className="check" title="每次辨識都保存整張畫面，回報辨識錯誤時用">
-              <input type="checkbox" checked={settings.saveSamples} onChange={(e) => update({ saveSamples: e.target.checked })} />
-              保存截圖
-            </label>
-            {autostart !== null && (
-              <label className="check" title="開機後自動開啟 BeyondWatch（視窗先縮到工作列）">
-                <input
-                  type="checkbox"
-                  checked={autostart}
-                  onChange={(e) => {
-                    const on = e.target.checked
-                    setAutostartState(on)
-                    setAutostart(on).catch(() => isAutostart().then(setAutostartState, () => {}))
-                  }}
-                />
-                開機自動啟動
-              </label>
-            )}
-            <button className="link" onClick={() => void vision.reset()}>
-              新的一場
-            </button>
-            <button className="link" onClick={() => void vision.openFolder()}>
-              開啟資料夾
-            </button>
-          </div>
-
           {match && (
             <div className="vision-row vision-found">
               {mapName && <span className="chip">地圖：{mapName}</span>}
