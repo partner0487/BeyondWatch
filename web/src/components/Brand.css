@@ -1,0 +1,14 @@
+/* 字標：粗的鏤空字（Big Shoulders Stencil Display）往右斜 */
+.bw-brand { display: inline-flex; align-items: center; gap: 0.35em; line-height: 1; }
+.bw-brand img { width: 1.15em; height: 1.15em; flex: none; }
+.bw-word {
+  display: inline-block;
+  font-family: 'Big Shoulders Stencil Display', 'Teko', sans-serif;
+  font-weight: 900;
+  font-style: normal;
+  letter-spacing: 0.03em;
+  color: #fff;
+  transform: skewX(-12deg);
+  white-space: nowrap;
+}
+.bw-word b { color: var(--accent, #f99e1a); font-weight: inherit; }

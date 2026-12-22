@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { isDesktop } from '../lib/desktop.ts'
+import Brand from './Brand.tsx'
 import DesktopControls from './DesktopControls.tsx'
 import SettingsMenu from './SettingsMenu.tsx'
 import SoundToggle from './SoundToggle.tsx'
@@ -15,8 +16,8 @@ export default function Layout() {
   return (
     <>
       <header className="topbar">
-        <NavLink to="/" className="brand">
-          BEYOND<span>WATCH</span>
+        <NavLink to="/" className="brand" aria-label="BeyondWatch 首頁">
+          <Brand />
         </NavLink>
         <nav>
           {links.map((l) => (

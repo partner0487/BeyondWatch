@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Brand from '../components/Brand.tsx'
 import { useNavigate } from 'react-router'
 import SoundToggle from '../components/SoundToggle.tsx'
 import UltMeter from '../components/UltMeter.tsx'
@@ -32,7 +33,7 @@ export default function Landing() {
       <SoundToggle className="landing-sound" />
       <header className="landing-title">
         <h1>
-          BEYOND<span>WATCH</span>
+          <Brand />
         </h1>
         <p>鬥陣特攻 ‧ 陣容推薦 ‧ 英雄數據 ‧ 禁用推薦</p>
       </header>

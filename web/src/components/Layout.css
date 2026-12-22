@@ -12,13 +12,9 @@
   border-bottom: 1px solid var(--line);
 }
 .brand {
-  font: italic 600 1.9rem / 1 'Teko', sans-serif;
-  letter-spacing: 0.04em;
-  color: #fff;
+  font-size: 1.75rem;
   text-decoration: none;
-  padding-top: 4px;
 }
-.brand span { color: var(--accent); }
 .topbar nav { display: flex; gap: 0.25rem; overflow-x: auto; }
 .topbar nav a {
   padding: 0.45rem 0.9rem;

@@ -20,13 +20,10 @@
 .landing-title { align-self: center; text-align: center; padding: 0 1rem; }
 .landing-title h1 {
   margin: 0;
-  font: 600 clamp(3.4rem, 12vw, 9rem) / 0.9 'Teko', sans-serif;
-  letter-spacing: 0.04em;
-  font-style: italic;
-  color: #fff;
+  font-size: clamp(3rem, 10vw, 7.5rem);
   text-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
 }
-.landing-title h1 span { color: var(--accent); }
+.landing-title h1 .bw-brand img { filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.5)); }
 .landing-title p { margin: 0.6rem 0 0; color: var(--muted); letter-spacing: 0.25em; font-size: clamp(0.8rem, 1.6vw, 1rem); }
 
 .landing-ult { display: grid; justify-items: center; gap: 1.1rem; padding-bottom: clamp(1.5rem, 6vh, 4rem); }

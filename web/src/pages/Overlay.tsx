@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
+import Brand from '../components/Brand.tsx'
 import { perkIcon } from '../data/stats.ts'
 import { loadOverlay, type OverlayBan, type OverlayData, type OverlayPerk } from '../lib/overlay.ts'
 import './Overlay.css'
@@ -47,7 +48,7 @@ export default function Overlay() {
     return (
       <div className="ov">
         <div className="ov-head">
-          <span className="ov-brand">BEYOND<b>WATCH</b></span>
+          <Brand className="ov-brand" />
         </div>
         <p className="ov-empty">打開「陣容推薦」頁後，這裡會顯示推薦英雄與威能</p>
       </div>
@@ -56,7 +57,7 @@ export default function Overlay() {
   return (
     <div className="ov">
       <div className="ov-head">
-        <span className="ov-brand">BEYOND<b>WATCH</b></span>
+        <Brand className="ov-brand" />
         {data.title && <span className="ov-title">{data.title}</span>}
       </div>
       {data.recs.length > 0 && (
@@ -112,7 +113,7 @@ function BanLayer({ ban }: { ban: OverlayBan | null }) {
       ))}
       <div className="ov ov-ban-panel">
         <div className="ov-head">
-          <span className="ov-brand">BEYOND<b>WATCH</b></span>
+          <Brand className="ov-brand" />
           <span className="ov-title">推薦禁用</span>
         </div>
         {ban?.recs.length ? (
