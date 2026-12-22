@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { ROLE_LABEL } from '../data/labels.ts'
 import { loadMeta, type Meta } from '../data/stats.ts'
 import { isBattleTag, loadPlayer, logoutPlayer, usePlayer, type Player } from '../lib/player.ts'
@@ -40,6 +41,7 @@ export default function PlayerMenu() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     const onOpen = () => setOpen(true)
@@ -61,11 +63,16 @@ export default function PlayerMenu() {
     }
   }, [open])
 
-  const run = async (t: string) => {
+  /** login：從登入表單送出的；讀到了就關掉選單、跳到玩家數據 */
+  const run = async (t: string, login = false) => {
     setBusy(true)
     setError(null)
     try {
-      await loadPlayer(t)
+      const p = await loadPlayer(t)
+      if (login && p.status !== 'notfound') {
+        setOpen(false)
+        navigate('/player')
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : '讀取失敗')
     } finally {
@@ -75,7 +82,7 @@ export default function PlayerMenu() {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!isBattleTag(tag)) return setError('格式是「名字#數字」，例如 Player#1234')
-    run(tag)
+    run(tag, true)
   }
   const logout = () => {
     logoutPlayer()
