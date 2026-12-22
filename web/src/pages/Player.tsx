@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { OPEN_PLAYER_MENU, PublicProfileSteps } from '../components/PlayerMenu.tsx'
+import { NotFoundHelp, OPEN_PLAYER_MENU, PublicProfileSteps } from '../components/PlayerMenu.tsx'
 import { RankBadge } from '../components/RankRange.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import { ROLE_LABEL } from '../data/labels.ts'
 import { loadMeta, type Hero, type Meta, type Role } from '../data/stats.ts'
-import { idToTag, overfast, tagToId, type PlayerSummary, type StatBlock, type StatsSummary } from '../lib/overfast.ts'
+import { idToTag, overfast, overfastError, tagToId, type PlayerSummary, type StatBlock, type StatsSummary } from '../lib/overfast.ts'
 import { isBattleTag, usePlayer } from '../lib/player.ts'
 import './Heroes.css'
 import './Player.css'
@@ -86,7 +86,7 @@ export default function Player() {
       const sum = await overfast(`/players/${pid}/summary`)
       if (sum.status === 404) return { state: 'notfound' } as Loaded
       if (sum.status !== 200)
-        return { state: 'error', message: sum.status === 503 || sum.status === 429 ? 'OverFast 正忙，稍後再試' : `讀取失敗（${sum.status}）` } as Loaded
+        return { state: 'error', message: overfastError(sum.status) } as Loaded
       const st = await overfast(`/players/${pid}/stats/summary?gamemode=${want}`)
       const stats = st.status === 200 ? (st.body as StatsSummary) : null
       return { state: 'ok', summary: sum.body as PlayerSummary, stats } as Loaded
@@ -144,9 +144,8 @@ export default function Player() {
       ) : loaded.state === 'loading' ? (
         <p className="state muted">讀取 {tag} 的生涯資料…（第一次查可能要十幾秒）</p>
       ) : loaded.state === 'notfound' ? (
-        <div className="player-empty">
-          <p>查不到 {tag}。</p>
-          <p className="muted">大小寫要跟遊戲裡一樣，# 後面的數字也要對；剛改名或剛改成公開的話，過 10 分鐘再試。</p>
+        <div className="player-notfound">
+          <NotFoundHelp tag={tag} />
         </div>
       ) : loaded.state === 'error' ? (
         <p className="state error">{loaded.message}</p>

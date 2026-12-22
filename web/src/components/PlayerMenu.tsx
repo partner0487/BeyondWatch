@@ -15,12 +15,33 @@ const ROLE_NAME: Record<string, string> = { ...ROLE_LABEL, open: '開放' }
 /** 遊戲內把生涯資料改成公開的步驟 */
 export function PublicProfileSteps() {
   return (
-    <ol className="pm-steps">
-      <li>在遊戲裡按 Esc，點「選項」</li>
-      <li>切到「社交」→「隱私」分頁</li>
-      <li>「身分」底下的「生涯總覽隱私設定」改成「公開」</li>
-      <li>打完下一場（暴雪更新資料要一點時間），再回來按「重新讀取」</li>
-    </ol>
+    <>
+      <ol className="pm-steps">
+        <li>在遊戲裡按 Esc →「選項」，切到「社交」</li>
+        <li>點「隱私」分頁</li>
+        <li>找到「身分」底下的「生涯總覽隱私設定」</li>
+        <li>改成「公開」（「不公開」「僅限好友」「僅限團隊」都查不到）</li>
+      </ol>
+      <a className="pm-guide" href="/guide/career-public.jpg" target="_blank" rel="noreferrer" title="開啟大圖">
+        <img src="/guide/career-public.jpg" alt="遊戲內「選項 → 社交 → 隱私 → 生涯總覽隱私設定 → 公開」的位置" loading="lazy" />
+      </a>
+      <p className="pm-steps-note">改完打一場再回來查，暴雪更新資料要一點時間；查不到的 BattleTag 會被記住約 10 分鐘，這段時間重查還是一樣。</p>
+    </>
+  )
+}
+
+/** 查不到：沒公開的生涯資料跟打錯的 BattleTag，暴雪那邊看起來一樣，所以兩種都講 */
+export function NotFoundHelp({ tag }: { tag: string }) {
+  return (
+    <div className="pm-private pm-notfound">
+      <b>查不到 {tag}</b>，可能是：
+      <ul>
+        <li>生涯資料沒有公開（設成「不公開」或「僅限好友」都查不到）</li>
+        <li>BattleTag 打錯：大小寫要跟遊戲裡一樣，# 後面的數字也要對</li>
+      </ul>
+      要公開的話：
+      <PublicProfileSteps />
+    </div>
   )
 }
 
@@ -152,11 +173,7 @@ function LoginForm(props: { tag: string; setTag: (s: string) => void; busy: bool
           {props.busy ? '讀取中…' : '讀取'}
         </button>
       </div>
-      {props.notFound && (
-        <p className="pm-error">
-          查不到 {props.notFound}。大小寫要跟遊戲裡一樣，# 後面的數字也要對；剛改名或剛改成公開的話，過 10 分鐘再試。
-        </p>
-      )}
+      {props.notFound && <NotFoundHelp tag={props.notFound} />}
       <p className="pm-note">
         資料來自暴雪官網的公開生涯資料（透過 <a href="https://github.com/TeKrop/overfast-api" target="_blank" rel="noreferrer">OverFast API</a>），只存在這台裝置。生涯資料要設成公開才讀得到。
       </p>

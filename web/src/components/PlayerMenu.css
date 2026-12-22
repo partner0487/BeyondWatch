@@ -54,3 +54,10 @@
 .pm-steps li { margin: 0.15rem 0; }
 .pm-actions { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.8rem; padding-top: 0.6rem; border-top: 1px solid var(--line); font-size: 0.76rem; }
 .pm-logout { margin-left: auto; }
+
+.pm-guide { display: block; margin-top: 0.55rem; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.pm-guide img { display: block; width: 100%; height: auto; }
+.pm-steps-note { margin: 0.45rem 0 0; color: var(--muted); font-size: 0.74rem; line-height: 1.5; }
+.pm-notfound { margin-top: 0.65rem; }
+.pm-notfound ul { margin: 0.3rem 0 0.4rem; padding-left: 1.2rem; }
+.pm-notfound > b { color: var(--warn); }

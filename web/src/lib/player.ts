@@ -4,7 +4,7 @@
  */
 import { useSyncExternalStore } from 'react'
 import { setPool, getPool } from './pool.ts'
-import { overfast } from './overfast.ts'
+import { overfast, overfastError } from './overfast.ts'
 
 const KEY = 'bw-player'
 /** 多久自動重新讀一次 */
@@ -108,7 +108,7 @@ export async function loadPlayer(tag: string): Promise<Player> {
   if (sum.status === 404) {
     p = { tag: tag.trim(), status: 'notfound', fetchedAt: Date.now() }
   } else if (sum.status !== 200) {
-    throw new Error(sum.status === 503 || sum.status === 429 ? 'OverFast 正忙，稍後再試' : `讀取失敗（${sum.status}）`)
+    throw new Error(overfastError(sum.status))
   } else {
     const s = sum.body as { username?: string; avatar?: string | null }
     const comp = await getJson(`/players/${id}/stats/summary?gamemode=competitive`)

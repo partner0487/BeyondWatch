@@ -21,6 +21,13 @@ export function overfast(path: string, fresh = false): Promise<{ status: number;
   return p
 }
 
+/** 讀取失敗（非 404）時給使用者看的訊息 */
+export function overfastError(status: number) {
+  if (status === 504) return '暴雪官網回應太慢，再試一次'
+  if (status === 503 || status === 429) return 'OverFast 正忙，稍後再試'
+  return `讀取失敗（${status}）`
+}
+
 /** BattleTag「名字#1234」→ 網址用的「名字-1234」 */
 export const tagToId = (tag: string) => tag.trim().replace('#', '-')
 export const idToTag = (id: string) => id.replace(/-(\d+)$/, '#$1')
