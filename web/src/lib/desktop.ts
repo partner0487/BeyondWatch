@@ -66,8 +66,10 @@ export interface UpdateInfo {
   latest: string
   /** 這一版的 Release 頁面（看更新內容） */
   url: string
-  /** 更新內容第一段（Release 說明） */
+  /** 這版改了什麼（Release 說明第一段） */
   notes: string
+  /** 能不能在 App 裡直接下載安裝（有簽章的 latest.json）；不能就只能用瀏覽器下載安裝檔 */
+  auto: boolean
 }
 
 /** 「0.1.10」比「0.1.9」新：逐段比數字 */
@@ -81,12 +83,35 @@ function newer(a: string, b: string) {
   return false
 }
 
-/** 桌面版：到 GitHub 查最新版本；有比現在新的就回傳，沒有、網站版或連不上都回 null */
+const firstPara = (s: string) => s.split(/\r?\n\s*\r?\n/)[0].trim()
+const releasePage = (v: string) => `https://github.com/${REPO}/releases/tag/v${v}`
+
+type Pending = Awaited<ReturnType<typeof import('@tauri-apps/plugin-updater').check>>
+let pending: Pending = null
+
+/**
+ * 桌面版：查有沒有新版。
+ * 先用自動更新（Release 的 latest.json，有簽章）；查不到 latest.json（舊的 Release 沒有）
+ * 再直接問 GitHub 最新 Release，這時只能用瀏覽器下載安裝檔。網站版、連不上或已是最新都回 null。
+ */
 export async function checkUpdate(): Promise<UpdateInfo | null> {
   if (!isDesktop) return null
+  let current = ''
   try {
     const { getVersion } = await import('@tauri-apps/api/app')
-    const current = await getVersion()
+    current = await getVersion()
+  } catch {
+    return null
+  }
+  try {
+    const { check } = await import('@tauri-apps/plugin-updater')
+    pending = await check({ timeout: 15000 })
+    if (!pending) return null
+    return { current, latest: pending.version, url: releasePage(pending.version), notes: firstPara(pending.body ?? ''), auto: true }
+  } catch {
+    // latest.json 不存在或驗證失敗：退回 GitHub API
+  }
+  try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: { Accept: 'application/vnd.github+json' },
       cache: 'no-store',
@@ -95,10 +120,29 @@ export async function checkUpdate(): Promise<UpdateInfo | null> {
     const r = (await res.json()) as { tag_name?: string; html_url?: string; body?: string; draft?: boolean; prerelease?: boolean }
     const latest = (r.tag_name ?? '').replace(/^v/i, '')
     if (!latest || r.draft || r.prerelease || !newer(latest, current)) return null
-    // 只取說明的第一段，SmartScreen 提醒那種固定文字不用顯示
-    const notes = (r.body ?? '').split(/\r?\n\s*\r?\n/)[0].trim()
-    return { current, latest, url: r.html_url ?? `https://github.com/${REPO}/releases/latest`, notes }
+    return { current, latest, url: r.html_url ?? releasePage(latest), notes: firstPara(r.body ?? ''), auto: false }
   } catch {
     return null
   }
+}
+
+/**
+ * 下載並安裝 checkUpdate 找到的新版（onProgress 收到 0～1，不知道大小時收到 null）。
+ * Windows 上下載完會關掉 App、跑安裝程式（只顯示進度條），裝好自動重新開啟，所以成功的話不會回來。
+ */
+export async function installUpdate(onProgress: (ratio: number | null) => void) {
+  if (!pending) throw new Error('沒有可安裝的更新')
+  let total = 0
+  let got = 0
+  await pending.downloadAndInstall((e) => {
+    if (e.event === 'Started') {
+      total = e.data.contentLength ?? 0
+      onProgress(total ? 0 : null)
+    } else if (e.event === 'Progress') {
+      got += e.data.chunkLength
+      onProgress(total ? Math.min(got / total, 1) : null)
+    } else {
+      onProgress(1)
+    }
+  })
 }

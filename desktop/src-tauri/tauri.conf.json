@@ -27,9 +27,17 @@
       "csp": null
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlDMDg3Q0UwREQxQzBGQTYKUldTbUR4emQ0SHdJbkR3NktNSGt6NlFUU3EwV21BcE1tbDF4WG5FenZjb01BbXA0eGlNM0Q0UysK",
+      "endpoints": ["https://github.com/partner0487/BeyondWatch/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "createUpdaterArtifacts": true,
     "shortDescription": "鬥陣特攻 2 陣容、數據與禁用推薦",
     "icon": [
       "icons/32x32.png",

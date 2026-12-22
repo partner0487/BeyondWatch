@@ -92,27 +92,42 @@ Overpicker 分數和原因文字方向一致時才顯示原因（例如 Overpick
 cd desktop
 npm install
 npm run dev     # 開發：會自動啟動 web 的 Vite
-npm run build   # 打包：desktop/src-tauri/target/release/bundle/nsis/ 裡的安裝檔
+npm run build   # 打包（desktop/build.mjs）：desktop/src-tauri/target/release/bundle/nsis/ 裡的安裝檔
 ```
 
 網站右上角的「下載桌面版」下載 `web/public/download/BeyondWatch-setup.exe`（跟網站一起部署在 Vercel）。
 GitHub Releases 也放一份（檔名固定 `BeyondWatch-setup.exe`，
 `https://github.com/partner0487/BeyondWatch/releases/latest/download/BeyondWatch-setup.exe` 永遠是最新版）。
-發新版時（先把 `desktop/src-tauri/tauri.conf.json` 的 version 加一）打包完：
+
+#### 自動更新
+
+桌面版開啟約 3 秒後會查 `releases/latest/download/latest.json`，版本比自己新就在右下角提醒，
+按「立即更新」會在 App 裡下載安裝檔、驗證簽章，然後關掉 App、跑安裝程式（只顯示進度條），裝好自動重新開啟。
+設定和紀錄在 AppData，不會被刪。用的是 Tauri 的 updater 外掛（`tauri.conf.json` 的 `plugins.updater`）。
+Release 沒有 `latest.json`（0.1.3 以前）或驗證失敗時，退回直接問 GitHub 最新 Release，只提供「下載新版」用瀏覽器下載。
+
+安裝檔要用更新簽章私鑰簽過，App 才會接受。私鑰放在 `~/.tauri/beyondwatch.key`（**不在 repo 裡，要自己備份**；
+弄丟了已安裝的 App 就沒辦法自動更新，只能手動下載新版），公鑰寫在 `tauri.conf.json`。
+`npm run build` 找得到私鑰（或環境變數 `TAURI_SIGNING_PRIVATE_KEY`）就會簽章、產生 `latest.json`，
+並把安裝檔複製到 `web/public/download`；找不到就只打包安裝檔（不能拿來發版）。
+
+#### 發新版
+
+1. `desktop/src-tauri/tauri.conf.json` 和 `Cargo.toml` 的 version 加一。
+2. `desktop/release-notes.md` 寫這版改了什麼（第一段會顯示在桌面版的更新提醒）。
+3. 打包並發版：
 
 ```bash
-cp desktop/src-tauri/target/release/bundle/nsis/BeyondWatch_*_x64-setup.exe web/public/download/BeyondWatch-setup.exe
-git add web/public/download && git commit -m "更新安裝檔" && git push
-gh release create v0.1.1 web/public/download/BeyondWatch-setup.exe --title "BeyondWatch 0.1.1" --notes "更新內容"
+cd desktop && npm run build
+git add -A && git commit -m "桌面版 x.y.z" && git push
+gh release create vX.Y.Z ../web/public/download/BeyondWatch-setup.exe src-tauri/target/release/bundle/nsis/latest.json \
+  --target main --title "BeyondWatch X.Y.Z" --notes-file release-notes.md
 ```
 
+Release 一定要附 `latest.json`，tag 是 `v` 加版本號。
 桌面版打包時（`TAURI_ENV_PLATFORM` 有設定）`web/vite.config.ts` 會把 `dist/download` 刪掉，安裝檔不會被包進 App 裡。
-安裝檔沒有程式碼簽章，第一次執行 Windows 會跳「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。
-
-桌面版開啟約 3 秒後會到 GitHub 查最新的 Release（`releases/latest` 的 tag，例如 `v0.1.3`），
-比目前版本新就在右下角提醒，顯示 Release 說明的第一段，按「下載新版」用瀏覽器下載上面那個安裝檔，
-執行後直接覆蓋更新（設定和紀錄在 AppData，不會被刪）。所以發版時 tag 一定要是 `v` 加上 `tauri.conf.json` 的版本號，
-說明第一段寫這版改了什麼。連不上 GitHub 就安靜略過。
+安裝檔沒有程式碼簽章（Windows 的 Authenticode，跟上面的更新簽章不同），第一次手動執行 Windows 會跳
+「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。
 
 ### 自動辨識陣容（預選畫面、按 Tab、回合橫幅）
 
