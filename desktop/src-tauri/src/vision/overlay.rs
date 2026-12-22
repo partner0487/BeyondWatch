@@ -18,8 +18,9 @@ pub static ENABLED: AtomicBool = AtomicBool::new(true);
 pub static TEST_MODE: AtomicBool = AtomicBool::new(false);
 /// 禁用模式中（蓋滿整個螢幕）
 pub static BAN_ACTIVE: AtomicBool = AtomicBool::new(false);
-/// 1080p 座標（x, y, 寬, 高）：右上角「對戰排名範圍」下面、右下角技能列上面
-const BOX: (f64, f64, f64, f64) = (1622.0, 190.0, 288.0, 430.0);
+/// 1080p 座標（x, y, 寬, 高）：英雄數據欄右半（數據都在左半）到螢幕右邊，「已擊殺次數」框下面。
+/// 字級跟著寬度縮放（Overlay.css），以前寬 288 字太小，放大成 410（約 1.4 倍）
+const BOX: (f64, f64, f64, f64) = (1500.0, 260.0, 410.0, 720.0);
 
 /// 程式啟動時建立（隱藏）
 pub fn create(app: &AppHandle) -> tauri::Result<()> {

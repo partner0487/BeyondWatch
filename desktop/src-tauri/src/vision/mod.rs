@@ -441,7 +441,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
             if changed {
               emit_match(&app, &game, game_no, last_ms);
             }
-            // 禁用投票畫面：浮動視窗蓋滿遊戲那個螢幕，顯示推薦禁用、在格子上畫框；連續兩次沒看到就收起來
+            // 預選（選擇偏好的英雄）和禁用投票畫面：浮動視窗蓋滿遊戲那個螢幕，顯示推薦禁用、在格子上畫框；連續兩次沒看到就收起來
             if vote {
               vote_miss = 0;
               if !overlay::BAN_ACTIVE.load(Ordering::Relaxed) && overlay::ENABLED.load(Ordering::Relaxed) {
@@ -722,7 +722,7 @@ thread_local! {
 }
 
 /// 每秒抓一張畫面：預選／禁用畫面讀職責、隊友偏好、地圖；比賽中讀左上角的回合橫幅。
-/// 回傳 (結果有沒有變, 現在是不是禁用投票畫面)
+/// 回傳 (結果有沒有變, 現在要不要顯示推薦禁用：預選或禁用投票畫面)
 #[cfg(windows)]
 fn poll_screen(
   cap: &mut capture::Capture,
@@ -752,7 +752,16 @@ fn poll_screen(
       pre.role,
       pre.prefs.iter().map(|p| p.as_ref().map(|p| &p.id)).collect::<Vec<_>>()
     ));
-    return (on_preselect(game, game_no, map, pre), false);
+    let mut changed = on_preselect(game, game_no, map, pre);
+    // 預選畫面就顯示推薦禁用（一路到投票結束）：英雄格子跟投票畫面同一個位置，先找好才能畫框
+    if game.ban_grid.is_empty()
+      && let Some(g) = db.and_then(|d| recognize::read_ban_grid(d, &v))
+    {
+      win::dlog(&format!("預選畫面英雄格子 {} 隻", g.len()));
+      game.ban_grid = g;
+      changed = true;
+    }
+    return (changed, true);
   }
   let got = ocr::read_banner(r, &v, maps);
   if let Some(b) = got {
