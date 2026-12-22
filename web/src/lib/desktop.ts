@@ -17,19 +17,70 @@ export async function setPinned(on: boolean) {
 }
 
 const COMPACT_WIDTH = 460
-let restoreWidth: number | null = null
+/** 進精簡模式前的樣子：最大化的話恢復時再最大化，否則恢復原本寬度 */
+let restore: { width: number; maximized: boolean } | null = null
 
-/** 精簡模式：視窗縮成窄長條；再按一次回到原本寬度 */
+/** 現在是不是精簡模式：看視窗實際的樣子（沒最大化、寬度是精簡寬度），手動最大化或拉寬就不算 */
+export async function isCompact() {
+  const w = await win()
+  if (await w.isMaximized()) return false
+  const size = (await w.innerSize()).toLogical(await w.scaleFactor())
+  return size.width <= COMPACT_WIDTH + 20
+}
+
+/** 視窗大小變了（最大化、拉寬…）時通知，精簡按鈕跟著更新；回傳取消函式 */
+export async function onWindowResized(cb: () => void) {
+  return (await win()).onResized(cb)
+}
+
+/**
+ * 精簡模式：視窗縮成窄長條；再按一次回到原本的樣子。
+ * 最大化時按：取消最大化，變成貼著螢幕右邊、跟工作區（扣掉工作列）一樣高的長條，恢復時再最大化
+ */
 export async function setCompact(on: boolean) {
-  const { LogicalSize } = await import('@tauri-apps/api/dpi')
+  const { LogicalSize, PhysicalPosition, PhysicalSize } = await import('@tauri-apps/api/dpi')
+  const { currentMonitor } = await import('@tauri-apps/api/window')
   const w = await win()
   const factor = await w.scaleFactor()
-  const size = (await w.innerSize()).toLogical(factor)
   if (on) {
-    restoreWidth = size.width
-    await w.setSize(new LogicalSize(COMPACT_WIDTH, size.height))
+    if (await w.isMaximized()) {
+      const mon = await currentMonitor()
+      restore = { width: 1280, maximized: true }
+      await w.unmaximize()
+      if (!mon) {
+        await w.setSize(new LogicalSize(COMPACT_WIDTH, (await w.innerSize()).toLogical(factor).height))
+        return
+      }
+      const wa = mon.workArea
+      // 視窗外框（標題列、邊框）的大小：outer − inner
+      const [outer, inner] = [await w.outerSize(), await w.innerSize()]
+      const frameW = outer.width - inner.width
+      const frameH = outer.height - inner.height
+      const width = Math.round(COMPACT_WIDTH * factor)
+      await w.setSize(new PhysicalSize(width, wa.size.height - frameH))
+      await w.setPosition(new PhysicalPosition(wa.position.x + wa.size.width - width - frameW, wa.position.y))
+    } else {
+      const size = (await w.innerSize()).toLogical(factor)
+      restore = { width: size.width, maximized: false }
+      await w.setSize(new LogicalSize(COMPACT_WIDTH, size.height))
+    }
+  } else if (restore?.maximized) {
+    restore = null
+    await w.maximize()
   } else {
-    await w.setSize(new LogicalSize(Math.max(restoreWidth ?? 1280, 900), size.height))
+    const size = (await w.innerSize()).toLogical(factor)
+    const width = Math.max(restore?.width ?? 1280, 900)
+    restore = null
+    // 長條貼在螢幕右邊時往左長，不要長到隔壁螢幕（另一個螢幕的縮放不同，視窗會被放大）
+    const mon = await currentMonitor()
+    if (mon) {
+      const wa = mon.workArea
+      const [outer, inner, pos] = [await w.outerSize(), await w.innerSize(), await w.outerPosition()]
+      const newOuter = Math.round(width * factor) + (outer.width - inner.width)
+      const right = wa.position.x + wa.size.width
+      if (pos.x + newOuter > right) await w.setPosition(new PhysicalPosition(Math.max(wa.position.x, right - newOuter), pos.y))
+    }
+    await w.setSize(new LogicalSize(width, size.height))
   }
 }
 

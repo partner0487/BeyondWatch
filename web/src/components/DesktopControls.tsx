@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isPinned, setCompact, setPinned, TOGGLE_HOTKEY } from '../lib/desktop.ts'
+import { isCompact, isPinned, onWindowResized, setCompact, setPinned, TOGGLE_HOTKEY } from '../lib/desktop.ts'
 
 /** 桌面版導覽列右側：置頂、精簡模式（網站版不顯示） */
 export default function DesktopControls() {
@@ -8,6 +8,21 @@ export default function DesktopControls() {
   // 重新整理（F5）後視窗可能還在置頂，按鈕要跟上
   useEffect(() => {
     isPinned().then(setPinnedState, () => {})
+  }, [])
+  // 精簡按鈕跟著視窗實際的樣子：精簡後又手動最大化、拉寬，就不再是精簡模式
+  useEffect(() => {
+    const sync = () => void isCompact().then(setCompactState, () => {})
+    sync()
+    let off: (() => void) | undefined
+    let alive = true
+    onWindowResized(sync).then(
+      (un) => (alive ? (off = un) : un()),
+      () => {},
+    )
+    return () => {
+      alive = false
+      off?.()
+    }
   }, [])
   return (
     <div className="desktop-controls">
@@ -31,9 +46,11 @@ export default function DesktopControls() {
         className="icon-btn"
         aria-pressed={compact}
         title={compact ? '恢復寬度' : '精簡模式：縮成窄長條，放在螢幕側邊'}
-        onClick={() => {
-          setCompactState(!compact)
-          void setCompact(!compact)
+        onClick={async () => {
+          // 以視窗實際的樣子為準（按鈕狀態可能還沒跟上）
+          const on = !(await isCompact().catch(() => compact))
+          setCompactState(on)
+          await setCompact(on).catch(() => {})
         }}
       >
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
