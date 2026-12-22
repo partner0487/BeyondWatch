@@ -16,6 +16,11 @@ function read(): string[] {
   return cache
 }
 
+/** 目前的常用英雄（非 React 的地方用） */
+export function getPool(): string[] {
+  return read()
+}
+
 export function setPool(ids: string[]) {
   cache = [...new Set(ids)]
   localStorage.setItem(KEY, JSON.stringify(cache))

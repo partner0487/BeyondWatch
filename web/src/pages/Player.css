@@ -1,0 +1,74 @@
+.player-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+.player-top h1 { margin: 0; font-size: 1.7rem; }
+.player-top p { margin: 0.35rem 0 0; font-size: 0.9rem; }
+.player-search { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.player-search .search { min-width: 220px; }
+.player-search .pm-go { height: 40px; }
+.player-search .pm-error { flex-basis: 100%; margin: 0; }
+.player-empty { margin-top: 2rem; padding: 2rem 1rem; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+.player-empty p { margin: 0.4rem 0; }
+.player-empty .pm-go { height: 38px; }
+
+/* 名片：用玩家的名片圖當背景 */
+.player-card {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.4rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  isolation: isolate;
+}
+.player-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(8, 11, 18, 0.92) 30%, rgba(8, 11, 18, 0.55)), var(--namecard, none) center / cover;
+}
+.player-card,
+.player-card .muted { color: #e8ecf4; }
+.player-avatar { width: 76px; height: 76px; border-radius: 12px; object-fit: cover; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15); }
+.player-id h2 { margin: 0; font-size: 1.6rem; color: #fff; }
+.player-sub { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; margin-top: 0.2rem; font-size: 0.82rem; color: #b8c0d0; }
+.player-me { padding: 0 0.45rem; border-radius: 999px; background: var(--accent-fill); color: #1a1200; font-weight: 700; }
+.player-ranks { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; }
+.player-rank { display: grid; justify-items: center; gap: 0.1rem; font-size: 0.85rem; }
+.player-rank small { color: #b8c0d0; font-size: 0.72rem; }
+.player-rank .rank-badge { flex-direction: column; gap: 0; }
+.player-rank .rank-badge img { width: 34px; height: 34px; }
+.player-rank b { font-size: 0.8rem; color: #fff; }
+.player-season { color: #b8c0d0; font-size: 0.72rem; }
+
+.player-private { margin-top: 1.2rem; font-size: 0.9rem; }
+
+.player-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 0.6rem; margin-top: 1.2rem; }
+.player-tile { display: grid; gap: 0.15rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.player-tile small { color: var(--muted); font-size: 0.74rem; }
+.player-tile b { font-size: 1.35rem; font-weight: 600; color: var(--strong); }
+.player-tile .muted { font-size: 0.74rem; }
+.player-page .good { color: var(--good); }
+.player-page .bad { color: var(--bad); }
+
+.player-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; margin: 0.9rem 0 1.2rem; }
+.player-role { padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-top: 3px solid var(--role); border-radius: 10px; background: var(--panel); }
+.player-role-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.5rem; }
+.player-role-head .role-svg { color: var(--role); }
+.player-role-head .muted { margin-left: auto; font-size: 0.82rem; }
+.player-role-stats { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.5rem; font-size: 0.78rem; }
+
+.player-table { min-width: 860px; }
+.player-table td { font-variant-numeric: tabular-nums; }
+.player-hero { display: flex; align-items: center; gap: 0.6rem; }
+.player-hero img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--bg); }
+.player-hero small { display: flex; align-items: center; gap: 0.2rem; color: var(--muted); font-size: 0.72rem; }
+.player-hero small .role-svg { color: var(--role); }
+.player-time { min-width: 150px; }
+.player-time .track { display: block; margin-top: 0.3rem; }
+.player-credit { margin-top: 1.2rem; font-size: 0.76rem; }
+.player-credit a { color: inherit; }

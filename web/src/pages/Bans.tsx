@@ -6,6 +6,8 @@ import RoleIcon from '../components/RoleIcon.tsx'
 import { REGION_LABEL, ROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
 import { loadMeta, loadOverpicker, loadRelations, loadStats, type HeroStat, type Meta, type Query, type Overpicker, type Relations } from '../data/stats.ts'
 import { usePool } from '../lib/pool.ts'
+import { poolFromPlayer, usePlayer } from '../lib/player.ts'
+import { OPEN_PLAYER_MENU, PublicProfileSteps } from '../components/PlayerMenu.tsx'
 import { countersOf, indexRelations, recommendBans } from '../lib/recommend.ts'
 import { useVisionMatch } from '../lib/vision.ts'
 import './Bans.css'
@@ -21,6 +23,7 @@ export default function Bans() {
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pool, setPool] = usePool()
+  const player = usePlayer()
   // 桌面版：預選畫面讀到的偏好（第一個是自己）。開打前才用（看過計分面板就是上一場的）
   const vm = useVisionMatch()
   const prefs = vm && !vm.board ? vm.prefs : []
@@ -141,6 +144,26 @@ export default function Bans() {
             </button>
           </div>
         </div>
+        {poolFromPlayer(myPool, player) ? (
+          <p className="muted pool-src">
+            依 BattleTag {player!.name ?? player!.tag} 的{player!.source === 'competitive' ? '競技' : ''}遊玩時間自動帶入，每 6 小時更新；手動改過就不會再被覆蓋。
+          </p>
+        ) : player?.status === 'private' ? (
+          <div className="pool-private">
+            BattleTag {player.tag} 的<b>生涯資料沒有公開</b>，沒辦法自動帶入常用英雄。改成公開：
+            <PublicProfileSteps />
+          </div>
+        ) : (
+          !player && (
+            <p className="muted pool-src">
+              也可以
+              <button className="link" onClick={() => window.dispatchEvent(new Event(OPEN_PLAYER_MENU))}>
+                用 BattleTag 登入
+              </button>
+              ，自動帶入你競技最常玩的英雄。
+            </p>
+          )
+        )}
         {myPool.length === 0 ? (
           <p className="muted pool-empty">還沒設定。從下面點選你常玩的英雄（存在這台裝置的瀏覽器裡）。</p>
         ) : (

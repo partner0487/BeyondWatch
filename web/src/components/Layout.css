@@ -15,7 +15,8 @@
   font-size: 1.9rem;
   text-decoration: none;
 }
-.topbar nav { display: flex; gap: 0.25rem; overflow-x: auto; }
+.topbar nav { display: flex; gap: 0.25rem; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.topbar nav::-webkit-scrollbar { display: none; }
 .topbar nav a {
   padding: 0.45rem 0.9rem;
   border-radius: 6px;
@@ -29,7 +30,8 @@
 .page { max-width: 1200px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2.5rem); animation: page-in 0.5s ease both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
 
-.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.topbar-right { margin-left: auto; display: flex; flex: none; align-items: center; gap: 0.5rem; }
+.brand { flex: none; }
 .desktop-controls { display: flex; gap: 0.35rem; }
 .download-btn {
   display: inline-flex;
@@ -56,13 +58,20 @@
   background: rgb(var(--fg-rgb) / 0.04);
   color: var(--muted);
   font-size: 0.82rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 .icon-btn:hover { color: var(--strong); background: rgb(var(--fg-rgb) / 0.1); }
 .icon-btn[aria-pressed='true'] { color: var(--accent); border-color: rgba(249, 158, 26, 0.5); background: rgba(249, 158, 26, 0.12); }
-@media (max-width: 640px) {
+/* 視窗變窄時依序收起：按鈕文字 → 字標只留圖示 */
+@media (max-width: 1180px) {
+  .topbar { gap: 1rem; }
+  .topbar nav a { padding: 0.45rem 0.65rem; }
   .icon-btn span { display: none; }
   .icon-btn { padding: 0 0.5rem; }
+}
+@media (max-width: 900px) {
+  .topbar .bw-word { display: none; }
 }
 .site-footer {
   max-width: 1200px;

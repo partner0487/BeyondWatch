@@ -17,6 +17,10 @@
 }
 .btn:hover { background: rgba(249, 158, 26, 0.24); }
 .pool-empty { margin: 0.6rem 0 0; font-size: 0.88rem; }
+.pool-src { margin: 0.45rem 0 0; font-size: 0.8rem; }
+.pool-src .link { font-size: inherit; margin: 0 0.15rem; }
+.pool-private { margin-top: 0.6rem; padding: 0.6rem 0.75rem; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--warn) 9%, transparent); font-size: 0.84rem; line-height: 1.55; }
+.pool-private b { color: var(--warn); }
 .pool-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
 .chip {
   display: inline-flex;

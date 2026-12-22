@@ -2,6 +2,7 @@ import { NavLink, Outlet } from 'react-router'
 import { isDesktop } from '../lib/desktop.ts'
 import Brand from './Brand.tsx'
 import DesktopControls from './DesktopControls.tsx'
+import PlayerMenu from './PlayerMenu.tsx'
 import SettingsMenu from './SettingsMenu.tsx'
 import SoundToggle from './SoundToggle.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
@@ -11,6 +12,7 @@ const links = [
   { to: '/draft', label: '陣容推薦' },
   { to: '/heroes', label: '英雄數據' },
   { to: '/bans', label: '禁用推薦' },
+  { to: '/player', label: '玩家數據' },
 ]
 
 export default function Layout() {
@@ -28,6 +30,7 @@ export default function Layout() {
           ))}
         </nav>
         <div className="topbar-right">
+          <PlayerMenu />
           {isDesktop ? (
             <DesktopControls />
           ) : (
@@ -40,8 +43,9 @@ export default function Layout() {
               下載桌面版
             </a>
           )}
-          <ThemeToggle />
-          <SoundToggle />
+          {/* 桌面版的主題、音效收在「設定」裡 */}
+          {!isDesktop && <ThemeToggle />}
+          {!isDesktop && <SoundToggle />}
           {isDesktop && <SettingsMenu />}
         </div>
       </header>

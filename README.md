@@ -15,6 +15,8 @@
 - **陣容推薦**：依敵我陣容、地圖與點位、牌位推薦英雄（克制、配合、地圖分數、分級、官方勝率），附推薦威能
 - **英雄數據**：官方勝率、選用率、禁用率與 S～D 分級，可選牌位（含「白金+」這類區間）與地圖，點英雄看推薦威能
 - **禁用推薦**：依你的常用英雄推薦競技要禁誰
+- **BattleTag 登入**：輸入 BattleTag，自動把競技最常玩的英雄設成常用英雄，並顯示各位置牌位（生涯資料要設成公開）
+- **玩家數據**：查任何公開生涯資料的玩家，競技／快速的牌位、勝率、KDA、各職責與各英雄的時數和每 10 分鐘數據
 - 淺色／深色模式：預設跟著系統，右上角按鈕可切換
 
 **桌面版**（多了這些）
@@ -40,6 +42,7 @@
 | 克制、配合、地圖分數、英雄分級 | [Overpicker](https://overpicker.com) | 每天 |
 | 推薦原因文字 | [cyrus123456/Overwatch-2-Hero-Counters](https://github.com/cyrus123456/Overwatch-2-Hero-Counters) | 固定 commit 匯入 |
 | 威能投票 | [OWPerks](https://owperks.com/zh-TW) | 每天 |
+| 玩家常玩英雄、牌位 | [OverFast API](https://github.com/TeKrop/overfast-api)（讀暴雪官網的公開生涯資料） | 登入時、之後每 6 小時 |
 
 - GitHub Actions 每天台灣 04:00 更新，輸出到 `web/public/data/`，有變動才 commit
 - 「白金+」這類區間是本站依各牌位的場數比例估算的（官方沒有提供），見 `scraper/rank-ranges.ts`

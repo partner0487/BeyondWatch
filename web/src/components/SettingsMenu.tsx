@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isAutostart, setAutostart } from '../lib/desktop.ts'
+import { sound } from '../lib/sound.ts'
+import { theme, type ThemePref } from '../lib/theme.ts'
 import { updateVisionSettings, useVisionSettings, type VisionSettings } from '../lib/vision.ts'
 import './SettingsMenu.css'
 
@@ -9,6 +11,7 @@ async function openSamples() {
 }
 
 type Item = { key: keyof VisionSettings; label: string; hint: string }
+const THEME_LABEL: Record<ThemePref, string> = { system: '跟隨系統', light: '淺色', dark: '深色' }
 const MASTER: Item = { key: 'enabled', label: '自動偵測', hint: '辨識遊戲畫面（Tab 計分面板、禁用、預選），英雄、地圖、牌位自動填進陣容推薦' }
 const DETECT: Item[] = [
   { key: 'overlay', label: 'Tab 浮動視窗', hint: '按住 Tab、禁用投票時在遊戲上顯示推薦，單螢幕不用切出遊戲' },
@@ -25,6 +28,11 @@ export default function SettingsMenu() {
   // 開機自動啟動：狀態存在 Windows 的啟動項目，不是網頁設定
   const [autostart, setAutostartState] = useState<boolean | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  // 外觀與音效：桌面版收進這裡，上方列才不會太擠
+  const [themePref, setThemePref] = useState(theme.pref)
+  const [soundOn, setSoundOn] = useState(sound.enabled)
+  useEffect(() => theme.subscribe(setThemePref), [])
+  useEffect(() => sound.subscribe(setSoundOn), [])
 
   useEffect(() => {
     isAutostart().then(setAutostartState, () => {})
@@ -72,6 +80,21 @@ export default function SettingsMenu() {
           <h4>遊戲辨識</h4>
           {check(MASTER)}
           {DETECT.map((it) => check(it, !settings.enabled))}
+          <h4>外觀</h4>
+          <div className="set-theme seg" role="radiogroup" aria-label="主題">
+            {(['system', 'light', 'dark'] as ThemePref[]).map((p) => (
+              <button key={p} role="radio" aria-checked={themePref === p} onClick={() => theme.set(p)}>
+                {THEME_LABEL[p]}
+              </button>
+            ))}
+          </div>
+          <label className="set-item">
+            <input type="checkbox" checked={soundOn} onChange={(e) => sound.setEnabled(e.target.checked)} />
+            <span>
+              音效
+              <small>首頁大招充能、進入的聲音</small>
+            </span>
+          </label>
           <h4>一般</h4>
           {autostart !== null && (
             <label className="set-item">

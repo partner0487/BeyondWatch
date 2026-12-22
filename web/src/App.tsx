@@ -7,6 +7,7 @@ import Bans from './pages/Bans.tsx'
 import Draft from './pages/Draft.tsx'
 import Heroes from './pages/Heroes.tsx'
 import Landing from './pages/Landing.tsx'
+import Player from './pages/Player.tsx'
 
 export default function App() {
   return (
@@ -19,6 +20,8 @@ export default function App() {
           <Route path="heroes" element={<Heroes />} />
           <Route path="draft" element={<Draft />} />
           <Route path="bans" element={<Bans />} />
+          <Route path="player" element={<Player />} />
+          <Route path="player/:id" element={<Player />} />
         </Route>
       </Routes>
     </BrowserRouter>
