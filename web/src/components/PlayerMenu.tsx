@@ -25,7 +25,9 @@ export function PublicProfileSteps() {
       <a className="pm-guide" href="/guide/career-public.jpg" target="_blank" rel="noreferrer" title="開啟大圖">
         <img src="/guide/career-public.jpg" alt="遊戲內「選項 → 社交 → 隱私 → 生涯總覽隱私設定 → 公開」的位置" loading="lazy" />
       </a>
-      <p className="pm-steps-note">改完打一場再回來查，暴雪更新資料要一點時間；查不到的 BattleTag 會被記住約 10 分鐘，這段時間重查還是一樣。</p>
+      <p className="pm-steps-note">
+        改完要<b>打完一場</b>，暴雪才會更新；之後官網的生涯頁面還要再一段時間才查得到，<b>保守估計等一小時</b>再回來查。查不到的 BattleTag 會被記住約 10 分鐘，這段時間重查還是一樣。
+      </p>
     </>
   )
 }
