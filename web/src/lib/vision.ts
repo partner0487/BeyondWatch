@@ -56,8 +56,6 @@ export type PendingFace = { file: string; guess: string; src: string }
 export type VisionSettings = {
   /** 按 Tab 時辨識 */
   enabled: boolean
-  /** 辨識結果自動填進陣容推薦 */
-  autoFill: boolean
   /** 不限前景視窗（用影片測試） */
   testMode: boolean
   /** 保存每次辨識的整張畫面 */
@@ -70,7 +68,7 @@ export type VisionSettings = {
 export const SLOT_ROLES: Role[] = ['tank', 'damage', 'damage', 'support', 'support']
 
 const KEY = 'bw-vision'
-const DEFAULT_SETTINGS: VisionSettings = { enabled: true, autoFill: true, testMode: false, saveSamples: false, overlay: true }
+const DEFAULT_SETTINGS: VisionSettings = { enabled: true, testMode: false, saveSamples: false, overlay: true }
 
 export function loadSettings(): VisionSettings {
   try {
@@ -155,7 +153,7 @@ const autoTierDone: Record<string, string> = {}
 
 /**
  * 桌面版：認出這場的牌位範圍後，自動把數據切到「最低牌位+」（tierForLowest 的結果）。
- * 每一頁、每一場、每個牌位只切一次；之後手動換階級不會被拉回來。關掉「自動填入」就不切。
+ * 每一頁、每一場、每個牌位只切一次；之後手動換階級不會被拉回來。關掉「自動偵測」就不切。
  */
 export function useAutoTier(page: string, toTier: (low: string) => string, apply: (tier: string) => void) {
   const match = useVisionMatch()
@@ -165,7 +163,7 @@ export function useAutoTier(page: string, toTier: (low: string) => string, apply
   })
   useEffect(() => {
     const low = match?.rankLow
-    if (!low || !loadSettings().autoFill) return
+    if (!low || !loadSettings().enabled) return
     const key = `${match.game}|${low}`
     if (autoTierDone[page] === key) return
     autoTierDone[page] = key

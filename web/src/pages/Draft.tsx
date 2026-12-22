@@ -82,7 +82,8 @@ export default function Draft() {
   // 認出這場的牌位範圍 → 勝率自動用「最低牌位+」
   useAutoTier('draft', tierForLowest, (t) => set({ tier: t }))
   const visionAt = vision.match?.at ?? 0
-  const autoFill = vision.settings.autoFill
+  // 自動偵測開著就自動填入陣容（不再分開設定）
+  const autoFill = vision.settings.enabled
   const filledGame = useRef(0)
   useEffect(() => {
     const m = vision.match

@@ -17,7 +17,7 @@ export default function VisionNav() {
       onVisionMatch((m) => {
         const s = loadSettings()
         const want = m.phase === 'ban' || (s.overlay && m.board)
-        if (!s.autoFill || !want || sent.current === m.game) return
+        if (!s.enabled || !want || sent.current === m.game) return
         sent.current = m.game
         if (window.location.pathname !== '/draft') navigate('/draft')
       }),

@@ -9,9 +9,8 @@ async function openSamples() {
 }
 
 type Item = { key: keyof VisionSettings; label: string; hint: string }
-const MASTER: Item = { key: 'enabled', label: '自動偵測', hint: '按住 Tab 看計分面板時辨識雙方英雄、地圖、牌位；禁用、預選畫面也會自動看' }
+const MASTER: Item = { key: 'enabled', label: '自動偵測', hint: '辨識遊戲畫面（Tab 計分面板、禁用、預選），英雄、地圖、牌位自動填進陣容推薦' }
 const DETECT: Item[] = [
-  { key: 'autoFill', label: '自動填入陣容', hint: '辨識到的英雄、地圖、牌位直接填進陣容推薦' },
   { key: 'overlay', label: 'Tab 浮動視窗', hint: '按住 Tab、禁用投票時在遊戲上顯示推薦，單螢幕不用切出遊戲' },
 ]
 const DEBUG: Item[] = [
