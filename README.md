@@ -32,6 +32,8 @@
 
 ![英雄數據](docs/screenshots/heroes.png)
 
+![玩家數據](docs/screenshots/player.png)
+
 自動辨識只支援 16:9、遊戲畫面填滿整個螢幕（全螢幕或無邊框視窗；要用「置頂」蓋在遊戲上得用無邊框視窗）。
 
 ## 資料來源
