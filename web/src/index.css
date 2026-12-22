@@ -21,6 +21,7 @@
   --warn: #ffcf7a;
   --sunken: rgba(0, 0, 0, 0.22);
   --shadow: rgba(0, 0, 0, 0.5);
+  --logo: url(/favicon.svg);
 
   color-scheme: dark;
 }
@@ -45,6 +46,7 @@ html[data-theme='light']:not(.is-overlay) {
   --warn: #a5650a;
   --sunken: rgba(15, 23, 42, 0.04);
   --shadow: rgba(15, 23, 42, 0.16);
+  --logo: url(/favicon-light.svg);
 
   color-scheme: light;
 }

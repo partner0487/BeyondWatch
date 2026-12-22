@@ -1,6 +1,6 @@
 [package]
 name = "beyondwatch"
-version = "0.1.16"
+version = "0.1.17"
 description = "BeyondWatch 桌面版：鬥陣特攻陣容、數據與禁用推薦"
 edition = "2024"
 rust-version = "1.92"

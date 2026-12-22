@@ -1,6 +1,7 @@
 /* 字標：Teko 斜體 */
 .bw-brand { display: inline-flex; align-items: center; gap: 0.35em; line-height: 1; }
-.bw-brand img { width: 1.15em; height: 1.15em; flex: none; }
+/* 圖示跟著主題換：--logo 定義在 index.css */
+.bw-logo { width: 1.15em; height: 1.15em; flex: none; background: var(--logo) center / contain no-repeat; }
 .bw-word {
   display: inline-block;
   font-family: 'Teko', sans-serif;

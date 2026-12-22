@@ -24,7 +24,7 @@
   line-height: 0.9;
   text-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
 }
-.landing-title h1 .bw-brand img { width: 0.95em; height: 0.95em; filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.5)); }
+.landing-title h1 .bw-logo { width: 0.95em; height: 0.95em; filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.5)); }
 .landing-title p { margin: 0.6rem 0 0; color: var(--muted); letter-spacing: 0.25em; font-size: clamp(0.8rem, 1.6vw, 1rem); }
 
 .landing-ult { display: grid; justify-items: center; gap: 1.1rem; padding-bottom: clamp(1.5rem, 6vh, 4rem); }

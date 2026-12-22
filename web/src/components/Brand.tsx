@@ -4,7 +4,7 @@ import './Brand.css'
 export default function Brand({ className = '', icon = true }: { className?: string; icon?: boolean }) {
   return (
     <span className={`bw-brand ${className}`}>
-      {icon && <img src="/favicon.svg" alt="" draggable={false} />}
+      {icon && <span className="bw-logo" aria-hidden="true" />}
       <span className="bw-word">
         BEYOND<b>WATCH</b>
       </span>
