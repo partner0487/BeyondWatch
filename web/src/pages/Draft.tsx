@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { opTierKey, RANK_NAME, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL, tierForLowest } from '../data/labels.ts'
+import { opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL, tierForLowest } from '../data/labels.ts'
+import { RankRange } from '../components/RankRange.tsx'
 import {
   loadMeta,
   loadOverpicker,
@@ -276,8 +277,7 @@ export default function Draft() {
     if (m.point && op.points?.[map]?.mode === 'control' && !letterToPoint(map, m.point)) learnLetter(map, m.point, value)
   }
   const rankLow = vision.match?.rankLow
-  const rankNote = rankLow ? `（這場牌位 ${RANK_NAME[rankLow]} – ${RANK_NAME[vision.match?.rankHigh ?? ''] ?? '?'}）` : ''
-  const statsLabel = (map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`) + rankNote
+  const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
 
   return (
     <section className="draft">
@@ -324,6 +324,11 @@ export default function Draft() {
             <h2>{effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '推薦英雄'}</h2>
             <p className="muted">
               勝率：{REGION_LABEL[region]}競技，{statsLabel}
+              {rankLow && (
+                <>
+                  （這場牌位 <RankRange low={rankLow} high={vision.match?.rankHigh} />）
+                </>
+              )}
               {!effectiveRole && '　‧　選「我要玩」或排滿 4 位隊友，就只看你那個位置'}
             </p>
           </div>

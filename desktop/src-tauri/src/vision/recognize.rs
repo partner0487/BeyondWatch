@@ -14,7 +14,9 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use super::img::{Features, Rgb, Rgba, Template, coarse_score, ncc_max, ncc_max_in, portrait_features, ring_score, slot_features};
+use super::img::{
+  Features, Rgb, Rgba, Template, coarse_score, ncc_argmax_in, ncc_map, ncc_max_in, portrait_features, ring_score, slot_features,
+};
 
 pub const PACK: &[u8] = include_bytes!("../../assets/vision.pack");
 
@@ -69,8 +71,51 @@ pub struct Db {
   pub face2d_count: HashMap<String, usize>,
   /// 控制點字母模板
   pub letters: super::point::Letters,
-  /// 牌位徽章（計分面板右上角「對戰排名範圍」）：(牌位英文名, 模板)
-  ranks: Vec<(String, Template)>,
+  /// 牌位徽章（計分面板右上角「對戰排名範圍」）
+  ranks: Vec<RankTpl>,
+}
+
+/// 牌位徽章模板：除了形狀，也記下徽章本身（夠亮的像素）的平均顏色，
+/// 白金、碧綠、鑽石形狀很像，要靠顏色（銀白、綠、青藍）分開
+struct RankTpl {
+  tier: String,
+  t: Template,
+  /// 縮成一半的模板：先在半解析度粗找位置，再用原尺寸在附近細找（整條全解析度要 0.8 秒，太慢）
+  small: Template,
+  /// 徽章本身的像素（RGB 最大值 > 90；其餘是背景）
+  mask: Vec<bool>,
+  /// 那些像素的平均顏色，正規化成 R+G+B = 1
+  chroma: [f64; 3],
+}
+
+impl RankTpl {
+  fn new(tier: String, im: &Rgb) -> Self {
+    let mask: Vec<bool> = im.d.chunks_exact(3).map(|p| p.iter().copied().max().unwrap_or(0) > 90).collect();
+    let chroma = masked_chroma(im, &mask, 0, 0, im.w).unwrap_or([1.0 / 3.0; 3]);
+    Self {
+      tier,
+      t: Template::new(im),
+      small: Template::new(&im.resize(im.w / 2, im.h / 2)),
+      mask,
+      chroma,
+    }
+  }
+}
+
+/// im 裡左上角 (ox, oy)、寬 w 的範圍，只取 mask 為真的像素，算平均顏色（R+G+B = 1）
+fn masked_chroma(im: &Rgb, mask: &[bool], ox: usize, oy: usize, w: usize) -> Option<[f64; 3]> {
+  let mut s = [0f64; 3];
+  let mut n = 0;
+  for (k, _) in mask.iter().enumerate().filter(|(_, m)| **m) {
+    let (x, y) = (ox + k % w, oy + k / w);
+    let i = (y * im.w + x) * 3;
+    for c in 0..3 {
+      s[c] += im.d[i + c] as f64;
+    }
+    n += 1;
+  }
+  let t: f64 = s.iter().sum();
+  (n > 0 && t > 0.0).then(|| [s[0] / t, s[1] / t, s[2] / t])
 }
 
 /// 轉灰階（三個通道都放亮度，方便沿用同一套比對）
@@ -204,7 +249,7 @@ impl Db {
             db.letters.add(ch, g.as_raw(), g.width() as usize, g.height() as usize);
           }
         }
-        Some("rank") => db.ranks.push((id, Template::new(&Rgb::from_image(&im.to_rgb8())))),
+        Some("rank") => db.ranks.push(RankTpl::new(id, &Rgb::from_image(&im.to_rgb8()))),
         Some("dead") => db.skulls.extend(Mask::skull_scales(&Rgb::from_image(&im.to_rgb8()))),
         Some("unknown") => {
           let u = Rgb::from_image(&im.to_rgb8());
@@ -353,11 +398,31 @@ pub struct RankRange {
   pub scores: [f64; 2],
 }
 
-/// 「對戰排名範圍：[最低] – [最高]」兩個徽章的搜尋框（1080p 左上角；徽章 54×46 在框裡左右上下各留一點空間）。
-/// 只看徽章，不含下面的段位數字。只有一個人的牌位時（例如剛開場還沒載入）右邊是空的，不採用
-const RANK_BOX: [(f64, f64); 2] = [(1741.0, 79.0), (1818.0, 80.0)];
-const RANK_BOX_SIZE: (usize, usize) = (78, 62);
-const RANK_MIN: f64 = 0.93;
+/// 「對戰排名範圍：[最低] – [最高]」：在右上角這條範圍（1080p：左上角 x, y、寬、高）裡找最像的兩個徽章，
+/// 左邊的是最低、右邊的是最高。只看徽章，不含下面的段位數字。
+/// 宗師、王者、前 500 名的徽章比較寬，位置不一定固定，所以整條搜尋
+const RANK_STRIP: (f64, f64, usize, usize) = (1660.0, 70.0, 250, 80);
+/// 形狀相似度門檻
+const RANK_MIN: f64 = 0.85;
+/// 分數 = 形狀相似度 − 顏色差 × K；最像的牌位要比同位置第二像的「別的牌位」高出這麼多才採用
+const RANK_MARGIN: f64 = 0.08;
+const RANK_CHROMA_K: f64 = 3.0;
+/// 找第二個徽章時，第一個徽章中心左右這麼多 px 內不找
+const RANK_BLOCK: i64 = 25;
+/// 中心相差這麼多 px 內算「同一個位置」（比 margin 用）
+const RANK_SAME: i64 = 20;
+
+/// 右上角找到的一個徽章
+#[derive(Clone, Debug)]
+pub struct RankHit {
+  pub tier: String,
+  /// 徽章中心（1080p 的 x）
+  pub x: i64,
+  /// 形狀相似度
+  pub score: f64,
+  /// 加上顏色後，比同位置第二像的別的牌位高多少
+  pub margin: f64,
+}
 
 impl std::fmt::Debug for Rgb {
   fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -587,43 +652,84 @@ pub fn analyze(db: &Db, frame: &Rgb) -> Option<Board> {
   })
 }
 
-/// 讀右上角的牌位範圍：兩個徽章都要認得出來（分數夠高）才回傳
+/// 讀右上角的牌位範圍：兩個徽章都要認得出來（形狀夠像、和別的牌位分得開）才回傳
 pub fn read_rank_range(db: &Db, v: &View) -> Option<RankRange> {
-  if db.ranks.is_empty() {
+  let hits = rank_hits(db, v);
+  if hits.len() < 2 || hits.iter().any(|h| h.score < RANK_MIN || h.margin < RANK_MARGIN) {
     return None;
   }
-  let read = |(x, y): (f64, f64)| -> (Option<String>, f64) {
-    let win = v.get(x, y, RANK_BOX_SIZE.0, RANK_BOX_SIZE.1);
-    let mut best: (Option<&str>, f64) = (None, -1.0);
-    for (tier, t) in &db.ranks {
-      let s = ncc_max(&win, t);
-      if s > best.1 {
-        best = (Some(tier), s);
-      }
-    }
-    (best.0.filter(|_| best.1 >= RANK_MIN).map(String::from), best.1)
-  };
-  let (low, s0) = read(RANK_BOX[0]);
-  let (high, s1) = read(RANK_BOX[1]);
   Some(RankRange {
-    low: low?,
-    high: high?,
-    scores: [s0, s1],
+    low: hits[0].tier.clone(),
+    high: hits[1].tier.clone(),
+    scores: [hits[0].score, hits[1].score],
   })
 }
 
-/// 除錯用：兩個徽章最像哪個牌位、分數多少（不管門檻）
-pub fn rank_scores(db: &Db, v: &View) -> Vec<(String, f64)> {
-  RANK_BOX
-    .iter()
-    .map(|&(x, y)| {
-      let win = v.get(x, y, RANK_BOX_SIZE.0, RANK_BOX_SIZE.1);
-      db.ranks
+/// 右上角最像的兩個徽章（不管門檻，依 x 由左到右）
+pub fn rank_hits(db: &Db, v: &View) -> Vec<RankHit> {
+  if db.ranks.is_empty() {
+    return vec![];
+  }
+  let (sx, sy, sw, sh) = RANK_STRIP;
+  let st = v.get(sx, sy, sw, sh);
+  let half_st = st.resize(sw / 2, sh / 2);
+  let maps: Vec<_> = db.ranks.iter().map(|r| ncc_map(&half_st, &r.small)).collect();
+  let mut blocked: Vec<i64> = vec![];
+  let mut hits = vec![];
+  for _ in 0..2 {
+    // 每個牌位最好的 (分數, 形狀相似度, 中心 x)
+    let mut cands: Vec<(&str, f64, f64, i64)> = vec![];
+    for (r, (cols, _, m)) in db.ranks.iter().zip(&maps) {
+      let half = (r.t.w / 2) as i64;
+      let best = m
         .iter()
-        .map(|(tier, t)| (tier.clone(), ncc_max(&win, t)))
-        .fold((String::new(), -1.0), |a, b| if b.1 > a.1 { b } else { a })
-    })
-    .collect()
+        .enumerate()
+        .filter(|(i, _)| {
+          let cx = 2 * (i % cols) as i64 + half;
+          blocked.iter().all(|b| !(-RANK_BLOCK..RANK_BLOCK).contains(&(cx - b)))
+        })
+        .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal));
+      let Some((i, _)) = best else { continue };
+      // 半解析度的位置放大回原尺寸，左右上下 2 px 內細找
+      let (gx, gy) = (2 * (i % cols), 2 * (i / cols));
+      let (s, ox, oy) = ncc_argmax_in(&st, &r.t, (gx.saturating_sub(2), gx + 2), (gy.saturating_sub(2), gy + 2));
+      if ox + r.t.w > st.w || oy + r.t.h > st.h {
+        continue;
+      }
+      let Some(c) = masked_chroma(&st, &r.mask, ox, oy, r.t.w) else {
+        continue;
+      };
+      let d = db
+        .ranks
+        .iter()
+        .filter(|o| o.tier == r.tier)
+        .map(|o| (0..3).map(|k| (c[k] - o.chroma[k]).abs()).sum::<f64>())
+        .fold(f64::INFINITY, f64::min);
+      let adj = s - RANK_CHROMA_K * d;
+      let cx = ox as i64 + half;
+      match cands.iter_mut().find(|c| c.0 == r.tier) {
+        Some(c) if adj > c.1 => *c = (&r.tier, adj, s, cx),
+        Some(_) => {}
+        None => cands.push((&r.tier, adj, s, cx)),
+      }
+    }
+    cands.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+    let Some(&(tier, adj, score, cx)) = cands.first() else { break };
+    let other = cands[1..]
+      .iter()
+      .filter(|c| (c.3 - cx).abs() < RANK_SAME)
+      .map(|c| c.1)
+      .fold(-1.0, f64::max);
+    hits.push(RankHit {
+      tier: tier.to_string(),
+      x: sx as i64 + cx,
+      score,
+      margin: adj - other,
+    });
+    blocked.push(cx);
+  }
+  hits.sort_by_key(|h| h.x);
+  hits
 }
 
 /// 「選擇偏好的英雄」（預選）畫面

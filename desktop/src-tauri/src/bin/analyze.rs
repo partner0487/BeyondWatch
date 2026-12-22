@@ -135,10 +135,13 @@ fn main() {
                 .join(" ")
             };
             println!("  roles: {} | {}", r(&rz::ALLY_Y), r(&rz::ENEMY_Y));
+            let t = std::time::Instant::now();
+            let hits = rz::rank_hits(&db, &v);
             println!(
-              "  rank : {:?} 最像 {:?}",
+              "  rank : {:?} 最像 {:?} ({:?})",
               b.rank.as_ref().map(|r| (&r.low, &r.high)),
-              rz::rank_scores(&db, &v)
+              hits,
+              t.elapsed()
             );
           }
         }

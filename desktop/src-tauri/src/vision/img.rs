@@ -198,10 +198,54 @@ pub fn ncc_max(img: &Rgb, t: &Template) -> f64 {
   ncc_max_in(img, t, (0, img.w - t.w), (0, img.h - t.h))
 }
 
+/// 每個位置的分數圖：回傳 (欄數, 列數, 分數)，分數 [oy * 欄數 + ox] 是模板左上角放在 (ox, oy) 的相似度
+pub fn ncc_map(img: &Rgb, t: &Template) -> (usize, usize, Vec<f32>) {
+  if t.w > img.w || t.h > img.h || t.norm < 1e-6 {
+    return (0, 0, vec![]);
+  }
+  let (cols, rows) = (img.w - t.w + 1, img.h - t.h + 1);
+  let n = (t.w * t.h) as f64;
+  let mut out = Vec::with_capacity(cols * rows);
+  for oy in 0..rows {
+    for ox in 0..cols {
+      let mut sum = [0f64; 3];
+      let mut sq = [0f64; 3];
+      let mut cross = 0f64;
+      let mut k = 0;
+      for y in 0..t.h {
+        let row = ((oy + y) * img.w + ox) * 3;
+        for x in 0..t.w {
+          let i = row + x * 3;
+          for c in 0..3 {
+            let p = img.d[i + c] as f64;
+            sum[c] += p;
+            sq[c] += p * p;
+            cross += p * t.v[k] as f64;
+            k += 1;
+          }
+        }
+      }
+      let var: f64 = (0..3).map(|c| sq[c] - sum[c] * sum[c] / n).sum();
+      out.push(if var <= 1e-6 {
+        -1.0
+      } else {
+        (cross / (var.sqrt() * t.norm)) as f32
+      });
+    }
+  }
+  (cols, rows, out)
+}
+
 /// 只在左上角 x∈xr、y∈yr（含端點）的範圍內找：位置大致固定時快很多
 pub fn ncc_max_in(img: &Rgb, t: &Template, xr: (usize, usize), yr: (usize, usize)) -> f64 {
+  ncc_argmax_in(img, t, xr, yr).0
+}
+
+/// 同 ncc_max_in，另外回傳最像的位置（左上角 x, y）
+pub fn ncc_argmax_in(img: &Rgb, t: &Template, xr: (usize, usize), yr: (usize, usize)) -> (f64, usize, usize) {
+  let mut at = (xr.0, yr.0);
   if t.w > img.w || t.h > img.h || t.norm < 1e-6 {
-    return -1.0;
+    return (-1.0, at.0, at.1);
   }
   let n = (t.w * t.h) as f64;
   let mut best = -1.0f64;
@@ -232,10 +276,11 @@ pub fn ncc_max_in(img: &Rgb, t: &Template, xr: (usize, usize), yr: (usize, usize
       let r = cross / (var.sqrt() * t.norm);
       if r > best {
         best = r;
+        at = (ox, oy);
       }
     }
   }
-  best
+  (best, at.0, at.1)
 }
 
 // ---------------------------------------------------------------------------

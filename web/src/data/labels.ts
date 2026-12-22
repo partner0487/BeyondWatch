@@ -36,14 +36,14 @@ export const TIER_LABEL: Record<string, string> = {
 }
 
 /** 牌位中文名（含網站統計沒有單獨分開的王者） */
-export const RANK_NAME: Record<string, string> = { ...TIER_LABEL, Grandmaster: '宗師', Champion: '王者' }
+export const RANK_NAME: Record<string, string> = { ...TIER_LABEL, Grandmaster: '宗師', Champion: '王者', Top500: '前 500 名' }
 
 /**
  * 這場最低牌位 → 數據用哪個階級：有「X+」區間就用（黃金～大師）；
- * 青銅、白銀最低時幾乎所有人都在範圍內，用所有階級；宗師、王者只有「宗師及王者」
+ * 青銅、白銀最低時幾乎所有人都在範圍內，用所有階級；宗師、王者、前 500 名只有「宗師及王者」
  */
 export function tierForLowest(low: string): string {
-  if (low === 'Grandmaster' || low === 'Champion') return 'Grandmaster'
+  if (low === 'Grandmaster' || low === 'Champion' || low === 'Top500') return 'Grandmaster'
   if (`${low}+` in TIER_LABEL) return `${low}+`
   return 'All'
 }
