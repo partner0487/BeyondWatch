@@ -20,8 +20,8 @@ export type OverlayData = {
   /** 「推薦你玩的輸出」或「推薦英雄」 */
   heading: string
   recs: OverlayHero[]
-  /** 自己正在玩的英雄與票數最高的威能 */
-  current: { name: string; portrait: string; color: string; minor: OverlayPerk | null; major: OverlayPerk | null } | null
+  /** 自己正在玩的英雄與它的威能（次要、主要各兩個，照 OWPerks 的上下順序＝左右） */
+  current: { name: string; portrait: string; color: string; minor: OverlayPerk[]; major: OverlayPerk[] } | null
 }
 
 const KEY = 'bw-overlay'

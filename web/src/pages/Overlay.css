@@ -40,9 +40,18 @@ html.is-overlay { font-size: calc(100vw / 20.5); }
 .ov-score.neg { color: #e0565b; }
 .ov-summary { display: block; color: #aab3c5; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-cur { width: 1.4rem; height: 1.4rem; border-radius: 50%; object-fit: cover; }
-.ov-perk { display: flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0; }
-.ov-perk-type { width: 1.9rem; color: #8c96ab; font-size: 0.72rem; }
-.ov-perk img { width: 1.5rem; height: 1.5rem; object-fit: contain; }
-.ov-perk-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ov-perk-pct { color: #f99e1a; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.82rem; }
+.ov-perk-row { display: flex; align-items: center; gap: 0.35rem; }
+.ov-perk-row + .ov-perk-row { margin-top: 0.3rem; }
+.ov-perk-type { width: 1.6rem; flex: none; color: #8c96ab; font-size: 0.68rem; }
+.ov-perk-pair { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+.ov-perk { position: relative; display: flex; align-items: center; gap: 0.3rem; min-width: 0; padding: 0.25rem 0.3rem 0.35rem; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 0.35rem; background: rgba(255, 255, 255, 0.04); overflow: hidden; }
+.ov-perk.best { border-color: rgba(249, 158, 26, 0.55); background: rgba(249, 158, 26, 0.1); }
+.ov-perk.dim { opacity: 0.42; filter: grayscale(1); }
+.ov-perk img { width: 1.3rem; height: 1.3rem; flex: none; object-fit: contain; }
+.ov-perk-text { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.ov-perk-name { font-size: 0.74rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ov-perk-pct { color: #f99e1a; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 0.68rem; }
+.ov-perk.dim .ov-perk-pct { color: #aab3c5; }
+.ov-perk-bar { position: absolute; left: 0; bottom: 0; height: 0.12rem; background: #f99e1a; }
+.ov-perk.dim .ov-perk-bar { background: #8c96ab; }
 .ov-empty { margin: auto 0; color: #aab3c5; font-size: 0.82rem; text-align: center; }

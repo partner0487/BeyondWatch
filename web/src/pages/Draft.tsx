@@ -239,8 +239,7 @@ export default function Draft() {
       ? recs.slice(0, TOP_N)
       : ROLE_ORDER.map((r) => recs.find((x) => x.hero.role === r)).filter((x): x is Recommendation => !!x)
     const hp = current ? perks?.heroes[current.id] : undefined
-    const topPerk = (ps?: Perk[]) => (ps?.length ? ps.reduce((a, b) => (b.pct > a.pct ? b : a)) : null)
-    const slim = (p: Perk | null) => (p ? { id: p.id, name: p.name, pct: p.pct } : null)
+    const slim = (ps?: Perk[]) => (ps ?? []).map((p) => ({ id: p.id, name: p.name, pct: p.pct }))
     sendOverlay({
       title: mName ? (point ? `${mName}・${pointShort(point)}` : mName) : '',
       heading: effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '各位置推薦',
@@ -257,7 +256,7 @@ export default function Draft() {
           .join('、'),
       })),
       current: current
-        ? { name: current.name, portrait: current.portrait, color: current.color, minor: slim(topPerk(hp?.minor)), major: slim(topPerk(hp?.major)) }
+        ? { name: current.name, portrait: current.portrait, color: current.color, minor: slim(hp?.minor), major: slim(hp?.major) }
         : null,
     })
   })

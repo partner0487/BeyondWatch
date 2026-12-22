@@ -71,28 +71,42 @@ export default function Overlay() {
           </ol>
         </section>
       )}
-      {data.current && (data.current.minor || data.current.major) && (
+      {data.current && (perkList(data.current.minor).length > 0 || perkList(data.current.major).length > 0) && (
         <section style={{ '--hero': data.current.color } as CSSProperties}>
           <h3>
             <img className="ov-cur" src={data.current.portrait} alt="" />
             {data.current.name} 推薦威能
           </h3>
-          <PerkLine label="次要" p={data.current.minor} />
-          <PerkLine label="主要" p={data.current.major} />
+          <PerkRow label="次要" ps={perkList(data.current.minor)} />
+          <PerkRow label="主要" ps={perkList(data.current.major)} />
         </section>
       )}
     </div>
   )
 }
 
-function PerkLine({ label, p }: { label: string; p: OverlayPerk | null }) {
-  if (!p) return null
+/** 舊版存在 localStorage 的是單一個威能（不是陣列），當作沒有 */
+const perkList = (ps: OverlayPerk[] | OverlayPerk | null | undefined): OverlayPerk[] => (Array.isArray(ps) ? ps : [])
+
+/** 一層威能：兩個左右並排（OWPerks 上面的在左），票數較低的暗掉 */
+function PerkRow({ label, ps }: { label: string; ps: OverlayPerk[] }) {
+  if (!ps.length) return null
+  const best = Math.max(...ps.map((p) => p.pct))
   return (
-    <div className="ov-perk">
+    <div className="ov-perk-row">
       <span className="ov-perk-type">{label}</span>
-      <img src={perkIcon(p.id)} alt="" />
-      <span className="ov-perk-name">{p.name}</span>
-      <span className="ov-perk-pct">{p.pct}%</span>
+      <div className="ov-perk-pair">
+        {ps.map((p) => (
+          <div key={p.id} className={`ov-perk${p.pct < best ? ' dim' : ' best'}`}>
+            <img src={perkIcon(p.id)} alt="" />
+            <div className="ov-perk-text">
+              <span className="ov-perk-name">{p.name}</span>
+              <span className="ov-perk-pct">{p.pct}%</span>
+            </div>
+            <span className="ov-perk-bar" style={{ width: `${p.pct}%` }} />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
