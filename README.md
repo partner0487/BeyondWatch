@@ -44,6 +44,7 @@
 | 克制、配合、地圖分數、英雄分級 | [Overpicker](https://overpicker.com) | 每天 |
 | 推薦原因文字 | [cyrus123456/Overwatch-2-Hero-Counters](https://github.com/cyrus123456/Overwatch-2-Hero-Counters) | 固定 commit 匯入 |
 | 威能投票 | [OWPerks](https://owperks.com/zh-TW) | 每天 |
+| 計分面板頭像模板（辨識用） | [Overwatch Fandom Wiki](https://overwatch.fandom.com/wiki/Category:Overwatch_2_hero_icons) | 新英雄出來時手動更新 |
 | 玩家常玩英雄、牌位 | [OverFast API](https://github.com/TeKrop/overfast-api)（讀暴雪官網的公開生涯資料） | 登入時、之後每 6 小時 |
 
 - GitHub Actions 每天台灣 04:00 更新，輸出到 `web/public/data/`，有變動才 commit
@@ -96,12 +97,13 @@ gh release create vX.Y.Z ../web/public/download/BeyondWatch-setup.exe src-tauri/
 
 ```bash
 python vision/rank_badges.py                  # 從 vision/rank_badges.png 裁牌位徽章
+python vision/fandom_faces.py --pack          # 從 Fandom Wiki 下載 2D 頭像、合成計分面板頭像模板並更新模板包（新英雄出來重跑）
 python vision/build_assets.py Rank_ref.mp4    # 重建 desktop/src-tauri/assets/vision.pack（參考錄影不進 git）
 cd desktop/src-tauri
 cargo run --release --bin analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖
 ```
 
-模板來源：`vision/faces/`（計分面板頭像，`unknown__*` 是還沒選英雄的「?」）、`vision/cards/`（選角卡）、`vision/ranks/`（牌位徽章）。
+模板來源：`vision/faces/`（計分面板頭像，`unknown__*` 是還沒選英雄的「?」，`*__fandom-*` 是用 Wiki 頭像合成的）、`vision/cards/`（選角卡）、`vision/ranks/`（牌位徽章）。
 除錯紀錄在 `%TEMP%\beyondwatch-vision.log`，學到的頭像和保存的截圖在 `%APPDATA%\app.beyondwatch.desktop\vision\`。
 「設定」的除錯區有測試模式（不限前景視窗，可對著錄影測）和保存截圖；認不出的頭像會出現在陣容推薦頁的「教它認英雄」。
 

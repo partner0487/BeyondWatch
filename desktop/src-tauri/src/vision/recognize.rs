@@ -57,9 +57,10 @@ const PRE_MIN: f64 = 0.8; // 選角卡縮到這個大小時，和計分面板上
 
 pub struct Db {
   cards: Vec<(String, Template)>,
-  faces2d: Vec<(String, Template)>,
+  /// 第三欄：只用在哪一隊（Some(true)＝我方藍底、Some(false)＝敵方紅底；Fandom 合成的模板才有），None＝兩隊都用
+  faces2d: Vec<(String, Template, Option<bool>)>,
   /// 同一批 2D 頭像的灰階版：陣亡的人頭像會變灰，彩色比不到時用來認出「是這隻、只是陣亡了」
-  faces2d_gray: Vec<(String, Template)>,
+  faces2d_gray: Vec<(String, Template, Option<bool>)>,
   faces3d: Vec<(String, Features)>,
   unknown: Vec<Template>,
   /// 選角卡縮成預選畫面左邊頭像的一半大小（比對用半解析度，比較快）
@@ -251,7 +252,14 @@ impl Db {
           let g = full.resize(GRID_CARD / 2, GRID_CARD / 2);
           db.grid_cards.push((id, Template::center(&g, 0.2, 0.2, 0.8, 0.8)));
         }
-        Some("face2d") => db.add_face(&id, &Rgb::from_image(&im.to_rgb8())),
+        Some("face2d") => {
+          let team = match it["team"].as_str() {
+            Some("ally") => Some(true),
+            Some("enemy") => Some(false),
+            _ => None,
+          };
+          db.add_face_team(&id, &Rgb::from_image(&im.to_rgb8()), team)
+        }
         Some("face3d") => db.faces3d.push((id, portrait_features(&Rgba::from_image(&im.to_rgba8())))),
         Some("letter") => {
           let g = im.to_luma8();
@@ -273,8 +281,12 @@ impl Db {
   }
 
   pub fn add_face(&mut self, id: &str, slot: &Rgb) {
-    self.faces2d.push((id.to_string(), face_template(slot)));
-    self.faces2d_gray.push((id.to_string(), face_template(&gray(slot))));
+    self.add_face_team(id, slot, None);
+  }
+
+  fn add_face_team(&mut self, id: &str, slot: &Rgb, team: Option<bool>) {
+    self.faces2d.push((id.to_string(), face_template(slot), team));
+    self.faces2d_gray.push((id.to_string(), face_template(&gray(slot)), team));
     *self.face2d_count.entry(id.to_string()).or_default() += 1;
   }
 
@@ -448,6 +460,8 @@ impl std::fmt::Debug for Rgb {
 const UNKNOWN_MIN: f64 = 0.9;
 const RING_MIN: f64 = 0.55;
 const FACE2D_SURE: f64 = 0.75;
+/// 實際截圖的模板到這個分數就不再比 Fandom 合成的模板
+const FACE2D_FAST: f64 = 0.85;
 const BAN_MIN: f64 = 0.7;
 const SKULL_MIN: f64 = 0.75;
 const GRAY_DEAD: f64 = 0.75;
@@ -481,8 +495,8 @@ fn blank_slot(slot: &Rgb) -> bool {
   sum / n < 1.5
 }
 
-/// role 是這一列的職責（列左邊的圖示）；None＝看不到圖示，所有英雄都比
-pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
+/// role 是這一列的職責（列左邊的圖示）；None＝看不到圖示，所有英雄都比。ally：這格在我方（藍底）還是敵方（紅底）
+pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>, ally: bool) -> Slot {
   let mk = |state, hero: Option<String>, score: f64, margin: f64, source, image| Slot {
     state,
     hero,
@@ -499,17 +513,24 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
   }
   let dead = ring_score(&slot) > RING_MIN;
   let ok_role = |id: &str| role.is_none() || db.role(id) == role;
+  let ok_team = |team: &Option<bool>| team.is_none_or(|t| t == ally);
 
   // 1) 2D 頭像（精準）
+  // 先比實際截圖收集的模板（team 是 None）；已經很像就不用再比 Fandom 合成的模板，省一半時間
   let mut best2d: HashMap<&str, f64> = HashMap::new();
-  for (id, t) in &db.faces2d {
-    if !ok_role(id) {
-      continue;
+  for fandom in [false, true] {
+    if fandom && best2d.values().any(|&s| s >= FACE2D_FAST) {
+      break;
     }
-    let s = ncc_max_in(&slot, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4));
-    let e = best2d.entry(id.as_str()).or_insert(-1.0);
-    if s > *e {
-      *e = s;
+    for (id, t, team) in &db.faces2d {
+      if team.is_some() != fandom || !ok_role(id) || !ok_team(team) {
+        continue;
+      }
+      let s = ncc_max_in(&slot, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4));
+      let e = best2d.entry(id.as_str()).or_insert(-1.0);
+      if s > *e {
+        *e = s;
+      }
     }
   }
   let r2 = rank(best2d.into_iter().map(|(k, v)| (v, k.to_string())).collect());
@@ -527,8 +548,8 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
   let (gray_best, gray_id) = db
     .faces2d_gray
     .iter()
-    .filter(|(id, _)| ok_role(id))
-    .map(|(id, t)| {
+    .filter(|(id, _, team)| ok_role(id) && ok_team(team))
+    .map(|(id, t, _)| {
       (
         ncc_max_in(&g, t, (FACE_X.0 - 4, FACE_X.0 + 4), (FACE_Y.0 - 4, FACE_Y.0 + 4)),
         id.as_str(),
@@ -670,8 +691,8 @@ pub fn analyze(db: &Db, frame: &Rgb) -> Option<Board> {
   // 快速對戰的敵方列沒有圖示 → 不限職責
   let roles = |ys: &[f64; 5]| fill_role(ys.map(|y| row_role(&v, left, y)));
   let (ra, re) = (roles(&ALLY_Y), roles(&ENEMY_Y));
-  let ally: Vec<Slot> = ALLY_Y.iter().zip(ra).map(|(&y, r)| match_slot(db, slot(y), r)).collect();
-  let enemy: Vec<Slot> = ENEMY_Y.iter().zip(re).map(|(&y, r)| match_slot(db, slot(y), r)).collect();
+  let ally: Vec<Slot> = ALLY_Y.iter().zip(ra).map(|(&y, r)| match_slot(db, slot(y), r, true)).collect();
+  let enemy: Vec<Slot> = ENEMY_Y.iter().zip(re).map(|(&y, r)| match_slot(db, slot(y), r, false)).collect();
   // 自己那一列底色比較亮
   let bright: Vec<f64> = ALLY_Y
     .iter()

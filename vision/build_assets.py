@@ -3,7 +3,8 @@
 來源：
 - 參考影片（Rank_ref.mp4，不進 git）：禁用投票畫面的英雄格子（遊戲內「選角卡」畫風，51 隻，用來辨識被禁英雄）、
   計分面板的 2D 頭像（影片裡出現過的英雄）、未知敵人的「?」
-- vision/faces/*.png：實際遊戲截圖切下來的計分面板頭像（72×66，檔名「英雄id__來源.png」），
+- vision/faces/*.png：實際遊戲截圖切下來的計分面板頭像（72×66，檔名「英雄id__來源.png」）；
+  __fandom-ally／__fandom-enemy 是 fandom_faces.py 用 Fandom Wiki 的 2D 頭像合成的（表頭標 src=fandom、team），
   台服客戶端陣亡時頭像換成骷髏頭，檔名 dead__*.png；選角時還沒選的隊友是藍底問號、還沒看到的敵人是紅底問號，檔名 unknown__*.png
 - vision/cards/*.png：台服「選擇偏好的英雄」畫面切下的選角卡（77×72），補影片沒有的英雄
 - vision/ranks/*.png：計分面板右上角「對戰排名範圍」的牌位徽章（不含下面的段位數字，檔名「牌位__來源.png」；
@@ -123,9 +124,9 @@ def main(video):
     meta = json.load(open(os.path.join(ROOT, 'web/public/data/meta.json'), encoding='utf8'))
     items, blobs = [], []
 
-    def add(kind, hid, im):
+    def add(kind, hid, im, extra=None):
         data = png(im)
-        items.append({'kind': kind, 'id': hid, 'len': len(data)})
+        items.append({'kind': kind, 'id': hid, 'len': len(data)} | (extra or {}))
         blobs.append(data)
 
     # 1) 選角卡畫風（禁用英雄）：236 秒的畫面最乾淨；碧姬那格被滑鼠放大，改用 249 秒
@@ -160,7 +161,8 @@ def main(video):
         assert im.size == (SLOT_W, SLOT_H), (name, im.size)
         h = name.split('__')[0]
         kind = {'dead': 'dead', 'unknown': 'unknown'}.get(h, 'face2d')
-        add(kind, '' if kind != 'face2d' else h, im)
+        fandom = name.split('__fandom-')[1][:-4] if '__fandom-' in name else None  # ally／enemy
+        add(kind, '' if kind != 'face2d' else h, im, {'src': 'fandom', 'team': fandom} if fandom else None)
 
     # 3) 控制點字母
     x, y, w, h = POINT_WIN
