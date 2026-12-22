@@ -4,6 +4,8 @@
 //! - 視窗一開始就建好（隱藏），按下 Tab 時用 Win32 的 SW_SHOWNOACTIVATE 顯示：不搶焦點，遊戲保持在前景
 //! - 滑鼠點擊穿透、不在工作列出現、半透明背景由網頁畫（視窗本身透明）
 //! - 位置跟著遊戲所在的螢幕，用 1080p 座標換算（計分面板右邊、英雄數據欄外面的空白）
+//! - 禁用投票畫面（不用按 Tab）：視窗蓋滿遊戲那個螢幕，網頁在左下角列推薦禁用、在推薦的英雄格子上畫框；
+//!   這段時間 Tab 不控制浮動視窗（事件 overlay-ban）
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -14,6 +16,8 @@ pub const LABEL: &str = "overlay";
 pub static ENABLED: AtomicBool = AtomicBool::new(true);
 /// 測試模式：不限前景視窗（用影片測試）
 pub static TEST_MODE: AtomicBool = AtomicBool::new(false);
+/// 禁用模式中（蓋滿整個螢幕）
+pub static BAN_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// 1080p 座標（x, y, 寬, 高）：右上角「對戰排名範圍」下面、右下角技能列上面
 const BOX: (f64, f64, f64, f64) = (1622.0, 190.0, 288.0, 430.0);
 
@@ -66,9 +70,31 @@ pub fn hide(app: &AppHandle) {
   let _ = app.emit_to(LABEL, "overlay-tab", false);
 }
 
+/// 禁用投票畫面：蓋滿遊戲那個螢幕（rect 是螢幕範圍，實體像素）
+#[cfg(windows)]
+pub fn show_ban(app: &AppHandle, rect: [i32; 4]) {
+  let Some(h) = hwnd(app) else { return };
+  BAN_ACTIVE.store(true, Ordering::Relaxed);
+  let _ = app.emit_to(LABEL, "overlay-ban", true);
+  super::win::show_no_activate(h, rect);
+}
+
+#[cfg(windows)]
+pub fn hide_ban(app: &AppHandle) {
+  BAN_ACTIVE.store(false, Ordering::Relaxed);
+  if let Some(h) = hwnd(app) {
+    super::win::hide_window(h);
+  }
+  let _ = app.emit_to(LABEL, "overlay-ban", false);
+}
+
 /// Tab 按下、放開（鍵盤監聽執行緒直接呼叫，不等辨識）
 #[cfg(windows)]
 pub fn on_tab(app: &AppHandle, down: bool) {
+  // 禁用模式中 Tab 不管浮動視窗（不然放開 Tab 會把禁用推薦收掉）
+  if BAN_ACTIVE.load(Ordering::Relaxed) {
+    return;
+  }
   if !down {
     hide(app);
     return;

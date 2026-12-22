@@ -16,6 +16,7 @@ export function reasonHead(r: Reason, heroById: Map<string, Hero>, mapName?: str
     winrate: `官方勝率 ${r.text}`,
     threat: `${hard ? '強烈克制' : '克制'}你的 ${who}`,
     answered: `你的 ${who} ${hard ? '強烈克制' : '克制'}牠`,
+    allyThreat: `${hard ? '強烈克制' : '克制'}隊友的 ${who}`,
     pickrate: `選用率 ${r.text}`,
     banrate: `禁用率 ${r.text}`,
   }

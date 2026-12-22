@@ -32,6 +32,7 @@ export type ReasonKind =
   // 禁用推薦
   | 'threat'
   | 'answered'
+  | 'allyThreat'
   | 'pickrate'
   | 'banrate'
 /** strength：Overpicker 分數的絕對值（1 = 有優勢、2 = 強烈） */
@@ -162,6 +163,8 @@ export const BAN_WEIGHTS = {
   threat: 2.5,
   /** 你的常用英雄克制牠：分數 × 此值（扣分，不必禁） */
   answered: 1.5,
+  /** 克制隊友想玩的一隻英雄（預選畫面讀到的）：分數 × 此值；比你自己的輕，隊友不一定真的會選 */
+  allyThreat: 1,
 }
 
 export type BanInput = {
@@ -170,15 +173,19 @@ export type BanInput = {
   stats: Record<string, HeroStat> | null
   /** 你的常用英雄 */
   pool: string[]
+  /** 隊友想玩的英雄（預選畫面讀到的，不含你的常用英雄） */
+  allies?: string[]
 }
 
 /** 推薦禁用：版本強度＋對你常用英雄的威脅；常用英雄本身不列入 */
-export function recommendBans({ heroes, idx, stats, pool }: BanInput): Recommendation[] {
+export function recommendBans({ heroes, idx, stats, pool, allies = [] }: BanInput): Recommendation[] {
   // 常用英雄超過 3 隻時，每隻的威脅分依比例縮小，總分才不會蓋過版本強度
   const scale = Math.min(1, 3 / Math.max(1, pool.length))
+  const mates = allies.filter((a) => !pool.includes(a))
+  const mateScale = Math.min(1, 2 / Math.max(1, mates.length))
   const out: Recommendation[] = []
   for (const hero of heroes) {
-    if (pool.includes(hero.id)) continue
+    if (pool.includes(hero.id) || mates.includes(hero.id)) continue
     const reasons: Reason[] = []
     const [win, pick, ban] = stats?.[hero.id] ?? [null, null, null]
     for (const p of pool) {
@@ -187,6 +194,11 @@ export function recommendBans({ heroes, idx, stats, pool }: BanInput): Recommend
         reasons.push({ kind: 'threat', points: v * BAN_WEIGHTS.threat * scale, hero: p, strength: v, text: idx.counterReason(hero.id, p) })
       if (v < 0)
         reasons.push({ kind: 'answered', points: v * BAN_WEIGHTS.answered * scale, hero: p, strength: -v, text: idx.counterReason(p, hero.id) })
+    }
+    for (const m of mates) {
+      const v = idx.vs(hero.id, m)
+      if (v > 0)
+        reasons.push({ kind: 'allyThreat', points: v * BAN_WEIGHTS.allyThreat * mateScale, hero: m, strength: v, text: idx.counterReason(hero.id, m) })
     }
     reasons.sort((a, b) => Math.abs(b.points) - Math.abs(a.points))
     if (win != null) reasons.push({ kind: 'winrate', points: (win - 50) * BAN_WEIGHTS.winrate, text: `${win.toFixed(1)}%` })

@@ -201,6 +201,8 @@ pub fn read_banner(r: &Ocr, v: &View, maps: &[MapNames]) -> Option<(String, Opti
 pub enum BanScreen {
   /// 「禁用英雄 N」投票中
   Vote,
+  /// 標題只讀到一部分（例如只有「英雄」）：由呼叫端用英雄格子確認是不是投票畫面
+  MaybeVote,
   /// 「禁用結果」：被禁的英雄（畫面上每張頭像下面有名字）
   Result(Vec<String>),
 }
@@ -223,6 +225,12 @@ fn white_text(v: &View, (x, y, w, h): (f64, f64, usize, usize), scale: usize) ->
 pub fn is_ban_vote_title(line: &str) -> bool {
   let t: String = norm(line).into_iter().collect();
   t.contains("禁用英雄") || (t.contains("禁用") && t.contains("英雄"))
+}
+
+/// 投票畫面標題只讀到一部分（斜體字偶爾漏字）
+pub fn is_ban_vote_partial(line: &str) -> bool {
+  let t: String = norm(line).into_iter().collect();
+  t.contains("英雄") || t.contains("禁用") || t.contains("用英")
 }
 
 pub fn is_ban_result_title(line: &str) -> bool {
@@ -306,16 +314,24 @@ pub fn find_names(line: &str, names: &[MapNames]) -> Vec<String> {
 #[cfg(windows)]
 pub fn read_ban_screen(r: &Ocr, v: &View, heroes: &[MapNames]) -> Option<BanScreen> {
   let mut vote = false;
+  let mut partial = false;
   // 標題是斜體：先拉正
   r.read_with(
     &italic_white(&v.get(BAN_VOTE_TITLE.0, BAN_VOTE_TITLE.1, BAN_VOTE_TITLE.2, BAN_VOTE_TITLE.3)),
     |s| {
+      if std::env::var("BW_BAN_DEBUG").is_ok() {
+        eprintln!("ban title OCR: {s:?}");
+      }
       vote = is_ban_vote_title(s);
+      partial |= is_ban_vote_partial(s);
       vote
     },
   );
   if vote {
     return Some(BanScreen::Vote);
+  }
+  if partial {
+    return Some(BanScreen::MaybeVote);
   }
   let mut result = false;
   r.read_with(&white_text(v, BAN_RESULT_TITLE, 1), |s| {

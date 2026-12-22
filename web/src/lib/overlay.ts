@@ -14,7 +14,15 @@ export type OverlayHero = {
   summary: string
 }
 export type OverlayPerk = { id: string; name: string; pct: number }
+/** 禁用投票畫面：推薦禁用前三名、隊伍正在投的、要在格子上畫框的位置（1080p） */
+export type OverlayBan = {
+  recs: (OverlayHero & { team: boolean })[]
+  team: string[]
+  marks: { rank: number; x: number; y: number; w: number; h: number }[]
+}
 export type OverlayData = {
+  /** 禁用投票畫面要顯示的（還沒開打才有） */
+  ban?: OverlayBan | null
   /** 地圖・點位（還不知道是空字串） */
   title: string
   /** 「推薦你玩的輸出」或「推薦英雄」 */

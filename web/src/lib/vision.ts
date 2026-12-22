@@ -34,6 +34,10 @@ export type VisionMatch = {
   /** 競技：計分面板右上角「對戰排名範圍」的最低、最高牌位（官方英文名，例如 Gold） */
   rankLow: string | null
   rankHigh: string | null
+  /** 禁用投票畫面上方「隊伍禁用分數」目前的英雄（分數高的在前） */
+  teamBans?: string[]
+  /** 禁用投票畫面每隻英雄的卡片範圍（1080p：x, y, 寬, 高），浮動視窗畫框用 */
+  banGrid?: Record<string, [number, number, number, number]>
   captureMs: number
   analyzeMs: number
   at: number

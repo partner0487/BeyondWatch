@@ -17,10 +17,12 @@ type Props = {
   line?: boolean
   /** 展開時一起列推薦威能 */
   perks?: HeroPerks
+  /** 名字旁的小標籤（例如「隊伍在投」） */
+  tag?: string
 }
 
 /** 一張推薦卡：名次、頭像、總分、逐條原因（太多時可展開） */
-export default function RecCard({ rec, rank, heroById, mapName, compact, line, perks }: Props) {
+export default function RecCard({ rec, rank, heroById, mapName, compact, line, perks, tag }: Props) {
   const [open, setOpen] = useState(false)
   if (line) {
     const summary = rec.reasons
@@ -33,6 +35,7 @@ export default function RecCard({ rec, rank, heroById, mapName, compact, line, p
           <span className="rec-rank">{rank}</span>
           <img className="rec-portrait" src={rec.hero.portrait} alt="" />
           <strong>{rec.hero.name}</strong>
+          {tag && <span className="rec-tag">{tag}</span>}
           <span className={`rec-score ${rec.score >= 0 ? 'pos' : 'neg'}`}>{fmtPts(rec.score)}</span>
           <span className="rec-summary">{summary}</span>
         </button>

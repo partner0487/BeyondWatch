@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { perkIcon } from '../data/stats.ts'
-import { loadOverlay, type OverlayData, type OverlayPerk } from '../lib/overlay.ts'
+import { loadOverlay, type OverlayBan, type OverlayData, type OverlayPerk } from '../lib/overlay.ts'
 import './Overlay.css'
 
 const ROLE_SHORT: Record<string, string> = { tank: '坦', damage: '輸出', support: '輔助' }
@@ -8,6 +8,12 @@ const ROLE_SHORT: Record<string, string> = { tank: '坦', damage: '輸出', supp
 /** 桌面版按住 Tab 時的浮動小視窗（只顯示，不能點；視窗由桌面程式控制顯示、隱藏） */
 export default function Overlay() {
   const [data, setData] = useState<OverlayData | null>(loadOverlay)
+  // 禁用投票畫面：視窗蓋滿整個螢幕（桌面程式送 overlay-ban）
+  const [banMode, setBanMode] = useState(false)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('ov-ban-mode', banMode)
+  }, [banMode])
 
   useEffect(() => {
     let off: (() => void) | undefined
@@ -18,9 +24,14 @@ export default function Overlay() {
       const un2 = await listen<boolean>('overlay-tab', (e) => {
         if (e.payload) setData((d) => loadOverlay() ?? d)
       })
+      const un3 = await listen<boolean>('overlay-ban', (e) => {
+        setBanMode(e.payload)
+        if (e.payload) setData((d) => loadOverlay() ?? d)
+      })
       const stop = () => {
         un()
         un2()
+        un3()
       }
       if (alive) off = stop
       else stop()
@@ -31,6 +42,7 @@ export default function Overlay() {
     }
   }, [])
 
+  if (banMode) return <BanLayer ban={data?.ban ?? null} />
   if (!data || (!data.recs.length && !data.current)) {
     return (
       <div className="ov">
@@ -81,6 +93,52 @@ export default function Overlay() {
           <PerkRow label="主要" ps={perkList(data.current.major)} />
         </section>
       )}
+    </div>
+  )
+}
+
+/** 1080p 座標換成視窗（蓋滿整個螢幕）的比例 */
+const vw = (x: number) => `${(x / 1920) * 100}vw`
+const vh = (y: number) => `${(y / 1080) * 100}vh`
+
+/** 禁用投票畫面：左下角列推薦禁用，推薦的英雄格子畫框（框上標名次） */
+function BanLayer({ ban }: { ban: OverlayBan | null }) {
+  return (
+    <div className="ov-ban-layer">
+      {ban?.marks.map((m) => (
+        <div key={m.rank} className="ov-mark" style={{ left: vw(m.x), top: vh(m.y), width: vw(m.w), height: vh(m.h) }}>
+          <span className="ov-mark-rank">{m.rank}</span>
+        </div>
+      ))}
+      <div className="ov ov-ban-panel">
+        <div className="ov-head">
+          <span className="ov-brand">BEYOND<b>WATCH</b></span>
+          <span className="ov-title">推薦禁用</span>
+        </div>
+        {ban?.recs.length ? (
+          <>
+            <ol className="ov-recs">
+              {ban.recs.map((r, i) => (
+                <li key={r.id} style={{ '--hero': r.color } as CSSProperties}>
+                  <span className="ov-rank">{i + 1}</span>
+                  <img src={r.portrait} alt="" />
+                  <div className="ov-rec-text">
+                    <div className="ov-rec-head">
+                      <strong>{r.name}</strong>
+                      {r.team && <span className="ov-team">隊伍在投</span>}
+                      <span className="ov-score pos">+{Math.max(0, r.score).toFixed(1)}</span>
+                    </div>
+                    <span className="ov-summary">{r.summary}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {ban.team.length > 0 && <p className="ov-team-line">隊伍正在投：{ban.team.join('、')}</p>}
+          </>
+        ) : (
+          <p className="ov-empty">打開「陣容推薦」頁後，這裡會顯示推薦禁用</p>
+        )}
+      </div>
     </div>
   )
 }

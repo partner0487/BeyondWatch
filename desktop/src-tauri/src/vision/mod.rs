@@ -18,6 +18,8 @@ mod win;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+#[cfg(windows)]
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Receiver, Sender, channel};
 #[cfg(windows)]
 use std::time::{Duration, Instant};
@@ -123,6 +125,10 @@ pub struct MatchOut {
   /// 競技：計分面板右上角「對戰排名範圍」的最低、最高牌位（官方英文名，例如 Gold）
   rank_low: Option<String>,
   rank_high: Option<String>,
+  /// 禁用投票畫面上方「隊伍禁用分數」目前的英雄（左到右，分數高的在前）
+  team_bans: Vec<String>,
+  /// 禁用投票畫面每隻英雄的卡片範圍（1080p：x, y, 寬, 高），畫框用
+  ban_grid: HashMap<String, [f64; 4]>,
   /// 按下 Tab 到抓到計分面板的時間
   capture_ms: u64,
   /// 辨識花的時間
@@ -321,6 +327,8 @@ struct Game {
   prefs: Vec<Option<String>>,
   phase: Option<String>,
   rank: Option<(String, String)>,
+  team_bans: Vec<String>,
+  ban_grid: Vec<(String, [f64; 4])>,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
 }
@@ -341,6 +349,8 @@ impl Game {
       prefs: vec![],
       phase: None,
       rank: None,
+      team_bans: vec![],
+      ban_grid: vec![],
       pending_taken: HashMap::new(),
     }
   }
@@ -370,6 +380,9 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   let mut ow_device: Option<String> = None;
   #[cfg(windows)]
   let mut ow_seen = Instant::now();
+  // 連續幾次沒看到禁用投票畫面（浮動視窗的禁用模式要收起來）
+  #[cfg(windows)]
+  let mut vote_miss = 0u32;
 
   loop {
     // 沒有指令時每秒醒來一次讀回合橫幅
@@ -414,7 +427,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
               let miss = ocr::LAST_MISS.with(|m| std::mem::take(&mut *m.borrow_mut()));
               win::dlog(&format!("回合橫幅：已讀 {polls} 次，最近對不上的字 {miss:?}"));
             }
-            if poll_screen(
+            let (changed, vote) = poll_screen(
               &mut cap,
               &mut reader,
               db.as_ref(),
@@ -424,10 +437,31 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
               &mut game,
               &mut game_no,
               cfg.save_samples.then_some(dirs.samples.as_path()),
-            ) {
+            );
+            if changed {
               emit_match(&app, &game, game_no, last_ms);
             }
+            // 禁用投票畫面：浮動視窗蓋滿遊戲那個螢幕，顯示推薦禁用、在格子上畫框；連續兩次沒看到就收起來
+            if vote {
+              vote_miss = 0;
+              if !overlay::BAN_ACTIVE.load(Ordering::Relaxed) && overlay::ENABLED.load(Ordering::Relaxed) {
+                let rect = device.as_deref().and_then(win::monitor_rect).or_else(win::foreground_monitor_rect);
+                if let Some(rect) = rect {
+                  overlay::show_ban(&app, rect);
+                }
+              }
+            } else {
+              vote_miss += 1;
+              if vote_miss >= 2 && overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
+                overlay::hide_ban(&app);
+              }
+            }
+          } else if overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
+            // 切到別的視窗蓋住遊戲了：收起來
+            overlay::hide_ban(&app);
           }
+        } else if overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
+          overlay::hide_ban(&app);
         }
       }
       continue;
@@ -617,6 +651,8 @@ fn emit_match(app: &AppHandle, game: &Game, game_no: u32, (capture_ms, analyze_m
     phase: game.phase.clone(),
     rank_low: game.rank.as_ref().map(|r| r.0.clone()),
     rank_high: game.rank.as_ref().map(|r| r.1.clone()),
+    team_bans: game.team_bans.clone(),
+    ban_grid: game.ban_grid.iter().cloned().collect(),
     capture_ms,
     analyze_ms,
     at: now_ms(),
@@ -685,7 +721,8 @@ thread_local! {
   static LAST_BAN_SAVE: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
 }
 
-/// 每秒抓一張畫面：預選／禁用畫面讀職責、隊友偏好、地圖；比賽中讀左上角的回合橫幅。回傳結果有沒有變
+/// 每秒抓一張畫面：預選／禁用畫面讀職責、隊友偏好、地圖；比賽中讀左上角的回合橫幅。
+/// 回傳 (結果有沒有變, 現在是不是禁用投票畫面)
 #[cfg(windows)]
 fn poll_screen(
   cap: &mut capture::Capture,
@@ -697,12 +734,12 @@ fn poll_screen(
   game: &mut Game,
   game_no: &mut u32,
   samples: Option<&std::path::Path>,
-) -> bool {
+) -> (bool, bool) {
   let r = reader.get_or_insert_with(ocr::Ocr::new);
   if !r.available() {
-    return false;
+    return (false, false);
   }
-  let Ok(frame) = cap.grab(device, 0) else { return false };
+  let Ok(frame) = cap.grab(device, 0) else { return (false, false) };
   let v = recognize::View::new(&frame);
   if let Some(pre) = db.and_then(|d| recognize::read_preselect(d, &v)) {
     let mut map = None;
@@ -715,14 +752,23 @@ fn poll_screen(
       pre.role,
       pre.prefs.iter().map(|p| p.as_ref().map(|p| &p.id)).collect::<Vec<_>>()
     ));
-    return on_preselect(game, game_no, map, pre);
+    return (on_preselect(game, game_no, map, pre), false);
   }
   let got = ocr::read_banner(r, &v, maps);
   if let Some(b) = got {
     win::dlog(&format!("回合橫幅 {b:?}"));
-    return on_banner(game, game_no, b);
+    return (on_banner(game, game_no, b), false);
   }
-  if let Some(ban) = ocr::read_ban_screen(r, &v, heroes) {
+  if let Some(mut ban) = ocr::read_ban_screen(r, &v, heroes) {
+    // 標題只讀到一部分：認得出英雄格子才算投票畫面（順便記住格子位置）
+    let mut grid = None;
+    if ban == ocr::BanScreen::MaybeVote {
+      grid = db.and_then(|d| recognize::read_ban_grid(d, &v));
+      if grid.is_none() {
+        return (false, false);
+      }
+      ban = ocr::BanScreen::Vote;
+    }
     let mut map = None;
     if ban == ocr::BanScreen::Vote {
       // 投票畫面右上角是地圖名（位置同預選畫面）
@@ -743,9 +789,28 @@ fn poll_screen(
         }
       });
     }
-    return on_ban(game, game_no, ban, map);
+    let vote = ban == ocr::BanScreen::Vote;
+    let mut changed = on_ban(game, game_no, ban, map);
+    if vote && let Some(d) = db {
+      // 隊伍禁用分數每秒更新；英雄格子位置每場找一次（找到可信的一張就記住）
+      let team = recognize::read_team_bans(d, &v);
+      if team != game.team_bans {
+        win::dlog(&format!("隊伍禁用分數 {team:?}"));
+        game.team_bans = team;
+        changed = true;
+      }
+      if game.ban_grid.is_empty() {
+        let t = Instant::now();
+        if let Some(g) = grid.or_else(|| recognize::read_ban_grid(d, &v)) {
+          win::dlog(&format!("禁用畫面英雄格子 {} 隻（{:?}）", g.len(), t.elapsed()));
+          game.ban_grid = g;
+          changed = true;
+        }
+      }
+    }
+    return (changed, vote);
   }
-  false
+  (false, false)
 }
 
 /// 禁用階段：已經看過上一場的計分面板、或地圖換了，就是新的一場。被禁英雄只加不減（每秒讀一次，偶爾漏一隻）
@@ -760,7 +825,7 @@ fn on_ban(game: &mut Game, game_no: &mut u32, ban: ocr::BanScreen, map: Option<S
     game.map = map;
   }
   match ban {
-    ocr::BanScreen::Vote => game.phase = Some("ban".into()),
+    ocr::BanScreen::Vote | ocr::BanScreen::MaybeVote => game.phase = Some("ban".into()),
     ocr::BanScreen::Result(ids) => {
       game.phase = Some("banned".into());
       for id in ids {

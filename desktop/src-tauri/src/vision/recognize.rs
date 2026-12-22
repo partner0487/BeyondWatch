@@ -73,6 +73,10 @@ pub struct Db {
   pub letters: super::point::Letters,
   /// 牌位徽章（計分面板右上角「對戰排名範圍」）
   ranks: Vec<RankTpl>,
+  /// 禁用投票畫面上方「隊伍禁用分數」的頭像（選角卡縮成 52 px，取中間）
+  team_ban_cards: Vec<(String, Template)>,
+  /// 禁用投票畫面的英雄格子（選角卡縮成一半，取中間；半解析度比對比較快）
+  grid_cards: Vec<(String, Template)>,
 }
 
 /// 牌位徽章模板：除了形狀，也記下徽章本身（夠亮的像素）的平均顏色，
@@ -226,6 +230,8 @@ impl Db {
       face2d_count: HashMap::new(),
       letters: super::point::Letters::new(),
       ranks: vec![],
+      team_ban_cards: vec![],
+      grid_cards: vec![],
     };
     for it in head["items"].as_array().ok_or("pack 表頭格式錯誤")? {
       let len = it["len"].as_u64().unwrap_or(0) as usize;
@@ -239,7 +245,11 @@ impl Db {
           let c = full.resize(BAN_CARD, BAN_CARD);
           db.cards.push((id.clone(), Template::center(&c, 0.2, 0.2, 0.8, 0.8)));
           let p = full.resize(PRE_CARD, PRE_CARD);
-          db.cards_pre.push((id, Template::center(&p, 0.15, 0.15, 0.85, 0.85)));
+          db.cards_pre.push((id.clone(), Template::center(&p, 0.15, 0.15, 0.85, 0.85)));
+          let tb = full.resize(TEAM_BAN_PORTRAIT, TEAM_BAN_PORTRAIT);
+          db.team_ban_cards.push((id.clone(), Template::center(&tb, 0.2, 0.2, 0.8, 0.8)));
+          let g = full.resize(GRID_CARD / 2, GRID_CARD / 2);
+          db.grid_cards.push((id, Template::center(&g, 0.2, 0.2, 0.8, 0.8)));
         }
         Some("face2d") => db.add_face(&id, &Rgb::from_image(&im.to_rgb8())),
         Some("face3d") => db.faces3d.push((id, portrait_features(&Rgba::from_image(&im.to_rgba8())))),
@@ -321,6 +331,10 @@ impl<'a> View<'a> {
     self
       .frame
       .sample(self.ox + x * self.s, y * self.s, w as f64 * self.s, h as f64 * self.s, w, h)
+  }
+  /// 同 get，但輸出縮成 ow×oh
+  pub fn get_scaled(&self, x: f64, y: f64, w: f64, h: f64, ow: usize, oh: usize) -> Rgb {
+    self.frame.sample(self.ox + x * self.s, y * self.s, w * self.s, h * self.s, ow, oh)
   }
 }
 
@@ -730,6 +744,114 @@ pub fn rank_hits(db: &Db, v: &View) -> Vec<RankHit> {
   }
   hits.sort_by_key(|h| h.x);
   hits
+}
+
+// ---------------------------------------------------------------------------
+// 禁用投票畫面：上方「隊伍禁用分數」、英雄格子的位置
+
+/// 「隊伍禁用分數」三格頭像的中心 x、y（1080p），頭像約 52 px
+const TEAM_BAN_X: [f64; 3] = [894.0, 960.0, 1026.0];
+const TEAM_BAN_Y: f64 = 100.0;
+const TEAM_BAN_PORTRAIT: usize = 52;
+/// 空格（深色方框）最像的也只有 0.6 出頭
+const TEAM_BAN_MIN: f64 = 0.75;
+const TEAM_BAN_MARGIN: f64 = 0.08;
+
+/// 隊伍目前投票禁用的英雄（左到右，分數高的在前）；空格、認不出的不列
+pub fn read_team_bans(db: &Db, v: &View) -> Vec<String> {
+  let mut out = vec![];
+  for cx in TEAM_BAN_X {
+    let s = v.get(cx - 36.0, TEAM_BAN_Y - 36.0, 72, 72);
+    let Some(t0) = db.team_ban_cards.first() else { break };
+    // 模板（頭像中間 60%）在 72×72 範圍裡的預期左上角，左右上下各容許 6 px
+    let c = (72 - t0.1.w) / 2;
+    let r = rank(
+      db.team_ban_cards
+        .iter()
+        .map(|(id, t)| (ncc_max_in(&s, t, (c - 6, c + 6), (c - 6, c + 6)), id.clone()))
+        .collect(),
+    );
+    if let Some((score, id)) = r.first() {
+      let second = r.get(1).map_or(-1.0, |x| x.0);
+      if *score >= TEAM_BAN_MIN && score - second >= TEAM_BAN_MARGIN && !out.contains(id) {
+        out.push(id.clone());
+      }
+    }
+  }
+  out
+}
+
+/// 英雄格子：選角卡頭像部分的大小（1080p），格子左上角的 x（肉盾 4 欄、攻擊 6 欄、輔助 4 欄）、y（4 列）
+const GRID_CARD: usize = 77;
+const GRID_COLS: [f64; 14] = [
+  362.0, 442.0, 522.0, 602.0, 719.0, 799.3, 879.6, 959.9, 1040.2, 1120.5, 1238.0, 1318.0, 1398.0, 1478.0,
+];
+const GRID_ROWS: [f64; 4] = [328.0, 439.0, 550.0, 661.0];
+/// 每格的搜尋範圍：格子左上角往外 6 px
+const GRID_PAD: f64 = 6.0;
+const GRID_MIN: f64 = 0.6;
+/// 至少認出這麼多格、重複不超過 GRID_MAX_DUPS，才算這張畫面可信（切換畫面的動畫中途會亂配）
+const GRID_ENOUGH: usize = 50;
+const GRID_MAX_DUPS: usize = 2;
+/// 整張卡（頭像＋下面的名字）相對頭像左上角的範圍，畫框用
+const CARD_RECT: (f64, f64, f64, f64) = (-3.0, -3.0, 84.0, 110.0);
+
+/// 每隻英雄在禁用投票畫面的卡片範圍（1080p：x, y, 寬, 高）。畫面還在切換、認不夠多就回傳 None
+pub fn read_ban_grid(db: &Db, v: &View) -> Option<Vec<(String, [f64; 4])>> {
+  let mut found = ban_grid_cells(db, v);
+  // 同一隻配到兩格時留分數高的：自己投票的那格會蓋一個 ⊘，偶爾被配成別隻。
+  // 重複太多是畫面還在切換（動畫中途），整張不用
+  found.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
+  let mut kept: Vec<(String, [f64; 4])> = vec![];
+  let mut dups = 0;
+  for (id, r, _) in found {
+    if kept.iter().any(|k| k.0 == id) {
+      dups += 1;
+    } else {
+      kept.push((id, r));
+    }
+  }
+  (kept.len() >= GRID_ENOUGH && dups <= GRID_MAX_DUPS).then_some(kept)
+}
+
+/// 每一格最像的英雄（分數過門檻的才列）：(英雄, 卡片範圍, 分數)
+pub fn ban_grid_cells(db: &Db, v: &View) -> Vec<(String, [f64; 4], f64)> {
+  if db.grid_cards.is_empty() {
+    return vec![];
+  }
+  let win = GRID_CARD as f64 + 2.0 * GRID_PAD;
+  let half = (win / 2.0).round() as usize;
+  // 半解析度：模板（縮成一半的頭像取中間 60%）在格子範圍裡的預期左上角
+  let expect = ((GRID_PAD / 2.0) + (GRID_CARD / 2) as f64 * 0.2).round() as usize;
+  let mut found: Vec<(String, [f64; 4], f64)> = vec![];
+  for &x in &GRID_COLS {
+    for &y in &GRID_ROWS {
+      let s = v.get_scaled(x - GRID_PAD, y - GRID_PAD, win, win, half, half);
+      let mut best: (f64, &str, usize, usize) = (-1.0, "", 0, 0);
+      for (id, t) in &db.grid_cards {
+        let (sc, ox, oy) = ncc_argmax_in(
+          &s,
+          t,
+          (expect.saturating_sub(4), expect + 4),
+          (expect.saturating_sub(4), expect + 4),
+        );
+        if sc > best.0 {
+          best = (sc, id, ox, oy);
+        }
+      }
+      if best.0 >= GRID_MIN {
+        // 對到的位置換回原尺寸：格子實際的左上角
+        let gx = x + (best.2 as f64 - expect as f64) * 2.0;
+        let gy = y + (best.3 as f64 - expect as f64) * 2.0;
+        found.push((
+          best.1.to_string(),
+          [gx + CARD_RECT.0, gy + CARD_RECT.1, CARD_RECT.2, CARD_RECT.3],
+          best.0,
+        ));
+      }
+    }
+  }
+  found
 }
 
 /// 「選擇偏好的英雄」（預選）畫面

@@ -70,6 +70,37 @@ fn main() {
     match r {
       None => {
         println!("{name}: 不是計分面板 ({dt:?})  控制點 {point:?} ({pt_dt:?})");
+        {
+          // 禁用投票畫面：隊伍禁用分數、英雄格子位置
+          let v = beyondwatch_lib::vision::recognize::View::new(&frame);
+          let t = Instant::now();
+          let team = beyondwatch_lib::vision::recognize::read_team_bans(&db, &v);
+          let t_team = t.elapsed();
+          let t = Instant::now();
+          let grid = beyondwatch_lib::vision::recognize::read_ban_grid(&db, &v);
+          println!(
+            "  ban  : 隊伍在投 {team:?} ({t_team:?})  格子 {} ({:?})",
+            grid.as_ref().map_or("None".to_string(), |g| format!("{} 隻", g.len())),
+            t.elapsed()
+          );
+          if std::env::var("BW_GRID").is_ok() {
+            let cells = beyondwatch_lib::vision::recognize::ban_grid_cells(&db, &v);
+            let mut ids: Vec<&String> = cells.iter().map(|c| &c.0).collect();
+            ids.sort();
+            let dups: Vec<_> = ids.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0]).collect();
+            println!("    格子 {} 格，重複 {dups:?}", cells.len());
+            for (id, r, s) in &cells {
+              println!(
+                "    {} {id} {:.0} {:.0} {:.0} {:.0} {s:.2}",
+                if *s < 0.75 { "低分" } else { "cell" },
+                r[0],
+                r[1],
+                r[2],
+                r[3]
+              );
+            }
+          }
+        }
         #[cfg(windows)]
         {
           let v = beyondwatch_lib::vision::recognize::View::new(&frame);

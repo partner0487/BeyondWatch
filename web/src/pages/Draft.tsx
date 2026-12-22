@@ -226,10 +226,10 @@ export default function Draft() {
   const teamPrefs = [...new Set(prefs.slice(1).filter((id): id is string => !!id && heroById.has(id)))]
   const banRecs =
     preGame && meta && idx && stats !== undefined
-      ? recommendBans({ heroes: meta.heroes, idx, stats, pool: myPref ? [...myPool, myPref] : myPool }).filter(
-          (r) => !teamPrefs.includes(r.hero.id),
-        )
+      ? recommendBans({ heroes: meta.heroes, idx, stats, pool: myPref ? [...myPool, myPref] : myPool, allies: teamPrefs })
       : []
+  /** 禁用投票畫面上方「隊伍禁用分數」目前的英雄：跟著隊伍投比較容易真的禁掉 */
+  const teamVotes = (vision.match?.phase === 'ban' ? vision.match.teamBans ?? [] : []).filter((id) => heroById.has(id))
 
   // ---- 桌面版：按住 Tab 時浮動小視窗的內容（跟著推薦更新；內容一樣不會重送） ----
   useEffect(() => {
@@ -240,7 +240,31 @@ export default function Draft() {
       : ROLE_ORDER.map((r) => recs.find((x) => x.hero.role === r)).filter((x): x is Recommendation => !!x)
     const hp = current ? perks?.heroes[current.id] : undefined
     const slim = (ps?: Perk[]) => (ps ?? []).map((p) => ({ id: p.id, name: p.name, pct: p.pct }))
+    const grid = vision.match?.banGrid ?? {}
+    const banTop = banRecs.slice(0, TOP_N)
     sendOverlay({
+      ban: banTop.length
+        ? {
+            recs: banTop.map((r) => ({
+              id: r.hero.id,
+              name: r.hero.name,
+              portrait: r.hero.portrait,
+              color: r.hero.color,
+              role: '',
+              score: r.score,
+              summary: r.reasons
+                .slice(0, 2)
+                .map((x) => reasonHead(x, heroById, mName))
+                .join('、'),
+              team: teamVotes.includes(r.hero.id),
+            })),
+            team: teamVotes.map((id) => heroById.get(id)!.name),
+            marks: banTop.flatMap((r, i) => {
+              const g = grid[r.hero.id]
+              return g ? [{ rank: i + 1, x: g[0], y: g[1], w: g[2], h: g[3] }] : []
+            }),
+          }
+        : null,
       title: mName ? (point ? `${mName}・${pointShort(point)}` : mName) : '',
       heading: effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '各位置推薦',
       recs: list.map((r) => ({
@@ -305,7 +329,8 @@ export default function Draft() {
               <h2>推薦禁用</h2>
               <p className="muted">
                 {myPool.length === 0 && !myPref ? '沒設定常用英雄，只看版本強度' : '版本強勢、又剛好克制你的英雄優先'}
-                {teamPrefs.length > 0 && `　‧　隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁`}
+                {teamPrefs.length > 0 && `　‧　隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁、克制他們的優先`}
+                {teamVotes.length > 0 && `　‧　隊伍正在投：${teamVotes.map((id) => heroById.get(id)!.name).join('、')}`}
                 {'　‧　'}
                 <Link to="/bans">設定常用英雄</Link>
               </p>
@@ -323,7 +348,7 @@ export default function Draft() {
               )}
               <ol className="rec-list">
                 {banRecs.slice(0, TOP_N).map((r, i) => (
-                  <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line />
+                  <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line tag={teamVotes.includes(r.hero.id) ? '隊伍在投' : undefined} />
                 ))}
               </ol>
             </div>

@@ -70,3 +70,14 @@
 
 .rec-perks { margin: 0 0.6rem 0.6rem 1.6rem; }
 @media (max-width: 640px) { .rec-perks { margin-left: 0.7rem; } }
+
+.rec-tag {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(229, 72, 77, 0.18);
+  color: #ff8a8d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

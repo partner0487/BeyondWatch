@@ -55,3 +55,32 @@ html.is-overlay { font-size: calc(100vw / 20.5); }
 .ov-perk-bar { position: absolute; left: 0; bottom: 0; height: 0.12rem; background: #f99e1a; }
 .ov-perk.dim .ov-perk-bar { background: #8c96ab; }
 .ov-empty { margin: auto 0; color: #aab3c5; font-size: 0.82rem; text-align: center; }
+
+/* 禁用投票畫面：視窗蓋滿整個螢幕，字級改用螢幕寬度換算（1080p 時 14px） */
+html.is-overlay.ov-ban-mode { font-size: calc(100vw / 137.14); }
+.ov-ban-layer { position: fixed; inset: 0; pointer-events: none; }
+/* 左下角：隊友列表下面、「重置」按鈕左邊的空白（1080p x 40、y 815，寬 300） */
+.ov-ban-panel { position: absolute; left: calc(40 / 1920 * 100vw); top: calc(815 / 1080 * 100vh); width: calc(300 / 1920 * 100vw); }
+.ov-mark {
+  position: absolute;
+  box-sizing: border-box;
+  border: calc(4 / 1920 * 100vw) solid #ff4d4f;
+  border-radius: calc(6 / 1920 * 100vw);
+  box-shadow: 0 0 calc(14 / 1920 * 100vw) rgba(255, 77, 79, 0.85), inset 0 0 calc(10 / 1920 * 100vw) rgba(255, 77, 79, 0.5);
+}
+.ov-mark-rank {
+  position: absolute;
+  top: calc(-12 / 1920 * 100vw);
+  left: calc(-12 / 1920 * 100vw);
+  width: calc(26 / 1920 * 100vw);
+  height: calc(26 / 1920 * 100vw);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #ff4d4f;
+  color: #fff;
+  font-weight: 800;
+  font-size: calc(15 / 1920 * 100vw);
+}
+.ov-team { flex: none; padding: 0 0.3rem; border-radius: 999px; background: rgba(229, 72, 77, 0.25); color: #ff9a9c; font-size: 0.66rem; font-weight: 700; }
+.ov-team-line { margin: 0; color: #ff9a9c; font-size: 0.74rem; }

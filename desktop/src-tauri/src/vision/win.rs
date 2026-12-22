@@ -3,8 +3,10 @@
 use std::sync::OnceLock;
 use std::sync::mpsc::Sender;
 
-use windows::Win32::Foundation::{CloseHandle, HWND};
-use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFOEXW, MonitorFromWindow};
+use windows::Win32::Foundation::{CloseHandle, HWND, LPARAM, RECT};
+use windows::Win32::Graphics::Gdi::{
+  EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFOEXW, MonitorFromWindow,
+};
 use windows::Win32::System::Diagnostics::ToolHelp::{
   CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
@@ -13,6 +15,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_TAB};
 use windows::Win32::UI::WindowsAndMessaging::{
   GetForegroundWindow, GetWindowThreadProcessId, HWND_TOPMOST, SW_HIDE, SW_SHOWNOACTIVATE, SWP_NOACTIVATE, SetWindowPos, ShowWindow,
 };
+use windows::core::BOOL;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Key {
@@ -77,6 +80,29 @@ pub fn foreground_monitor_rect() -> Option<[i32; 4]> {
       [r.left, r.top, r.right - r.left, r.bottom - r.top]
     })
   }
+}
+
+/// 指定螢幕（裝置名稱 \\.\DISPLAYn）的範圍（實體像素：左、上、寬、高）
+pub fn monitor_rect(device: &str) -> Option<[i32; 4]> {
+  unsafe extern "system" fn each(mon: HMONITOR, _: HDC, _: *mut RECT, data: LPARAM) -> BOOL {
+    let st = unsafe { &mut *(data.0 as *mut (Vec<u16>, Option<[i32; 4]>)) };
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+    if unsafe { GetMonitorInfoW(mon, &mut info as *mut _ as *mut _) }.as_bool() {
+      let n = info.szDevice.iter().position(|&c| c == 0).unwrap_or(info.szDevice.len());
+      if info.szDevice[..n] == st.0[..] {
+        let r = info.monitorInfo.rcMonitor;
+        st.1 = Some([r.left, r.top, r.right - r.left, r.bottom - r.top]);
+        return BOOL(0);
+      }
+    }
+    BOOL(1)
+  }
+  let mut st: (Vec<u16>, Option<[i32; 4]>) = (device.encode_utf16().collect(), None);
+  unsafe {
+    let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut st as *mut _ as isize));
+  }
+  st.1
 }
 
 /// 把視窗放到指定位置並顯示在最上層，但**不搶焦點**（遊戲保持在前景）
