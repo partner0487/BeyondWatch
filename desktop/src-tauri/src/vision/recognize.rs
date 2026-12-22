@@ -459,6 +459,28 @@ fn rank(mut v: Vec<(f64, String)>) -> Vec<(f64, String)> {
   v
 }
 
+/// 幾乎沒有紋理的格子（玩家還沒載入的空格）：中間區域左右相鄰像素的平均亮度差很小。
+/// 英雄頭像最低約 3.6，空格約 0.6
+fn blank_slot(slot: &Rgb) -> bool {
+  let (x0, y0, x1, y1) = (8, 8, slot.w.min(62), slot.h.min(60));
+  if x1 <= x0 + 1 || y1 <= y0 {
+    return false;
+  }
+  let lum = |x: usize, y: usize| {
+    let i = (y * slot.w + x) * 3;
+    (slot.d[i] as f64 + slot.d[i + 1] as f64 + slot.d[i + 2] as f64) / 3.0
+  };
+  let mut sum = 0.0;
+  let mut n = 0.0;
+  for y in y0..y1 {
+    for x in x0..x1 - 1 {
+      sum += (lum(x + 1, y) - lum(x, y)).abs();
+      n += 1.0;
+    }
+  }
+  sum / n < 1.5
+}
+
 /// role 是這一列的職責（列左邊的圖示）；None＝看不到圖示，所有英雄都比
 pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
   let mk = |state, hero: Option<String>, score: f64, margin: f64, source, image| Slot {
@@ -469,7 +491,7 @@ pub fn match_slot(db: &Db, slot: Rgb, role: Option<Role>) -> Slot {
     source,
     image,
   };
-  if db.unknown.iter().any(|u| ncc_max_in(&slot, u, (4, 12), (11, 19)) > UNKNOWN_MIN) {
+  if blank_slot(&slot) || db.unknown.iter().any(|u| ncc_max_in(&slot, u, (4, 12), (11, 19)) > UNKNOWN_MIN) {
     return mk(SlotState::Unknown, None, 0.0, 0.0, "", slot);
   }
   if skull_score(&slot, &db.skulls) > SKULL_MIN {
