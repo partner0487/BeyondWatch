@@ -1,17 +1,49 @@
-.perk-picks { display: grid; gap: 0.35rem; font-size: 0.82rem; }
-.perk-row { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-.perk-type { width: 2.4rem; color: var(--muted); font-size: 0.75rem; }
+.perk-picks { display: grid; gap: 0.45rem; font-size: 0.82rem; }
+.perk-row { display: flex; align-items: center; gap: 0.5rem; }
+.perk-type { flex: none; width: 2.4rem; color: var(--muted); font-size: 0.75rem; }
+.perk-pair { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; min-width: 0; }
 .perk {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.15rem 0.55rem 0.15rem 0.25rem;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.4rem 0.55rem 0.5rem 0.4rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+  transition: opacity 0.15s, filter 0.15s;
 }
-.perk img { width: 22px; height: 22px; object-fit: contain; }
-.perk-pct { font-variant-numeric: tabular-nums; }
-.perk.best { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: rgba(249, 158, 26, 0.08); }
-.perk.best .perk-pct { color: var(--accent); font-weight: 600; }
-.perk-picks.compact .perk img { width: 18px; height: 18px; }
+.perk img { flex: none; width: 28px; height: 28px; object-fit: contain; }
+.perk-text { flex: 1; min-width: 0; }
+.perk-head { display: flex; align-items: baseline; gap: 0.4rem; }
+.perk-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.perk-pct { flex: none; font-variant-numeric: tabular-nums; }
+.perk-desc {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* 底部的票數條 */
+.perk-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--muted); opacity: 0.5; }
+.perk.best { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: rgba(249, 158, 26, 0.08); }
+.perk.best .perk-pct { color: var(--accent); font-weight: 700; }
+.perk.best .perk-bar { background: var(--accent); opacity: 0.9; }
+.perk.dim { opacity: 0.42; filter: grayscale(1); }
+.perk.dim:hover { opacity: 0.8; filter: none; }
+/* 精簡版（推薦卡片，欄位窄）：名字可以換行，百分比放第二行 */
+.perk-picks.compact { gap: 0.35rem; }
+.perk-picks.compact .perk-row { align-items: stretch; }
+.perk-picks.compact .perk-type { align-self: center; width: 2.1rem; }
+.perk-picks.compact .perk-pair { gap: 0.35rem; }
+.perk-picks.compact .perk { align-items: center; gap: 0.35rem; padding: 0.3rem 0.4rem 0.4rem 0.3rem; }
+.perk-picks.compact .perk img { width: 22px; height: 22px; }
+.perk-picks.compact .perk-head { flex-direction: column; align-items: flex-start; gap: 0; }
+.perk-picks.compact .perk-name { white-space: normal; font-size: 0.78rem; line-height: 1.25; }
+.perk-picks.compact .perk-pct { font-size: 0.74rem; }

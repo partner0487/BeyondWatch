@@ -4,7 +4,7 @@
  * 首頁就有全部英雄 × 4 個威能的百分比，每天只抓一頁；百分比是社群投票（「社群首選」），不是遊戲內的實際選用率。
  *
  * 輸出 web/public/data/perks.json：
- *   heroes  { 英雄 ID: { minor: Perk[], major: Perk[] } }，各自依百分比由高到低
+ *   heroes  { 英雄 ID: { minor: Perk[], major: Perk[] } }，順序照 OWPerks（上面那個在前，網站上放左邊）
  *   Perk    { id, name, desc, pct }，名稱與說明是 OWPerks 的台灣中文；圖示在 https://owperks.com/perks-icons/{id}.webp
  *
  * 抓失敗或解析出來的英雄太少，就保留上次的檔案（不寫入），由每日 GitHub Action 執行。
@@ -75,10 +75,6 @@ async function main() {
     const h = (heroes[heroId(slug)] ??= { minor: [], major: [] })
     if (h[type as 'minor' | 'major'].some((p) => p.id === perk)) continue
     h[type as 'minor' | 'major'].push({ id: perk, name: d?.name ?? perk, desc: d?.description ?? '', pct: Number(pct) })
-  }
-  for (const h of Object.values(heroes)) {
-    h.minor.sort((a, b) => b.pct - a.pct)
-    h.major.sort((a, b) => b.pct - a.pct)
   }
   const n = Object.keys(heroes).length
   const missingNames = Object.values(heroes).flatMap((h) => [...h.minor, ...h.major]).filter((p) => !p.desc).length

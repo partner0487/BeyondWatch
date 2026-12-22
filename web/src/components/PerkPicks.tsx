@@ -3,19 +3,25 @@ import './PerkPicks.css'
 
 const TYPE_LABEL = { minor: '次要', major: '主要' } as const
 
-/** 推薦威能：次要、主要各一行，票數最高的在前（OWPerks 社群投票） */
+/**
+ * 推薦威能（OWPerks 社群投票）：次要、主要各一行，兩個威能左右並排（左邊是 OWPerks 上面那個），
+ * 票數少的暗掉。精簡版（推薦卡片裡）不顯示說明，說明放在滑鼠提示。
+ */
 export default function PerkPicks({ perks, compact }: { perks: HeroPerks; compact?: boolean }) {
   return (
     <div className={`perk-picks${compact ? ' compact' : ''}`}>
       {(['minor', 'major'] as const).map((t) => {
-        const [top, ...rest] = perks[t]
-        if (!top) return null
+        const list = perks[t]
+        if (!list.length) return null
+        const best = Math.max(...list.map((p) => p.pct))
         return (
           <div key={t} className="perk-row">
             <span className="perk-type">{TYPE_LABEL[t]}</span>
-            {/* 精簡版只列票數最高的，另一個放在滑鼠提示 */}
-            <PerkChip p={top} best alt={compact ? rest : undefined} />
-            {!compact && rest.map((p) => <PerkChip key={p.id} p={p} />)}
+            <div className="perk-pair">
+              {list.map((p) => (
+                <PerkCard key={p.id} p={p} dim={p.pct < best} compact={compact} />
+              ))}
+            </div>
           </div>
         )
       })}
@@ -23,13 +29,18 @@ export default function PerkPicks({ perks, compact }: { perks: HeroPerks; compac
   )
 }
 
-function PerkChip({ p, best, alt }: { p: Perk; best?: boolean; alt?: Perk[] }) {
-  const title = [`${p.name}：${p.desc}`, ...(alt ?? []).map((a) => `另一個：${a.name} ${a.pct}%（${a.desc}）`)].join('\n')
+function PerkCard({ p, dim, compact }: { p: Perk; dim: boolean; compact?: boolean }) {
   return (
-    <span className={`perk${best ? ' best' : ''}`} title={title}>
+    <div className={`perk${dim ? ' dim' : ' best'}`} title={`${p.name} ${p.pct}%：${p.desc}`}>
       <img src={perkIcon(p.id)} alt="" loading="lazy" />
-      <span className="perk-name">{p.name}</span>
-      <span className="perk-pct">{p.pct}%</span>
-    </span>
+      <div className="perk-text">
+        <div className="perk-head">
+          <span className="perk-name">{p.name}</span>
+          <span className="perk-pct">{p.pct}%</span>
+        </div>
+        {!compact && p.desc && <p className="perk-desc">{p.desc}</p>}
+      </div>
+      <div className="perk-bar" style={{ width: `${p.pct}%` }} />
+    </div>
   )
 }
