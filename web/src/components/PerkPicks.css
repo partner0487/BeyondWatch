@@ -47,3 +47,8 @@
 .perk-picks.compact .perk-head { flex-direction: column; align-items: flex-start; gap: 0; }
 .perk-picks.compact .perk-name { white-space: normal; font-size: 0.78rem; line-height: 1.25; }
 .perk-picks.compact .perk-pct { font-size: 0.74rem; }
+@media (max-width: 640px) {
+  .perk-head { flex-direction: column; align-items: flex-start; gap: 0; }
+  .perk-name { white-space: normal; line-height: 1.25; }
+  .perk-type { width: 2.1rem; }
+}

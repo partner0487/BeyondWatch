@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { useSearchParams } from 'react-router'
 import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL } from '../data/labels.ts'
-import { loadMeta, loadOverpicker, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Query, type Tier } from '../data/stats.ts'
+import { loadMeta, loadOverpicker, loadPerks, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Perks, type Query, type Tier } from '../data/stats.ts'
+import PerkPicks from '../components/PerkPicks.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
 
@@ -39,6 +40,15 @@ export default function Heroes() {
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [perks, setPerks] = useState<Perks | null>(null)
+  /** 點開看威能的英雄 */
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
+  const toggleOpen = (id: string) =>
+    setOpened((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
 
   /** 網址參數 → 篩選條件（不合法的值退回預設） */
   const get = (k: Param): string => {
@@ -77,6 +87,8 @@ export default function Heroes() {
     loadMeta().then(setMeta, (e: Error) => setError(e.message))
     // 分級是附加資訊：讀不到就不顯示那一欄
     loadOverpicker().then(setOp, () => {})
+    // 威能也是附加資訊：讀不到就不能點開
+    loadPerks().then(setPerks, () => {})
   }, [])
 
   // 條件變了而新數據還沒回來時，stats 是 undefined（顯示載入中）
@@ -147,7 +159,7 @@ export default function Heroes() {
         <div>
           <h1>英雄數據</h1>
           <p className="muted">
-            官方統計的勝率、選用率、禁用率
+            官方統計的勝率、選用率、禁用率{perks && <>；點英雄看推薦威能（<a href="https://owperks.com/zh-TW" target="_blank" rel="noreferrer">OWPerks</a> 社群投票）</>}
             {meta && <> ‧ 更新於 {new Date(meta.updatedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</>}
           </p>
         </div>
@@ -252,14 +264,35 @@ export default function Heroes() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => (
-                <tr key={r.hero.id} style={{ '--hero': r.hero.color } as CSSProperties}>
+              {rows.map((r, i) => {
+                const hp = perks?.heroes[r.hero.id]
+                const open = Boolean(hp) && opened.has(r.hero.id)
+                const onKey = (e: KeyboardEvent) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    toggleOpen(r.hero.id)
+                  }
+                }
+                return (
+                <Fragment key={r.hero.id}>
+                <tr
+                  style={{ '--hero': r.hero.color } as CSSProperties}
+                  className={hp ? `expandable${open ? ' open' : ''}` : undefined}
+                  onClick={hp ? () => toggleOpen(r.hero.id) : undefined}
+                  onKeyDown={hp ? onKey : undefined}
+                  tabIndex={hp ? 0 : undefined}
+                  aria-expanded={hp ? open : undefined}
+                  title={hp ? (open ? '收合威能' : '點開看推薦威能') : undefined}
+                >
                   <td className="col-rank">{i + 1}</td>
                   <td className="col-hero">
                     <div className="hero-cell">
                       <img src={r.hero.portrait} alt="" width="44" height="44" loading="lazy" />
                       <div>
-                        <strong>{r.hero.name}</strong>
+                        <strong>
+                          {r.hero.name}
+                          {hp && <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span>}
+                        </strong>
                         <span className={`sub role-${r.hero.role}`}>
                           <RoleIcon role={r.hero.role} size={13} ring={false} />
                           {ROLE_LABEL[r.hero.role]} ‧ {SUBROLE_LABEL[r.hero.subrole] ?? r.hero.subrole}
@@ -285,7 +318,19 @@ export default function Heroes() {
                     </td>
                   )}
                 </tr>
-              ))}
+                {open && hp && (
+                  <tr className="perk-tr" style={{ '--hero': r.hero.color } as CSSProperties}>
+                    <td colSpan={4 + (tiers ? 1 : 0) + (isComp ? 1 : 0)}>
+                      <div className="perk-panel">
+                        <span className="perk-panel-title">推薦威能 <em>OWPerks 社群投票</em></span>
+                        <PerkPicks perks={hp} />
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
+                )
+              })}
             </tbody>
           </table>
           {rows.length === 0 && <p className="state muted">找不到符合的英雄。</p>}

@@ -119,3 +119,28 @@
   .metric .val { text-align: left; font-size: 0.9rem; }
   .track { height: 4px; }
 }
+
+/* 點開看威能 */
+.stats-table tbody tr.expandable { cursor: pointer; }
+.stats-table tbody tr.expandable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stats-table tbody tr.open { background: rgba(255, 255, 255, 0.04); }
+.stats-table tbody tr.open td { border-bottom-color: transparent; }
+.hero-cell .chev { margin-left: 0.35rem; color: var(--muted); font-size: 0.75rem; }
+.stats-table tbody tr.perk-tr:hover { background: none; }
+.stats-table tbody tr.perk-tr td { padding: 0 1rem 0.8rem; background: rgba(255, 255, 255, 0.04); }
+.perk-panel {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 760px;
+  margin-left: calc(44px + 0.8rem + 2.2rem);
+  padding: 0.6rem 0.8rem;
+  border-left: 3px solid var(--hero, var(--accent));
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.perk-panel-title { font-size: 0.8rem; font-weight: 600; }
+.perk-panel-title em { margin-left: 0.35rem; font-style: normal; font-weight: 400; color: var(--muted); font-size: 0.72rem; }
+@media (max-width: 640px) {
+  .stats-table tbody tr.perk-tr td { padding: 0 0.4rem 0.6rem; }
+  .perk-panel { margin-left: 0; }
+}
