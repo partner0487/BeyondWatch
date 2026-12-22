@@ -38,3 +38,9 @@
 
 .set-theme { display: flex; margin: 0.15rem 0.35rem 0.35rem; }
 .set-theme button { flex: 1; padding: 0.3rem 0.4rem; font-size: 0.8rem; }
+/* 版本＋檢查更新 */
+.set-update { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.4rem 0.35rem; font-size: 0.86rem; }
+.set-update small { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.74rem; }
+.set-update small.err { color: var(--bad); }
+.set-update button { flex: none; }
+.set-update button:disabled { opacity: 0.5; cursor: default; text-decoration: none; }

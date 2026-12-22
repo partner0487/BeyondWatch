@@ -151,42 +151,56 @@ const releasePage = (v: string) => `https://github.com/${REPO}/releases/tag/v${v
 type Pending = Awaited<ReturnType<typeof import('@tauri-apps/plugin-updater').check>>
 let pending: Pending = null
 
-/**
- * 桌面版：查有沒有新版。
- * 先用自動更新（Release 的 latest.json，有簽章）；查不到 latest.json（舊的 Release 沒有）
- * 再直接問 GitHub 最新 Release，這時只能用瀏覽器下載安裝檔。網站版、連不上或已是最新都回 null。
- */
-export async function checkUpdate(): Promise<UpdateInfo | null> {
+/** 桌面版目前的版本（網站版回 null） */
+export async function appVersion(): Promise<string | null> {
   if (!isDesktop) return null
-  let current = ''
   try {
     const { getVersion } = await import('@tauri-apps/api/app')
-    current = await getVersion()
+    return await getVersion()
   } catch {
     return null
   }
+}
+
+/**
+ * 桌面版：查有沒有新版，回傳新版資訊、'latest'（已是最新）或 'error'（連不上、網站版）。
+ * 先用自動更新（Release 的 latest.json，有簽章）；查不到 latest.json（舊的 Release 沒有）
+ * 再直接問 GitHub 最新 Release，這時只能用瀏覽器下載安裝檔。
+ */
+export async function checkUpdateResult(): Promise<UpdateInfo | 'latest' | 'error'> {
+  const current = await appVersion()
+  if (!current) return 'error'
   try {
     const { check } = await import('@tauri-apps/plugin-updater')
     pending = await check({ timeout: 15000 })
-    if (!pending) return null
+    if (!pending) return 'latest'
     return { current, latest: pending.version, url: releasePage(pending.version), notes: firstPara(pending.body ?? ''), auto: true }
   } catch {
-    // latest.json 不存在或驗證失敗：退回 GitHub API
+    // latest.json 不存在、驗證失敗或連不上：退回 GitHub API
   }
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
       headers: { Accept: 'application/vnd.github+json' },
       cache: 'no-store',
     })
-    if (!res.ok) return null
+    if (!res.ok) return 'error'
     const r = (await res.json()) as { tag_name?: string; html_url?: string; body?: string; draft?: boolean; prerelease?: boolean }
     const latest = (r.tag_name ?? '').replace(/^v/i, '')
-    if (!latest || r.draft || r.prerelease || !newer(latest, current)) return null
+    if (!latest || r.draft || r.prerelease || !newer(latest, current)) return 'latest'
     return { current, latest, url: r.html_url ?? releasePage(latest), notes: firstPara(r.body ?? ''), auto: false }
   } catch {
-    return null
+    return 'error'
   }
 }
+
+/** 同 checkUpdateResult，但沒有新版或查不到都回 null（開啟時自動查用） */
+export async function checkUpdate(): Promise<UpdateInfo | null> {
+  const r = await checkUpdateResult()
+  return typeof r === 'object' ? r : null
+}
+
+/** 設定裡手動「檢查更新」找到新版時送出，右下角的更新提醒（UpdateNotice）收到就顯示 */
+export const UPDATE_FOUND = 'bw-update-found'
 
 /**
  * 下載並安裝 checkUpdate 找到的新版（onProgress 收到 0～1，不知道大小時收到 null）。

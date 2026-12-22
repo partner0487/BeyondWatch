@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { checkUpdate, installUpdate, LATEST_SETUP_URL, type UpdateInfo } from '../lib/desktop.ts'
+import { checkUpdate, installUpdate, LATEST_SETUP_URL, UPDATE_FOUND, type UpdateInfo } from '../lib/desktop.ts'
 import './UpdateNotice.css'
 
 type Step = { kind: 'idle' } | { kind: 'downloading'; ratio: number | null } | { kind: 'installing' } | { kind: 'failed' }
 
-/** 只在桌面版掛載：開啟時查一次有沒有新版，有就在右下角提醒，按一下自動更新 */
+/** 只在桌面版掛載：開啟時查一次有沒有新版，有就在右下角提醒，按一下自動更新；設定裡手動檢查找到新版也會叫出來 */
 export default function UpdateNotice() {
   const [info, setInfo] = useState<UpdateInfo | null>(null)
   const [closed, setClosed] = useState(false)
@@ -22,6 +22,15 @@ export default function UpdateNotice() {
       alive = false
       clearTimeout(t)
     }
+  }, [])
+  useEffect(() => {
+    const onFound = (e: Event) => {
+      setInfo((e as CustomEvent<UpdateInfo>).detail)
+      setClosed(false)
+      setStep({ kind: 'idle' })
+    }
+    window.addEventListener(UPDATE_FOUND, onFound)
+    return () => window.removeEventListener(UPDATE_FOUND, onFound)
   }, [])
 
   if (!info || closed) return null

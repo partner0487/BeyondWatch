@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { isAutostart, setAutostart } from '../lib/desktop.ts'
+import { appVersion, checkUpdateResult, isAutostart, setAutostart, UPDATE_FOUND } from '../lib/desktop.ts'
 import { sound } from '../lib/sound.ts'
 import { theme, type ThemePref } from '../lib/theme.ts'
 import { updateVisionSettings, useVisionSettings, type VisionSettings } from '../lib/vision.ts'
@@ -11,6 +11,12 @@ async function openSamples() {
 }
 
 type Item = { key: keyof VisionSettings; label: string; hint: string }
+type UpdState = 'idle' | 'checking' | 'latest' | 'error'
+const UPD_TEXT: Record<Exclude<UpdState, 'idle'>, string> = {
+  checking: '檢查中…',
+  latest: '已是最新版本',
+  error: '連不上更新伺服器，稍後再試',
+}
 const THEME_LABEL: Record<ThemePref, string> = { system: '跟隨系統', light: '淺色', dark: '深色' }
 const MASTER: Item = { key: 'enabled', label: '自動偵測', hint: '辨識遊戲畫面（Tab 計分面板、禁用、預選），英雄、地圖、牌位自動填進陣容推薦' }
 const DETECT: Item[] = [
@@ -37,6 +43,23 @@ export default function SettingsMenu() {
   useEffect(() => {
     isAutostart().then(setAutostartState, () => {})
   }, [])
+  // 版本與手動檢查更新：找到新版就叫出右下角的更新提醒（可以一鍵更新）並關掉選單
+  const [version, setVersion] = useState<string | null>(null)
+  const [upd, setUpd] = useState<UpdState>('idle')
+  useEffect(() => {
+    appVersion().then(setVersion, () => {})
+  }, [])
+  const checkNow = async () => {
+    setUpd('checking')
+    const r = await checkUpdateResult()
+    if (typeof r === 'object') {
+      window.dispatchEvent(new CustomEvent(UPDATE_FOUND, { detail: r }))
+      setUpd('idle')
+      setOpen(false)
+    } else {
+      setUpd(r)
+    }
+  }
   useEffect(() => {
     if (!open) return
     const onDown = (e: PointerEvent) => {
@@ -113,6 +136,15 @@ export default function SettingsMenu() {
               </span>
             </label>
           )}
+          <div className="set-update">
+            <span>
+              版本 {version ?? '—'}
+              {upd !== 'idle' && <small className={upd === 'error' ? 'err' : undefined}>{UPD_TEXT[upd]}</small>}
+            </span>
+            <button className="link" disabled={upd === 'checking'} onClick={() => void checkNow()}>
+              檢查更新
+            </button>
+          </div>
           <h4>除錯</h4>
           {DEBUG.map((it) => check(it))}
           <button className="link set-link" onClick={() => void openSamples().catch(() => {})}>
