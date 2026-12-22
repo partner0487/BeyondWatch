@@ -23,7 +23,7 @@ html.is-overlay { font-size: calc(100vw / 20.5); }
   user-select: none;
 }
 .ov-head { display: flex; align-items: center; gap: 0.5rem; }
-.ov-brand { font-size: 1rem; }
+.ov-brand { font-size: 1.15rem; }
 .ov-title { margin-left: auto; color: #b9c2d4; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov h3 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.35rem; font-size: 0.82rem; color: #f99e1a; font-weight: 700; }
 .ov-recs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }

@@ -12,7 +12,7 @@
   border-bottom: 1px solid var(--line);
 }
 .brand {
-  font-size: 1.75rem;
+  font-size: 1.9rem;
   text-decoration: none;
 }
 .topbar nav { display: flex; gap: 0.25rem; overflow-x: auto; }
