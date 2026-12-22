@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Layout from './components/Layout.tsx'
+import UpdateNotice from './components/UpdateNotice.tsx'
 import VisionNav from './components/VisionNav.tsx'
 import { isDesktop } from './lib/desktop.ts'
 import Bans from './pages/Bans.tsx'
@@ -11,6 +12,7 @@ export default function App() {
   return (
     <BrowserRouter>
       {isDesktop && <VisionNav />}
+      {isDesktop && <UpdateNotice />}
       <Routes>
         <Route index element={<Landing />} />
         <Route element={<Layout />}>

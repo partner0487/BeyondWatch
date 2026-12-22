@@ -109,6 +109,11 @@ gh release create v0.1.1 web/public/download/BeyondWatch-setup.exe --title "Beyo
 桌面版打包時（`TAURI_ENV_PLATFORM` 有設定）`web/vite.config.ts` 會把 `dist/download` 刪掉，安裝檔不會被包進 App 裡。
 安裝檔沒有程式碼簽章，第一次執行 Windows 會跳「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。
 
+桌面版開啟約 3 秒後會到 GitHub 查最新的 Release（`releases/latest` 的 tag，例如 `v0.1.3`），
+比目前版本新就在右下角提醒，顯示 Release 說明的第一段，按「下載新版」用瀏覽器下載上面那個安裝檔，
+執行後直接覆蓋更新（設定和紀錄在 AppData，不會被刪）。所以發版時 tag 一定要是 `v` 加上 `tauri.conf.json` 的版本號，
+說明第一段寫這版改了什麼。連不上 GitHub 就安靜略過。
+
 ### 自動辨識陣容（預選畫面、按 Tab、回合橫幅）
 
 桌面版在鬥陣特攻是前景視窗時，按下 **Tab** 會抓一張畫面辨識計分面板，結果自動填進「陣容推薦」頁：
