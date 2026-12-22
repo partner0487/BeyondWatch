@@ -34,7 +34,7 @@ export default function Landing() {
         <h1>
           BEYOND<span>WATCH</span>
         </h1>
-        <p>鬥陣特攻 2 ‧ 陣容推薦 ‧ 英雄數據 ‧ 禁用推薦</p>
+        <p>鬥陣特攻 ‧ 陣容推薦 ‧ 英雄數據 ‧ 禁用推薦</p>
       </header>
       <div className="landing-ult">
         <UltMeter onFire={() => navigate('/draft')} />
