@@ -21,7 +21,6 @@
   letter-spacing: 0.08em;
 }
 .settings-pop h4:first-child { margin-top: 0.1rem; }
-.settings-pop h4 em { font-style: normal; font-weight: 400; letter-spacing: 0; }
 .set-item {
   display: flex;
   gap: 0.55rem;

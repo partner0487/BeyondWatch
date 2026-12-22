@@ -9,11 +9,11 @@ type Props = { vision: Vision; meta: Meta; op: Overpicker; heroById: Map<string,
 
 /** 桌面版：按住 Tab 自動辨識的開關、狀態，以及「教它認英雄」 */
 export default function VisionPanel({ vision, meta, op, heroById }: Props) {
-  const { settings, update, status, match, pending } = vision
+  const { settings, status, match, pending } = vision
   const [teach, setTeach] = useState(false)
 
   let state: { text: string; tone: 'ok' | 'warn' | 'idle' }
-  if (!settings.enabled) state = { text: '已關閉', tone: 'idle' }
+  if (!settings.enabled) state = { text: '已關閉（右上角「設定」可以開啟）', tone: 'idle' }
   else if (!status?.ready) state = { text: '準備中…', tone: 'idle' }
   else if (status.lastError) state = { text: status.lastError, tone: 'warn' }
   else if (match) state = { text: `已辨識 ${status.scans} 次　擷取 ${match.captureMs} ms、辨識 ${match.analyzeMs} ms`, tone: 'ok' }
@@ -28,10 +28,7 @@ export default function VisionPanel({ vision, meta, op, heroById }: Props) {
   return (
     <div className="vision">
       <div className="vision-row">
-        <label className="switch">
-          <input type="checkbox" checked={settings.enabled} onChange={(e) => update({ enabled: e.target.checked })} />
-          <span>自動偵測（Tab 計分面板）</span>
-        </label>
+        <span className="vision-title">自動偵測</span>
         <span className={`vision-state ${state.tone}`}>{state.text}</span>
         {settings.enabled && (
           <button className="link" onClick={() => void vision.reset()} title="清空這場辨識到的英雄、地圖">
