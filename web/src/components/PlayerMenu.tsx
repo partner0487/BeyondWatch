@@ -36,7 +36,7 @@ export function NotFoundHelp({ tag }: { tag: string }) {
     <div className="pm-private pm-notfound">
       <b>查不到 {tag}</b>，可能是：
       <ul>
-        <li>生涯資料沒有公開（設成「不公開」或「僅限好友」都查不到）</li>
+        <li>生涯資料沒有公開（設成「不公開」「僅限好友」「僅限團隊」都查不到）</li>
         <li>BattleTag 打錯：大小寫要跟遊戲裡一樣，# 後面的數字也要對</li>
       </ul>
       要公開的話：
