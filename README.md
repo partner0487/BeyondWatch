@@ -2,7 +2,7 @@
 
 <h1 align="center">BeyondWatch</h1>
 
-<p align="center">鬥陣特攻 2（Overwatch 2）輔助網站與桌面工具：陣容推薦、英雄數據、競技禁用推薦。</p>
+<p align="center">鬥陣特攻（Overwatch）輔助網站與桌面工具：陣容推薦、英雄數據、競技禁用推薦。</p>
 
 <p align="center"><a href="https://beyond-watch.vercel.app">網站</a> ‧ <a href="https://beyond-watch.vercel.app/download/BeyondWatch-setup.exe">下載桌面版（Windows）</a> ‧ <a href="https://github.com/partner0487/BeyondWatch/releases">歷次版本</a></p>
 
