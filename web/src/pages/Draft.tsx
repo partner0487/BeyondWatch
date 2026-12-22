@@ -311,11 +311,23 @@ export default function Draft() {
                 <Link to="/bans">設定常用英雄</Link>
               </p>
             </div>
-            <ol className="rec-list">
-              {banRecs.slice(0, TOP_N).map((r, i) => (
-                <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line />
-              ))}
-            </ol>
+            <div>
+              {/* 右邊分職責時，對齊右邊「肉盾／攻擊／輔助」那一列 */}
+              {!effectiveRole && (
+                <h3 className="ban-col-head">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M5.6 5.6l12.8 12.8" />
+                  </svg>
+                  所有職責
+                </h3>
+              )}
+              <ol className="rec-list">
+                {banRecs.slice(0, TOP_N).map((r, i) => (
+                  <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line />
+                ))}
+              </ol>
+            </div>
           </div>
         )}
 

@@ -138,7 +138,9 @@
   .rec-pair,
   .rec-pair.wide { grid-template-columns: minmax(0, 1fr); }
 }
-/* 兩欄的說明文字固定兩行高，兩邊的清單從同一條線開始 */
+/* 兩欄共用列高（subgrid）：標題＋說明一列、清單一列，說明換行時兩邊的清單照樣從同一條線開始 */
 @media (min-width: 901px) {
-  .rec-pair .results-head p { min-height: calc(2 * 1.45em); line-height: 1.45; }
+  .rec-pair { grid-template-rows: auto auto; }
+  .rec-pair > .results { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
 }
+.ban-col-head { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.5rem; font-size: 0.95rem; color: #e5484d; }
