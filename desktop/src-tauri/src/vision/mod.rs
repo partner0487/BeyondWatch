@@ -277,7 +277,9 @@ pub fn init(app: &AppHandle) {
     std::thread::spawn(move || {
       for k in krx {
         // 浮動小視窗馬上顯示／隱藏，不等辨識
-        overlay::on_tab(&app2, matches!(k, win::Key::TabDown));
+        if !matches!(k, win::Key::HDown) {
+          overlay::on_tab(&app2, matches!(k, win::Key::TabDown));
+        }
         if fwd.send(Cmd::Key(k)).is_err() {
           break;
         }
@@ -383,6 +385,11 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
   // 連續幾次沒看到禁用投票畫面（浮動視窗的禁用模式要收起來）
   #[cfg(windows)]
   let mut vote_miss = 0u32;
+  // 換角畫面：連續幾次沒看到就收起來；按 H 後到這個時間前每 0.25 秒看一次（平常每秒一次）
+  #[cfg(windows)]
+  let mut hero_miss = 0u32;
+  #[cfg(windows)]
+  let mut fast_until = Instant::now();
 
   loop {
     // 沒有指令時每秒醒來一次讀回合橫幅
@@ -403,7 +410,9 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
     let Some(cmd) = cmd else {
       #[cfg(windows)]
       {
-        next_banner = Instant::now() + Duration::from_secs(1);
+        // 換角畫面顯示中、剛按 H：每 0.25 秒看一次，畫面一消失就收起來
+        let fast = overlay::HERO_ACTIVE.load(Ordering::Relaxed) || Instant::now() < fast_until;
+        next_banner = Instant::now() + if fast { Duration::from_millis(250) } else { Duration::from_secs(1) };
         if cfg.enabled && !maps.is_empty() {
           let fg = win::foreground();
           let focused = fg.as_ref().is_some_and(|(exe, _)| win::is_overwatch(exe));
@@ -427,7 +436,7 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
               let miss = ocr::LAST_MISS.with(|m| std::mem::take(&mut *m.borrow_mut()));
               win::dlog(&format!("回合橫幅：已讀 {polls} 次，最近對不上的字 {miss:?}"));
             }
-            let (changed, vote) = poll_screen(
+            let (changed, vote, hero) = poll_screen(
               &mut cap,
               &mut reader,
               db.as_ref(),
@@ -456,12 +465,42 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
                 overlay::hide_ban(&app);
               }
             }
-          } else if overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
+            // 換角畫面：顯示推薦英雄；連續兩次沒看到（按了確認、Esc、再按 H）就收起來
+            if hero {
+              hero_miss = 0;
+              if !overlay::HERO_ACTIVE.load(Ordering::Relaxed)
+                && !overlay::BAN_ACTIVE.load(Ordering::Relaxed)
+                && overlay::ENABLED.load(Ordering::Relaxed)
+              {
+                let rect = device.as_deref().and_then(win::monitor_rect).or_else(win::foreground_monitor_rect);
+                if let Some(rect) = rect {
+                  win::dlog("換角畫面：顯示推薦英雄");
+                  overlay::show_hero(&app, rect);
+                }
+              }
+            } else {
+              hero_miss += 1;
+              if hero_miss >= 2 && overlay::HERO_ACTIVE.load(Ordering::Relaxed) {
+                win::dlog("換角畫面關掉了：收起推薦英雄");
+                overlay::hide_hero(&app);
+              }
+            }
+          } else {
             // 切到別的視窗蓋住遊戲了：收起來
+            if overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
+              overlay::hide_ban(&app);
+            }
+            if overlay::HERO_ACTIVE.load(Ordering::Relaxed) {
+              overlay::hide_hero(&app);
+            }
+          }
+        } else {
+          if overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
             overlay::hide_ban(&app);
           }
-        } else if overlay::BAN_ACTIVE.load(Ordering::Relaxed) {
-          overlay::hide_ban(&app);
+          if overlay::HERO_ACTIVE.load(Ordering::Relaxed) {
+            overlay::hide_hero(&app);
+          }
         }
       }
       continue;
@@ -554,6 +593,14 @@ fn worker(app: AppHandle, rx: Receiver<Cmd>, dirs: Dirs) {
             game.point = Some(ch);
             emit_match(&app, &game, game_no, last_ms);
           }
+        }
+      }
+      #[cfg(windows)]
+      Cmd::Key(win::Key::HDown) => {
+        // 可能打開了換角畫面：接下來 2 秒每 0.25 秒看一次，馬上顯示推薦
+        if cfg.enabled {
+          fast_until = Instant::now() + Duration::from_secs(2);
+          next_banner = next_banner.min(Instant::now() + Duration::from_millis(150));
         }
       }
       #[cfg(windows)]
@@ -722,7 +769,7 @@ thread_local! {
 }
 
 /// 每秒抓一張畫面：預選／禁用畫面讀職責、隊友偏好、地圖；比賽中讀左上角的回合橫幅。
-/// 回傳 (結果有沒有變, 現在要不要顯示推薦禁用：預選或禁用投票畫面)
+/// 回傳 (結果有沒有變, 現在要不要顯示推薦禁用：預選或禁用投票畫面, 是不是換角畫面)
 #[cfg(windows)]
 fn poll_screen(
   cap: &mut capture::Capture,
@@ -734,13 +781,17 @@ fn poll_screen(
   game: &mut Game,
   game_no: &mut u32,
   samples: Option<&std::path::Path>,
-) -> (bool, bool) {
+) -> (bool, bool, bool) {
   let r = reader.get_or_insert_with(ocr::Ocr::new);
   if !r.available() {
-    return (false, false);
+    return (false, false, false);
   }
-  let Ok(frame) = cap.grab(device, 0) else { return (false, false) };
+  let Ok(frame) = cap.grab(device, 0) else { return (false, false, false) };
   let v = recognize::View::new(&frame);
+  // 換角畫面只看幾塊像素，最便宜，先看（這個畫面沒有回合橫幅、禁用標題）
+  if recognize::is_hero_select(&v) {
+    return (false, false, true);
+  }
   if let Some(pre) = db.and_then(|d| recognize::read_preselect(d, &v)) {
     let mut map = None;
     r.read_with(&recognize::preselect_map(&v), |s| {
@@ -761,12 +812,12 @@ fn poll_screen(
       game.ban_grid = g;
       changed = true;
     }
-    return (changed, true);
+    return (changed, true, false);
   }
   let got = ocr::read_banner(r, &v, maps);
   if let Some(b) = got {
     win::dlog(&format!("回合橫幅 {b:?}"));
-    return (on_banner(game, game_no, b), false);
+    return (on_banner(game, game_no, b), false, false);
   }
   if let Some(mut ban) = ocr::read_ban_screen(r, &v, heroes) {
     // 標題只讀到一部分：認得出英雄格子才算投票畫面（順便記住格子位置）
@@ -774,7 +825,7 @@ fn poll_screen(
     if ban == ocr::BanScreen::MaybeVote {
       grid = db.and_then(|d| recognize::read_ban_grid(d, &v));
       if grid.is_none() {
-        return (false, false);
+        return (false, false, false);
       }
       ban = ocr::BanScreen::Vote;
     }
@@ -817,9 +868,9 @@ fn poll_screen(
         }
       }
     }
-    return (changed, vote);
+    return (changed, vote, false);
   }
-  (false, false)
+  (false, false, false)
 }
 
 /// 禁用階段：已經看過上一場的計分面板、或地圖換了，就是新的一場。被禁英雄只加不減（每秒讀一次，偶爾漏一隻）

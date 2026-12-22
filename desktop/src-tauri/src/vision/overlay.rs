@@ -6,6 +6,7 @@
 //! - 位置跟著遊戲所在的螢幕，用 1080p 座標換算（計分面板右邊、英雄數據欄外面的空白）
 //! - 禁用投票畫面（不用按 Tab）：視窗蓋滿遊戲那個螢幕，網頁在左下角列推薦禁用、在推薦的英雄格子上畫框；
 //!   這段時間 Tab 不控制浮動視窗（事件 overlay-ban）
+//! - 換角畫面（按 H 或開局選英雄，辨識迴圈認出來）：在畫面右邊、隊友頭像旁邊顯示同樣的推薦，畫面消失就收起來
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -18,9 +19,13 @@ pub static ENABLED: AtomicBool = AtomicBool::new(true);
 pub static TEST_MODE: AtomicBool = AtomicBool::new(false);
 /// 禁用模式中（蓋滿整個螢幕）
 pub static BAN_ACTIVE: AtomicBool = AtomicBool::new(false);
+/// 換角畫面顯示中
+pub static HERO_ACTIVE: AtomicBool = AtomicBool::new(false);
 /// 1080p 座標（x, y, 寬, 高）：英雄數據欄右半（數據都在左半）到螢幕右邊，「已擊殺次數」框下面。
 /// 字級跟著寬度縮放（Overlay.css），以前寬 288 字太小，放大成 410（約 1.4 倍）
 const BOX: (f64, f64, f64, f64) = (1500.0, 260.0, 410.0, 720.0);
+/// 換角畫面：隊友頭像右邊（最右邊的頭像到 x 約 1530）、右上英雄說明下面、英雄列上面
+const HERO_BOX: (f64, f64, f64, f64) = (1560.0, 345.0, 350.0, 420.0);
 
 /// 程式啟動時建立（隱藏）
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
@@ -46,21 +51,40 @@ fn hwnd(app: &AppHandle) -> Option<isize> {
   app.get_webview_window(LABEL)?.hwnd().ok().map(|h| h.0 as isize)
 }
 
-/// 在前景視窗所在的螢幕顯示（不搶焦點）
+/// 在螢幕 monitor（實體像素：左、上、寬、高）的 1080p 座標 b 顯示（不搶焦點）
 #[cfg(windows)]
-pub fn show(app: &AppHandle) {
-  let (Some(h), Some([mx, my, mw, mh])) = (hwnd(app), super::win::foreground_monitor_rect()) else {
-    return;
-  };
+fn place(app: &AppHandle, [mx, my, mw, mh]: [i32; 4], b: (f64, f64, f64, f64)) {
+  let Some(h) = hwnd(app) else { return };
   let (sx, sy) = (mw as f64 / 1920.0, mh as f64 / 1080.0);
   let rect = [
-    mx + (BOX.0 * sx).round() as i32,
-    my + (BOX.1 * sy).round() as i32,
-    (BOX.2 * sx).round() as i32,
-    (BOX.3 * sy).round() as i32,
+    mx + (b.0 * sx).round() as i32,
+    my + (b.1 * sy).round() as i32,
+    (b.2 * sx).round() as i32,
+    (b.3 * sy).round() as i32,
   ];
   super::win::show_no_activate(h, rect);
   let _ = app.emit_to(LABEL, "overlay-tab", true);
+}
+
+/// 在前景視窗所在的螢幕顯示（不搶焦點）
+#[cfg(windows)]
+pub fn show(app: &AppHandle) {
+  if let Some(m) = super::win::foreground_monitor_rect() {
+    place(app, m, BOX);
+  }
+}
+
+/// 換角畫面：monitor 是遊戲所在的螢幕
+#[cfg(windows)]
+pub fn show_hero(app: &AppHandle, monitor: [i32; 4]) {
+  HERO_ACTIVE.store(true, Ordering::Relaxed);
+  place(app, monitor, HERO_BOX);
+}
+
+#[cfg(windows)]
+pub fn hide_hero(app: &AppHandle) {
+  HERO_ACTIVE.store(false, Ordering::Relaxed);
+  hide(app);
 }
 
 #[cfg(windows)]
@@ -92,8 +116,8 @@ pub fn hide_ban(app: &AppHandle) {
 /// Tab 按下、放開（鍵盤監聽執行緒直接呼叫，不等辨識）
 #[cfg(windows)]
 pub fn on_tab(app: &AppHandle, down: bool) {
-  // 禁用模式中 Tab 不管浮動視窗（不然放開 Tab 會把禁用推薦收掉）
-  if BAN_ACTIVE.load(Ordering::Relaxed) {
+  // 禁用模式、換角畫面中 Tab 不管浮動視窗（不然放開 Tab 會把推薦收掉）
+  if BAN_ACTIVE.load(Ordering::Relaxed) || HERO_ACTIVE.load(Ordering::Relaxed) {
     return;
   }
   if !down {

@@ -69,7 +69,8 @@ fn main() {
     let pt_dt = t.elapsed();
     match r {
       None => {
-        println!("{name}: 不是計分面板 ({dt:?})  控制點 {point:?} ({pt_dt:?})");
+        let hero = beyondwatch_lib::vision::recognize::is_hero_select(&beyondwatch_lib::vision::recognize::View::new(&frame));
+        println!("{name}: 不是計分面板 ({dt:?})  控制點 {point:?} ({pt_dt:?})  換角畫面 {hero}");
         {
           // 禁用投票畫面：隊伍禁用分數、英雄格子位置
           let v = beyondwatch_lib::vision::recognize::View::new(&frame);

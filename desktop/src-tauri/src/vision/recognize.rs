@@ -953,6 +953,44 @@ pub fn read_preselect(db: &Db, v: &View) -> Option<PreSelect> {
   Some(PreSelect { role, prefs })
 }
 
+/// 換角畫面（按 H、開局選英雄）：正下方橘色的「確認／選擇」按鈕，加上英雄列上方四個職責篩選圓鈕
+/// 只有選中的那顆是白的。遊戲裡橘色特效偶爾剛好在按鈕位置，但那時四顆的位置會一起亮或一起暗，
+/// 所以要「有一顆很亮、也有一顆很暗」。預選、禁用投票畫面的「就緒」按鈕比較高，不會進到這塊
+pub fn is_hero_select(v: &View) -> bool {
+  let btn = v.get(915.0, 985.0, 90, 25);
+  let orange = btn
+    .d
+    .chunks_exact(3)
+    .filter(|p| p[0] > 190 && p[1] > 70 && p[1] < 150 && p[2] < 90)
+    .count() as f64
+    / (btn.w * btn.h) as f64;
+  if orange < 0.5 {
+    return false;
+  }
+  // 圓鈕外圈（半徑 14～19 px）的平均亮度
+  let rings: Vec<f64> = [866.0, 929.0, 991.0, 1052.0]
+    .iter()
+    .map(|&cx| {
+      let p = v.get(cx - 20.0, 716.0, 40, 40);
+      let (mut sum, mut n) = (0.0, 0.0);
+      for y in 0..40 {
+        for x in 0..40 {
+          let r = ((y as f64 - 19.5).powi(2) + (x as f64 - 19.5).powi(2)).sqrt();
+          if r > 14.0 && r < 19.0 {
+            let i = (y * 40 + x) * 3;
+            sum += (p.d[i] as f64 + p.d[i + 1] as f64 + p.d[i + 2] as f64) / 3.0;
+            n += 1.0;
+          }
+        }
+      }
+      sum / n
+    })
+    .collect();
+  let hi = rings.iter().cloned().fold(f64::MIN, f64::max);
+  let lo = rings.iter().cloned().fold(f64::MAX, f64::min);
+  hi > 200.0 && lo < 130.0
+}
+
 /// 預選畫面右上角的地圖名（1080p）：大號斜體白字，前處理同回合橫幅的攻守字
 pub fn preselect_map(v: &View) -> Rgb {
   super::ocr::italic_white(&v.get(1440.0, 30.0, 440, 60))

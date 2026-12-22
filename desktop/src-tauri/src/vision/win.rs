@@ -21,6 +21,8 @@ use windows::core::BOOL;
 pub enum Key {
   TabDown,
   TabUp,
+  /// 按下 H（遊戲裡換英雄的預設鍵）：接下來幾秒快一點檢查換角畫面
+  HDown,
 }
 
 static STARTED: OnceLock<()> = OnceLock::new();
@@ -40,7 +42,7 @@ pub fn dlog(msg: &str) {
   }
 }
 
-/// 開一條執行緒每 8 ms 看一次 Tab 有沒有按著，按下／放開送到 tx。整個程式只開一次。
+/// 開一條執行緒每 8 ms 看一次 Tab 有沒有按著，按下／放開送到 tx（另外 H 按下也送）。整個程式只開一次。
 /// 用輪詢（GetAsyncKeyState）而不是全域鍵盤 hook：不攔截任何按鍵、不需要訊息迴圈，延遲最多 8 ms。
 pub fn start_key_watch(tx: Sender<Key>) {
   if STARTED.set(()).is_err() {
@@ -50,11 +52,19 @@ pub fn start_key_watch(tx: Sender<Key>) {
     .name("bw-tab".into())
     .spawn(move || {
       let mut held = false;
+      let mut h_held = false;
       loop {
         let down = unsafe { GetAsyncKeyState(VK_TAB.0 as i32) } as u16 & 0x8000 != 0;
         if down != held {
           held = down;
           if tx.send(if down { Key::TabDown } else { Key::TabUp }).is_err() {
+            break;
+          }
+        }
+        let h = unsafe { GetAsyncKeyState(0x48) } as u16 & 0x8000 != 0; // 'H'
+        if h != h_held {
+          h_held = h;
+          if h && tx.send(Key::HDown).is_err() {
             break;
           }
         }
