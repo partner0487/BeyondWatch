@@ -12,7 +12,7 @@
   border: 1px solid rgba(249, 158, 26, 0.6);
   border-radius: 8px;
   background: rgba(249, 158, 26, 0.12);
-  color: #fff;
+  color: var(--strong);
   cursor: pointer;
 }
 .btn:hover { background: rgba(249, 158, 26, 0.24); }
@@ -31,8 +31,8 @@
   cursor: pointer;
 }
 .chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
-.chip:hover { border-color: #f0767a; }
-.chip:hover::after { content: '✕'; color: #f0767a; font-size: 0.75rem; }
+.chip:hover { border-color: var(--bad); }
+.chip:hover::after { content: '✕'; color: var(--bad); font-size: 0.75rem; }
 .pool .palette { margin-top: 0.9rem; padding: 0.9rem 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 .hero-pick.in-pool img { box-shadow: 0 0 0 2px var(--accent); }
 
@@ -50,8 +50,8 @@
 .fear-head .muted { font-size: 0.75rem; }
 .fear-role { display: inline-flex; align-items: center; gap: 0.2rem; }
 .fear-role .role-svg { color: var(--role); }
-.ban-chance { margin-left: auto; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(199, 146, 234, 0.12); color: #c792ea; font-size: 0.75rem; white-space: nowrap; }
-.ban-chance.high { background: rgba(240, 118, 122, 0.15); color: #f0767a; }
+.ban-chance { margin-left: auto; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(199, 146, 234, 0.12); color: var(--purple); font-size: 0.75rem; white-space: nowrap; }
+.ban-chance.high { background: rgba(240, 118, 122, 0.15); color: var(--bad); }
 .fear ul { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; font-size: 0.8rem; color: var(--muted); }
 .fear li { display: grid; grid-template-columns: 26px 1fr; gap: 0.5rem; align-items: start; line-height: 1.45; }
 .fear li img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; }

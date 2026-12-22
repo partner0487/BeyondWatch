@@ -1,15 +1,54 @@
-:root {
+:root,
+.force-dark {
   --bg: #0d111b;
   --panel: #151b29;
+  --panel-2: #1a2132;
   --line: rgba(255, 255, 255, 0.08);
   --text: #e8ecf4;
   --muted: #8c96ab;
+  --strong: #fff;
+  /* 前景色的 RGB，給半透明的底色、框線用：rgb(var(--fg-rgb) / 0.06) */
+  --fg-rgb: 255 255 255;
   --accent: #f99e1a;
+  --accent-fill: #f99e1a;
   --tank: #5b9bd5;
   --damage: #e0565b;
   --support: #4fc38a;
+  --good: #5fd49a;
+  --bad: #f0767a;
+  --info: #6aa6ff;
+  --purple: #c792ea;
+  --warn: #ffcf7a;
+  --sunken: rgba(0, 0, 0, 0.22);
+  --shadow: rgba(0, 0, 0, 0.5);
 
   color-scheme: dark;
+}
+/* 淺色：浮動小視窗疊在遊戲上，固定深色 */
+html[data-theme='light']:not(.is-overlay) {
+  --bg: #f3f5f9;
+  --panel: #ffffff;
+  --panel-2: #ffffff;
+  --line: rgba(15, 23, 42, 0.12);
+  --text: #1b2130;
+  --muted: #5b6578;
+  --strong: #0b0f18;
+  --fg-rgb: 15 23 42;
+  --accent: #c46f00;
+  --tank: #3a7fc0;
+  --damage: #d4434a;
+  --support: #23935f;
+  --good: #198754;
+  --bad: #d13a40;
+  --info: #2f6fd6;
+  --purple: #8a4fc0;
+  --warn: #a5650a;
+  --sunken: rgba(15, 23, 42, 0.04);
+  --shadow: rgba(15, 23, 42, 0.16);
+
+  color-scheme: light;
+}
+:root {
   font-family: 'Noto Sans TC', system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -26,12 +65,12 @@ button { font: inherit; color: inherit; }
   height: 38px;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgb(var(--fg-rgb) / 0.04);
   color: var(--muted);
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
-.sound-toggle:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.sound-toggle:hover { color: var(--strong); background: rgb(var(--fg-rgb) / 0.1); }
 .sound-toggle[aria-pressed='true'] { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -51,8 +90,8 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   white-space: nowrap;
 }
-.seg button:hover { color: #fff; }
-.seg button[aria-checked='true'] { background: rgba(249, 158, 26, 0.18); color: #fff; box-shadow: inset 0 0 0 1px rgba(249, 158, 26, 0.5); }
+.seg button:hover { color: var(--strong); }
+.seg button[aria-checked='true'] { background: rgba(249, 158, 26, 0.18); color: var(--strong); box-shadow: inset 0 0 0 1px rgba(249, 158, 26, 0.5); }
 .field select, .search {
   height: 40px;
   min-width: 150px;
@@ -65,7 +104,7 @@ button { font: inherit; color: inherit; }
 }
 .search { min-width: 220px; }
 .state { padding: 2.5rem 1rem; text-align: center; }
-.state.error { color: #f0767a; }
+.state.error { color: var(--bad); }
 button.link { padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 0.82rem; }
 button.link:hover { text-decoration: underline; }
 

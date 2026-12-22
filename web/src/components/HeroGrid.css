@@ -17,14 +17,14 @@
   color: var(--muted);
   cursor: pointer;
 }
-.hero-pick img { width: 46px; height: 46px; border-radius: 7px; object-fit: cover; background: #0d111b; }
+.hero-pick img { width: 46px; height: 46px; border-radius: 7px; object-fit: cover; background: var(--bg); }
 .hero-pick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hero-pick:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.hero-pick:hover:not(:disabled) { background: rgb(var(--fg-rgb) / 0.06); color: var(--strong); }
 .hero-pick:disabled { opacity: 0.28; cursor: not-allowed; }
 .hero-pick.in-ally img { box-shadow: 0 0 0 2px var(--tank); }
-.hero-pick.in-enemy img { box-shadow: 0 0 0 2px #e0565b; }
-.hero-pick.in-ally.in-enemy img { box-shadow: 0 0 0 2px var(--tank), 0 0 0 4px #e0565b; }
-.hero-pick.selected { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.hero-pick.in-enemy img { box-shadow: 0 0 0 2px var(--damage); }
+.hero-pick.in-ally.in-enemy img { box-shadow: 0 0 0 2px var(--tank), 0 0 0 4px var(--damage); }
+.hero-pick.selected { color: var(--strong); background: rgb(var(--fg-rgb) / 0.06); }
 .palette-role h3 { display: flex; align-items: center; gap: 0.35rem; color: var(--role); }
 
 @media (max-width: 640px) {

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './lib/theme.ts'
 import App from './App.tsx'
 import Overlay from './pages/Overlay.tsx'
 import { interceptExternalLinks, isDesktop } from './lib/desktop.ts'

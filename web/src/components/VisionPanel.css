@@ -21,12 +21,12 @@
   gap: 0.3rem;
   padding: 0.2rem 0.55rem 0.2rem 0.4rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgb(var(--fg-rgb) / 0.05);
   font-size: 0.85rem;
 }
-.vision .chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: #0b0f18; }
+.vision .chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--bg); }
 .vision .chip.ban img { filter: grayscale(0.6); box-shadow: 0 0 0 1px var(--damage); }
-.vision .chip.warn { color: #ffcf7a; box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.45); }
+.vision .chip.warn { color: var(--warn); box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.45); }
 
 .vision-teach { display: grid; gap: 0.5rem; justify-items: start; }
 .teach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.6rem; width: 100%; }
@@ -35,7 +35,7 @@
   gap: 0.4rem;
   padding: 0.5rem;
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.25);
+  background: var(--sunken);
   border: 1px solid var(--line);
 }
 .teach-card img { width: 108px; height: 99px; image-rendering: auto; border-radius: 6px; justify-self: center; }
@@ -45,7 +45,7 @@
   padding: 0.3rem 0.9rem;
   border-radius: 6px;
   border: 0;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #111;
   font-weight: 600;
   cursor: pointer;

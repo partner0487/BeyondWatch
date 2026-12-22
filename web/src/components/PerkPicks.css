@@ -11,7 +11,7 @@
   padding: 0.4rem 0.55rem 0.5rem 0.4rem;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgb(var(--fg-rgb) / 0.03);
   overflow: hidden;
   transition: opacity 0.15s, filter 0.15s;
 }
@@ -34,7 +34,7 @@
 .perk-bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--muted); opacity: 0.5; }
 .perk.best { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: rgba(249, 158, 26, 0.08); }
 .perk.best .perk-pct { color: var(--accent); font-weight: 700; }
-.perk.best .perk-bar { background: var(--accent); opacity: 0.9; }
+.perk.best .perk-bar { background: var(--accent-fill); opacity: 0.9; }
 .perk.dim { opacity: 0.42; filter: grayscale(1); }
 .perk.dim:hover { opacity: 0.8; filter: none; }
 /* 精簡版（推薦卡片，欄位窄）：名字可以換行，百分比放第二行 */
@@ -52,3 +52,6 @@
   .perk-name { white-space: normal; line-height: 1.25; }
   .perk-type { width: 2.1rem; }
 }
+
+/* 威能圖示是白色的，淺色模式改成深色 */
+html[data-theme='light']:not(.is-overlay) .perk img { filter: brightness(0) opacity(0.72); }

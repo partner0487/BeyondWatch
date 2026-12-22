@@ -7,8 +7,8 @@
   padding: 0.85rem 1rem 0.8rem;
   border: 1px solid rgba(249, 158, 26, 0.45);
   border-radius: 12px;
-  background: #1a2132;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  background: var(--panel-2);
+  box-shadow: 0 10px 30px var(--shadow);
   font-size: 0.86rem;
   animation: update-in 0.25s ease-out;
 }
@@ -35,7 +35,7 @@
   font-weight: 700;
   text-decoration: none;
 }
-.update-get { border: 0; background: var(--accent); color: #1a1200; cursor: pointer; }
+.update-get { border: 0; background: var(--accent-fill); color: #1a1200; cursor: pointer; }
 .update-get:hover { filter: brightness(1.08); }
 .update-more { border: 1px solid var(--line); color: var(--muted); }
 .update-more:hover { color: var(--text); }
@@ -52,10 +52,10 @@
   cursor: pointer;
 }
 .update-close:hover { color: var(--text); }
-.update-err { color: #ff8a8a; }
+.update-err { color: var(--bad); }
 .update-progress { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.7rem; color: var(--muted); font-size: 0.8rem; }
-.update-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-.update-bar > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.update-bar { flex: 1; height: 6px; border-radius: 3px; background: rgb(var(--fg-rgb) / 0.08); overflow: hidden; }
+.update-bar > div { height: 100%; background: var(--accent-fill); transition: width 0.2s; }
 .update-bar > .indeterminate { width: 35%; animation: update-slide 1.1s ease-in-out infinite; }
 @keyframes update-slide {
   from { transform: translateX(-100%); }

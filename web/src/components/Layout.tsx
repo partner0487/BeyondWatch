@@ -4,6 +4,7 @@ import Brand from './Brand.tsx'
 import DesktopControls from './DesktopControls.tsx'
 import SettingsMenu from './SettingsMenu.tsx'
 import SoundToggle from './SoundToggle.tsx'
+import ThemeToggle from './ThemeToggle.tsx'
 import './Layout.css'
 
 const links = [
@@ -39,6 +40,7 @@ export default function Layout() {
               下載桌面版
             </a>
           )}
+          <ThemeToggle />
           <SoundToggle />
           {isDesktop && <SettingsMenu />}
         </div>

@@ -26,9 +26,9 @@ export default function Landing() {
       alive = false
     }
   }, [checking, navigate])
-  if (checking) return <main className="landing" />
+  if (checking) return <main className="landing force-dark" />
   return (
-    <main className="landing">
+    <main className="landing force-dark">
       <div className="landing-bg" aria-hidden="true" />
       <SoundToggle className="landing-sound" />
       <header className="landing-title">

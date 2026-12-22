@@ -6,7 +6,7 @@
 /* ---- 雙方陣容 ---- */
 .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
 .team {
-  --team: #5b9bd5;
+  --team: var(--tank);
   padding: 0.9rem 1rem 1rem;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -14,7 +14,7 @@
   cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.team-enemy { --team: #e0565b; }
+.team-enemy { --team: var(--damage); }
 .team.is-active { border-color: var(--team); box-shadow: 0 0 0 1px var(--team), 0 0 24px color-mix(in srgb, var(--team) 18%, transparent); cursor: default; }
 .team-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
 .team-head h2 { margin: 0; font-size: 1.05rem; color: var(--team); order: -1; }
@@ -29,7 +29,7 @@
   font-size: 0.78rem;
   cursor: pointer;
 }
-.team-pick[aria-pressed='true'] { border-color: var(--team); color: #fff; background: color-mix(in srgb, var(--team) 20%, transparent); }
+.team-pick[aria-pressed='true'] { border-color: var(--team); color: var(--strong); background: color-mix(in srgb, var(--team) 20%, transparent); }
 
 .slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }
 .slot {
@@ -45,7 +45,7 @@
 }
 .slot img { width: 54px; height: 54px; border-radius: 8px; object-fit: cover; }
 .slot span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.slot.empty { border: 1px dashed rgba(255, 255, 255, 0.14); color: var(--muted); }
+.slot.empty { border: 1px dashed rgb(var(--fg-rgb) / 0.14); color: var(--muted); }
 .slot.filled {
   border: 1px solid color-mix(in srgb, var(--hero) 55%, transparent);
   background: color-mix(in srgb, var(--hero) 14%, transparent);
@@ -54,8 +54,8 @@
   font-size: 0.78rem;
   cursor: pointer;
 }
-.slot.filled:hover { border-color: #f0767a; background: rgba(240, 118, 122, 0.12); }
-.slot.filled:hover span::before { content: '✕ '; color: #f0767a; }
+.slot.filled:hover { border-color: var(--bad); background: rgba(240, 118, 122, 0.12); }
+.slot.filled:hover span::before { content: '✕ '; color: var(--bad); }
 .slot.me { border: 1px solid var(--accent); background: rgba(249, 158, 26, 0.08); color: var(--accent); }
 .slot.me img { opacity: 0.55; filter: saturate(0.6); }
 /* 正在玩的英雄：實心顯示，保留橘框表示「你」 */
@@ -70,7 +70,7 @@
 /* ---- 英雄清單 ---- */
 .team-word { margin: 0 0.2rem; }
 .team-word.team-ally { color: var(--tank); }
-.team-word.team-enemy { color: #f0767a; }
+.team-word.team-enemy { color: var(--bad); }
 .rec-columns h3 { display: flex; align-items: center; gap: 0.4rem; color: var(--role); }
 
 /* ---- 推薦結果 ---- */
@@ -113,7 +113,7 @@
 .ban-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; filter: grayscale(0.5); }
 .ban-chip:hover { text-decoration: line-through; }
 /* 粗略比對出來的英雄 */
-.slot.filled.guessed { outline: 2px dashed color-mix(in srgb, var(--hero, #fff) 70%, transparent); outline-offset: -2px; }
+.slot.filled.guessed { outline: 2px dashed color-mix(in srgb, var(--hero, var(--strong)) 70%, transparent); outline-offset: -2px; }
 
 /* 你正在玩的英雄的推薦威能 */
 .my-perks {
@@ -143,7 +143,7 @@
   .rec-pair { grid-template-rows: auto auto; }
   .rec-pair > .results { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }
 }
-.ban-col-head { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.5rem; font-size: 0.95rem; color: #e5484d; }
+.ban-col-head { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--damage); }
 
 /* 說明文字整段不拆開，只在標點和「‧」之間換行 */
 .nobr { white-space: nowrap; }

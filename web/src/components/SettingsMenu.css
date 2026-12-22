@@ -10,8 +10,8 @@
   padding: 0.6rem 0.75rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #151b29;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  background: var(--panel);
+  box-shadow: 0 12px 32px var(--shadow);
 }
 .settings-pop h4 {
   margin: 0.55rem 0 0.25rem;
@@ -30,7 +30,7 @@
   cursor: pointer;
   font-size: 0.88rem;
 }
-.set-item:hover { background: rgba(255, 255, 255, 0.05); }
+.set-item:hover { background: rgb(var(--fg-rgb) / 0.05); }
 .set-item input { margin-top: 0.2rem; accent-color: var(--accent); }
 .set-item small { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.74rem; line-height: 1.4; }
 .set-item.off { opacity: 0.45; cursor: default; }

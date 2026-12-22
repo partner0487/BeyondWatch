@@ -7,8 +7,8 @@
   font-weight: 600;
   font-style: italic;
   letter-spacing: 0.04em;
-  color: #fff;
+  color: var(--strong);
   white-space: nowrap;
   padding-top: 0.12em; /* Teko 的字身偏上，往下一點才跟圖示對齊 */
 }
-.bw-word b { color: var(--accent, #f99e1a); font-weight: inherit; }
+.bw-word b { color: var(--accent); font-weight: inherit; }
