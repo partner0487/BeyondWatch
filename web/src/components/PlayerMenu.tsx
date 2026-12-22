@@ -34,11 +34,10 @@ export function PublicProfileSteps() {
 export function NotFoundHelp({ tag }: { tag: string }) {
   return (
     <div className="pm-private pm-notfound">
-      <b>查不到 {tag}</b>，可能是：
-      <ul>
-        <li>生涯資料沒有公開（設成「不公開」「僅限好友」「僅限團隊」都查不到）</li>
-        <li>BattleTag 打錯：大小寫要跟遊戲裡一樣，# 後面的數字也要對</li>
-      </ul>
+      <b>查不到 {tag} 這位玩家</b>
+      <p className="pm-nf-why">
+        暴雪官網對「生涯資料沒公開」和「不存在的 BattleTag」回應完全一樣，所以分不出是哪一種。先確認 BattleTag 沒打錯（大小寫、# 後面的數字）；沒打錯的話，就是生涯資料設成了「不公開」「僅限好友」或「僅限團隊」。
+      </p>
       要公開的話：
       <PublicProfileSteps />
     </div>
