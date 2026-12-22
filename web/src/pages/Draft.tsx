@@ -342,7 +342,7 @@ export default function Draft() {
                     <Phrases text={`隊伍正在投：${teamVotes.map((id) => heroById.get(id)!.name).join('、')}`} />
                   </>
                 )}
-                {'　‧　'}
+                <br />
                 <Link className="nobr" to="/bans">
                   設定常用英雄
                 </Link>
@@ -380,7 +380,7 @@ export default function Draft() {
               )}
               {!effectiveRole && (
                 <>
-                  {'　‧　'}
+                  <br />
                   <Phrases text="選「我要玩」或排滿 4 位隊友，就只看你那個位置" />
                 </>
               )}
