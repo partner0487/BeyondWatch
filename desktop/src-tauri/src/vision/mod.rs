@@ -1079,9 +1079,21 @@ pub fn vision_pending(app: AppHandle) -> Vec<PendingFace> {
   out
 }
 
+/// 待確認頭像的檔名只能是單純的 xxx.png（英數、底線、連字號），不能帶路徑、磁碟代號（C:）或 ..
+fn plain_png(file: &str) -> bool {
+  file.strip_suffix(".png").is_some_and(|stem| {
+    !stem.is_empty() && stem.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+  })
+}
+
+/// 英雄 id 只有小寫英數和連字號（例如 wrecking-ball），會拿來當檔名
+fn plain_hero(hero: &str) -> bool {
+  !hero.is_empty() && hero.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 #[tauri::command]
 pub fn vision_label(app: AppHandle, file: String, hero: String) {
-  if file.contains(['/', '\\']) || hero.contains(['/', '\\', '.']) {
+  if !plain_png(&file) || !plain_hero(&hero) {
     return;
   }
   send(&app, Cmd::Label { file, hero });
@@ -1089,7 +1101,7 @@ pub fn vision_label(app: AppHandle, file: String, hero: String) {
 
 #[tauri::command]
 pub fn vision_discard(app: AppHandle, file: String) {
-  if file.contains(['/', '\\']) {
+  if !plain_png(&file) {
     return;
   }
   send(&app, Cmd::Discard { file });
@@ -1241,5 +1253,23 @@ mod tests {
     // 護送換邊
     assert!(on_banner(&mut g, &mut n, banner("kings-row", None, Some("attack"))));
     assert_eq!(n, 2);
+  }
+}
+
+#[cfg(test)]
+mod name_tests {
+  use super::{plain_hero, plain_png};
+
+  #[test]
+  fn rejects_paths() {
+    assert!(plain_png("1797926978137_e3_ana.png"));
+    assert!(plain_png("1797926978137_a1_wrecking-ball.png"));
+    for bad in ["..", "../x.png", "..\\x.png", "C:x.png", "a/b.png", ".png", "x.txt", "x.png.exe", "a b.png"] {
+      assert!(!plain_png(bad), "{bad}");
+    }
+    assert!(plain_hero("wrecking-ball") && plain_hero("soldier-76"));
+    for bad in ["", "C:", "..", "a/b", "Ana", "a.b"] {
+      assert!(!plain_hero(bad), "{bad}");
+    }
   }
 }

@@ -22,8 +22,10 @@ export function interceptExternalLinks() {
     const url = new URL(a.href, location.href)
     if (url.origin === location.origin) return
     e.preventDefault()
+    // 只用瀏覽器開 https 連結（桌面權限也只允許 https）；其他協定一律不開
+    if (url.protocol !== 'https:') return
     const { openUrl } = await import('@tauri-apps/plugin-opener')
-    await openUrl(url.href)
+    await openUrl(url.href).catch(() => {})
   })
 }
 
