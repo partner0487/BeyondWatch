@@ -112,3 +112,7 @@ cargo run --release --example analyze -- ../../web/public/data/meta.json 截圖.
 ## 部署
 
 Vercel，Root Directory 設 `web`、Preset 選 Vite。
+
+## 授權
+
+© 2026 partner0487，保留所有權利。可以瀏覽原始碼、使用官方網站與桌面版，介紹或研究時引用請註明出處並附連結；未經同意不得複製、修改、散布或用於商業用途。遊戲名稱、英雄與圖示屬於暴雪娛樂，各資料來源依其條款使用。詳見 [LICENSE](LICENSE)。

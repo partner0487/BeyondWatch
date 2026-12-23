@@ -1,0 +1,44 @@
+Copyright (c) 2026 partner0487. All rights reserved.
+
+本專案（BeyondWatch）的原始碼、設計與文件由 partner0487 保留所有權利。
+
+允許：
+- 在 GitHub 上瀏覽本專案的原始碼
+- 下載並使用官方發布的網站（https://beyond-watch.vercel.app）與桌面版安裝檔
+- 引用本專案：介紹、評論、教學或研究時，可以節錄少量內容，須註明出處（BeyondWatch，https://github.com/partner0487/BeyondWatch）並附上連結
+
+未經作者書面同意，不得：
+- 複製、修改、合併、散布或再授權本專案的全部或部分原始碼、設計與文件
+- 以本專案為基礎製作衍生作品，或用於任何商業用途
+- 重新發布、架設本專案的網站或桌面版
+
+第三方內容不屬於作者，也不在上述授權範圍內，依各自權利人的條款使用：
+- 鬥陣特攻（Overwatch）的遊戲名稱、英雄名稱、圖示與畫面為暴雪娛樂（Blizzard Entertainment）所有
+- web/public/data/ 裡的資料來自暴雪官方英雄數據、Overpicker、OWPerks、OverFast API 與 cyrus123456/Overwatch-2-Hero-Counters
+- vision/ 裡由遊戲畫面與圖示製作的辨識模板
+
+如需其他用途的授權，請透過 GitHub 聯絡作者。
+
+---
+
+Copyright (c) 2026 partner0487. All rights reserved.
+
+The source code, design and documentation of this project (BeyondWatch) are proprietary.
+
+You MAY:
+- view the source code on GitHub;
+- download and use the officially released website (https://beyond-watch.vercel.app) and desktop installer;
+- cite or quote short excerpts for commentary, review, teaching or research, with attribution
+  (BeyondWatch, https://github.com/partner0487/BeyondWatch) and a link.
+
+You MAY NOT, without prior written permission from the author:
+- copy, modify, merge, distribute or sublicense any part of the source code, design or documentation;
+- create derivative works based on this project, or use it for any commercial purpose;
+- redistribute or host the website or desktop app.
+
+Third-party content is not owned by the author and is not covered by this notice; it remains subject
+to its respective owners' terms: Overwatch names, heroes, icons and screenshots belong to Blizzard
+Entertainment; data under web/public/data/ comes from Blizzard, Overpicker, OWPerks, OverFast API and
+cyrus123456/Overwatch-2-Hero-Counters; recognition templates under vision/ are derived from game imagery.
+
+For any other use, please contact the author via GitHub.
