@@ -59,59 +59,14 @@
 
 ## 開發
 
-**網站**（`web/`，Vite + React + TypeScript）
+| 目錄 | 內容 |
+|---|---|
+| `web/` | 網站（Vite + React + TypeScript），部署在 Vercel |
+| `scraper/` | 每天抓數據的腳本（GitHub Actions 執行） |
+| `desktop/` | 桌面版（Tauri + Rust），含遊戲畫面辨識 |
+| `vision/` | 辨識模板的製作腳本 |
 
-```bash
-cd web && npm install && npm run dev
-```
-
-**數據**（`scraper/`，Node 22.18 以上）
-
-```bash
-node scraper/scrape.ts        # 官方數據（會順便算牌位區間）
-node scraper/overpicker.ts    # 克制、配合、地圖、分級
-node scraper/owperks.ts       # 威能
-cd scraper && npm install && node import-relations.ts   # 推薦原因（先改 relations-source.ts 的 COMMIT）
-```
-
-**桌面版**（`desktop/`，Tauri；需要 Rust 和 Visual Studio C++ 建置工具）
-
-```bash
-cd desktop && npm install
-npm run dev     # 開發（會自動啟動 web）
-npm run build   # 打包、簽章，安裝檔複製到 web/public/download
-```
-
-**發新版**
-
-1. `desktop/src-tauri/tauri.conf.json` 和 `Cargo.toml` 的 version 加一，`desktop/release-notes.md` 寫這版改了什麼（第一段會顯示在更新提醒）
-2. 打包、提交，然後發 Release（一定要附 `latest.json`）：
-
-```bash
-cd desktop && npm run build
-gh release create vX.Y.Z ../web/public/download/BeyondWatch-setup.exe src-tauri/target/release/bundle/nsis/latest.json \
-  --target main --title "BeyondWatch X.Y.Z" --notes-file release-notes.md
-```
-
-自動更新的簽章私鑰在 `~/.tauri/beyondwatch.key`，**不在 repo 裡，要自己備份**，弄丟了已安裝的 App 就沒辦法自動更新。
-安裝檔沒有 Windows 程式碼簽章，第一次執行會跳「Windows 已保護您的電腦」，按「其他資訊 → 仍要執行」。
-
-**辨識模板**
-
-```bash
-python vision/rank_badges.py                  # 從 vision/rank_badges.png 裁牌位徽章
-python vision/build_assets.py Rank_ref.mp4    # 重建 desktop/src-tauri/assets/vision.pack（參考錄影不進 git）
-cd desktop/src-tauri
-cargo run --release --example analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖
-```
-
-模板來源：`vision/faces/`（計分面板頭像，`unknown__*` 是還沒選英雄的「?」）、`vision/cards/`（選角卡）、`vision/ranks/`（牌位徽章）。
-除錯紀錄在 `%TEMP%\beyondwatch-vision.log`，學到的頭像在 `%APPDATA%\app.beyondwatch.desktop\vision\`。
-認不出的頭像會出現在陣容推薦頁的「教它認英雄」。
-
-## 部署
-
-Vercel，Root Directory 設 `web`、Preset 選 Vite。
+建置與發版步驟見 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
 
 ## 授權
 
