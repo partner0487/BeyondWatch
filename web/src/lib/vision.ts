@@ -72,7 +72,8 @@ const DEFAULT_SETTINGS: VisionSettings = { enabled: true, testMode: false, saveS
 
 export function loadSettings(): VisionSettings {
   try {
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    // 測試模式、保存截圖的開關已經從設定拿掉：以前開過的也一律關掉
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}'), testMode: false, saveSamples: false }
   } catch {
     return DEFAULT_SETTINGS
   }

@@ -1,7 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { isDesktop } from '../lib/desktop.ts'
 import Brand from './Brand.tsx'
-import DesktopControls from './DesktopControls.tsx'
 import PlayerMenu from './PlayerMenu.tsx'
 import SettingsMenu from './SettingsMenu.tsx'
 import SoundToggle from './SoundToggle.tsx'
@@ -31,9 +30,7 @@ export default function Layout() {
         </nav>
         <div className="topbar-right">
           <PlayerMenu />
-          {isDesktop ? (
-            <DesktopControls />
-          ) : (
+          {!isDesktop && (
             <a
               className="download-btn"
               href="/download/BeyondWatch-setup.exe"

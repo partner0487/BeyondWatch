@@ -5,11 +5,6 @@ import { theme, type ThemePref } from '../lib/theme.ts'
 import { updateVisionSettings, useVisionSettings, type VisionSettings } from '../lib/vision.ts'
 import './SettingsMenu.css'
 
-async function openSamples() {
-  const { invoke } = await import('@tauri-apps/api/core')
-  await invoke('vision_open_folder')
-}
-
 type Item = { key: keyof VisionSettings; label: string; hint: string }
 type UpdState = 'idle' | 'checking' | 'latest' | 'error'
 const UPD_TEXT: Record<Exclude<UpdState, 'idle'>, string> = {
@@ -21,10 +16,6 @@ const THEME_LABEL: Record<ThemePref, string> = { system: '跟隨系統', light: 
 const MASTER: Item = { key: 'enabled', label: '自動偵測', hint: '辨識遊戲畫面（Tab 計分面板、禁用、預選），英雄、地圖、牌位自動填進陣容推薦' }
 const DETECT: Item[] = [
   { key: 'overlay', label: 'Tab 浮動視窗', hint: '按住 Tab、禁用投票時在遊戲上顯示推薦，單螢幕不用切出遊戲' },
-]
-const DEBUG: Item[] = [
-  { key: 'testMode', label: '測試模式', hint: '不限鬥陣特攻視窗，播影片測試用' },
-  { key: 'saveSamples', label: '保存截圖', hint: '每次辨識都保存整張畫面，回報辨識錯誤時用' },
 ]
 
 /** 桌面版右上角的齒輪：辨識選項、開機自動啟動 */
@@ -145,11 +136,6 @@ export default function SettingsMenu() {
               檢查更新
             </button>
           </div>
-          <h4>除錯</h4>
-          {DEBUG.map((it) => check(it))}
-          <button className="link set-link" onClick={() => void openSamples().catch(() => {})}>
-            開啟截圖資料夾
-          </button>
         </div>
       )}
     </div>

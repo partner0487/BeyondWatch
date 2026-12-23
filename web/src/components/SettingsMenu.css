@@ -34,7 +34,6 @@
 .set-item input { margin-top: 0.2rem; accent-color: var(--accent); }
 .set-item small { display: block; margin-top: 0.1rem; color: var(--muted); font-size: 0.74rem; line-height: 1.4; }
 .set-item.off { opacity: 0.45; cursor: default; }
-.set-link { margin: 0.3rem 0.35rem 0; font-size: 0.82rem; }
 
 .set-theme { display: flex; margin: 0.15rem 0.35rem 0.35rem; }
 .set-theme button { flex: 1; padding: 0.3rem 0.4rem; font-size: 0.8rem; }

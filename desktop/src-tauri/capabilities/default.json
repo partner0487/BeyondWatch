@@ -1,16 +1,10 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "主視窗：置頂、精簡模式（調整大小）、用瀏覽器開外部連結、自動更新、開機啟動；overlay 是按 Tab 時的浮動小視窗（只收事件）",
+  "description": "主視窗：用瀏覽器開外部連結、自動更新、開機啟動；overlay 是按 Tab 時的浮動小視窗（只收事件）",
   "windows": ["main", "overlay"],
   "permissions": [
     "core:default",
-    "core:window:allow-set-always-on-top",
-    "core:window:allow-set-size",
-    "core:window:allow-set-min-size",
-    "core:window:allow-set-position",
-    "core:window:allow-maximize",
-    "core:window:allow-unmaximize",
     "opener:allow-open-url",
     "updater:default",
     "autostart:default"

@@ -3,7 +3,7 @@
 //! - 只允許開一個：重複開啟時把原本的視窗叫到前面
 //! - 記住視窗位置與大小
 //! - 畫面辨識：按住 Tab 時辨識計分面板，自動填入雙方陣容（vision/）
-//! 置頂、精簡模式、外部連結由前端透過 Tauri API 控制（web/src/lib/desktop.ts）。
+//! 外部連結、自動更新、開機啟動由前端透過 Tauri API 控制（web/src/lib/desktop.ts）。
 
 pub mod vision;
 
