@@ -1,6 +1,6 @@
 //! BeyondWatch 桌面版：把 web/ 的網站包成桌面程式，加上
 //! - 全域快捷鍵 Alt+Shift+B 顯示／隱藏視窗（遊戲中也能叫出來）
-//! - 只允許開一個：重複開啟時把原本的視窗叫到前面
+//! - 只允許開一個：重複開啟同一支程式時把原本的視窗叫到前面；開的是另一個位置的 BeyondWatch（例如安裝版和開發版、舊的安裝位置），就關掉舊的、改開新的
 //! - 記住視窗位置與大小
 //! - 畫面辨識：按住 Tab 時辨識計分面板，自動填入雙方陣容（vision/）
 //! 外部連結、自動更新、開機啟動由前端透過 Tauri API 控制（web/src/lib/desktop.ts）。
@@ -16,6 +16,36 @@ fn show_main(app: &AppHandle) {
     let _ = w.unminimize();
     let _ = w.show();
     let _ = w.set_focus();
+  }
+}
+
+/// 交棒用的參數：新程式等舊的結束、放開「只能開一個」的鎖再啟動
+const REPLACE_ARG: &str = "--replace-wait";
+
+/// 有人又開了一次 BeyondWatch（這段在舊的、正在執行的程式裡跑）。
+/// 同一支程式：把視窗叫到前面。另一個位置的程式：帶 REPLACE_ARG 啟動它，自己結束。
+fn on_second_instance(app: &AppHandle, args: Vec<String>, cwd: String) {
+  let other = args.first().map(|p| {
+    let p = std::path::Path::new(p);
+    if p.is_absolute() { p.to_path_buf() } else { std::path::Path::new(&cwd).join(p) }
+  });
+  let same = match (other.as_deref().map(std::fs::canonicalize), std::env::current_exe().and_then(std::fs::canonicalize)) {
+    (Some(Ok(a)), Ok(b)) => a == b,
+    // 判斷不出來就照舊叫出原本的視窗
+    _ => true,
+  };
+  if same {
+    show_main(app);
+    return;
+  }
+  let exe = other.unwrap();
+  let rest = args.iter().skip(1).filter(|a| a.as_str() != REPLACE_ARG);
+  match std::process::Command::new(&exe).arg(REPLACE_ARG).args(rest).current_dir(&cwd).spawn() {
+    Ok(_) => app.exit(0),
+    Err(e) => {
+      log::warn!("無法啟動新的 BeyondWatch（{}）：{e}", exe.display());
+      show_main(app);
+    }
   }
 }
 
@@ -36,10 +66,14 @@ fn toggle_main(app: &AppHandle) {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let toggle = Shortcut::new(Some(Modifiers::ALT | Modifiers::SHIFT), Code::KeyB);
+  // 舊的程式剛把位子讓出來：等它結束、放開鎖，不然又會被當成「已經開著」
+  if std::env::args().any(|a| a == REPLACE_ARG) {
+    std::thread::sleep(std::time::Duration::from_millis(2000));
+  }
 
   tauri::Builder::default()
     // single-instance 要最先註冊
-    .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+    .plugin(tauri_plugin_single_instance::init(on_second_instance))
     // 浮動小視窗的位置每次按 Tab 都重算，不記
     .plugin(
       tauri_plugin_window_state::Builder::default()
