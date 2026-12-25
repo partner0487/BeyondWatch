@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { appVersion, checkUpdateResult, isAutostart, setAutostart, UPDATE_FOUND } from '../lib/desktop.ts'
+import { appVersion, checkUpdateResult, isAutostart, setAutostart, setSkipIntro, skipIntro, UPDATE_FOUND } from '../lib/desktop.ts'
 import { sound } from '../lib/sound.ts'
 import { theme, type ThemePref } from '../lib/theme.ts'
 import { updateVisionSettings, useVisionSettings, type VisionSettings } from '../lib/vision.ts'
@@ -28,6 +28,7 @@ export default function SettingsMenu() {
   // 外觀與音效：桌面版收進這裡，上方列才不會太擠
   const [themePref, setThemePref] = useState(theme.pref)
   const [soundOn, setSoundOn] = useState(sound.enabled)
+  const [skip, setSkip] = useState(skipIntro)
   useEffect(() => theme.subscribe(setThemePref), [])
   useEffect(() => sound.subscribe(setSoundOn), [])
 
@@ -110,6 +111,20 @@ export default function SettingsMenu() {
             </span>
           </label>
           <h4>一般</h4>
+          <label className="set-item">
+            <input
+              type="checkbox"
+              checked={skip}
+              onChange={(e) => {
+                setSkipIntro(e.target.checked)
+                setSkip(e.target.checked)
+              }}
+            />
+            <span>
+              略過開場畫面
+              <small>開啟 BeyondWatch 時直接進入陣容推薦（遊戲執行中本來就會略過）</small>
+            </span>
+          </label>
           {autostart !== null && (
             <label className="set-item">
               <input

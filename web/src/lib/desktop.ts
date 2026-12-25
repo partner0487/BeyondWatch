@@ -3,6 +3,15 @@
  */
 export const isDesktop = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 
+const SKIP_INTRO_KEY = 'bw-skip-intro'
+/** 桌面版「略過開場畫面」：開啟程式時直接進陣容推薦 */
+export function skipIntro(): boolean {
+  return localStorage.getItem(SKIP_INTRO_KEY) === 'on'
+}
+export function setSkipIntro(on: boolean) {
+  localStorage.setItem(SKIP_INTRO_KEY, on ? 'on' : 'off')
+}
+
 /** 開機自動啟動（Windows 登錄檔的「啟動」項目） */
 export async function isAutostart(): Promise<boolean> {
   const { isEnabled } = await import('@tauri-apps/plugin-autostart')

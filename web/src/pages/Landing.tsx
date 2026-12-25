@@ -3,7 +3,7 @@ import Brand from '../components/Brand.tsx'
 import { useNavigate } from 'react-router'
 import SoundToggle from '../components/SoundToggle.tsx'
 import UltMeter from '../components/UltMeter.tsx'
-import { gameRunning, isDesktop } from '../lib/desktop.ts'
+import { gameRunning, isDesktop, skipIntro } from '../lib/desktop.ts'
 import './Landing.css'
 
 // 只在程式剛開啟時檢查一次；之後從導覽列回到首頁就照常顯示
@@ -11,11 +11,16 @@ let launchChecked = false
 
 export default function Landing() {
   const navigate = useNavigate()
-  // 桌面版剛開啟：先看遊戲有沒有在跑，檢查完之前不畫開場畫面（避免閃一下）
+  // 桌面版剛開啟：略過開場或遊戲正在跑就直接進陣容推薦，檢查完之前不畫開場畫面（避免閃一下）
   const [checking, setChecking] = useState(isDesktop && !launchChecked)
   useEffect(() => {
     if (!checking) return
     launchChecked = true
+    // 設定裡開了「略過開場畫面」：直接進陣容推薦
+    if (skipIntro()) {
+      navigate('/draft', { replace: true })
+      return
+    }
     let alive = true
     gameRunning().then((running) => {
       if (!alive) return
