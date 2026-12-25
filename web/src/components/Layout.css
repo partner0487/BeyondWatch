@@ -84,6 +84,11 @@
 }
 .site-footer a { color: var(--muted); }
 
+/* 放不下時選單換到第二行（網站右邊按鈕比桌面版多，比較早換行） */
+@media (max-width: 860px) {
+  html:not(.is-desktop) .topbar { flex-wrap: wrap; height: auto; gap: 0 1rem; padding-top: 0.5rem; }
+  html:not(.is-desktop) .topbar nav { order: 3; width: 100%; margin: 0.25rem -0.5rem 0.4rem; }
+}
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; height: auto; gap: 0 1rem; padding-top: 0.5rem; }
   .topbar nav { order: 3; width: 100%; margin: 0.25rem -0.5rem 0.4rem; }
