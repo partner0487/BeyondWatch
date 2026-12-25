@@ -53,3 +53,12 @@ cargo run --release --example analyze -- ../../web/public/data/meta.json 截圖.
 ## 部署
 
 Vercel，Root Directory 設 `web`、Preset 選 Vite。
+
+- `web/vercel.json`：網址都導回 `index.html`（單頁應用），加上安全標頭和快取設定
+- 搜尋引擎：`web/index.html` 有網站說明、分享預覽（`web/public/og.png`）與結構化資料；各頁標題、說明在 `web/src/components/PageMeta.tsx`；`web/public/robots.txt`、`sitemap.xml`（新增頁面時記得加進 sitemap）
+- `web/public/googlee304293fac8af2fb.html` 是 Google Search Console 的驗證檔，**不要刪**
+
+## 安全
+
+- 桌面版的內容安全政策（CSP）在 `desktop/src-tauri/tauri.conf.json`，網頁能用的桌面權限在 `desktop/src-tauri/capabilities/default.json`（外部連結只允許 https）
+- 新增外部圖片、API 網域時，確認 CSP 的 `img-src`、`connect-src` 有涵蓋（目前允許所有 https）
