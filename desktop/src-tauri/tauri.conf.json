@@ -29,6 +29,9 @@
     }
   },
   "plugins": {
+    "deep-link": {
+      "desktop": { "schemes": ["beyondwatch"] }
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlDMDg3Q0UwREQxQzBGQTYKUldTbUR4emQ0SHdJbkR3NktNSGt6NlFUU3EwV21BcE1tbDF4WG5FenZjb01BbXA0eGlNM0Q0UysK",
       "endpoints": ["https://github.com/partner0487/BeyondWatch/releases/latest/download/latest.json"],

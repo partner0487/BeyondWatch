@@ -2,12 +2,14 @@
 //! - 全域快捷鍵 Alt+Shift+B 顯示／隱藏視窗（遊戲中也能叫出來）
 //! - 只允許開一個：重複開啟同一支程式時把原本的視窗叫到前面；開的是另一個位置的 BeyondWatch（例如安裝版和開發版、舊的安裝位置），就關掉舊的、改開新的
 //! - 記住視窗位置與大小
+//! - beyondwatch:// 網址（網站的「開啟桌面版」）：安裝程式向 Windows 註冊，開啟時跳到對應的頁面
 //! - 畫面辨識：按住 Tab 時辨識計分面板，自動填入雙方陣容（vision/）
 //! 外部連結、自動更新、開機啟動由前端透過 Tauri API 控制（web/src/lib/desktop.ts）。
 
 pub mod vision;
 
-use tauri::{AppHandle, Manager};
+use std::sync::Mutex;
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 /// 顯示並聚焦主視窗
@@ -17,6 +19,37 @@ fn show_main(app: &AppHandle) {
     let _ = w.show();
     let _ = w.set_focus();
   }
+}
+
+/// 網站「開啟桌面版」用的網址開頭（安裝程式依 tauri.conf.json 的 deep-link 設定向 Windows 註冊）
+const SCHEME: &str = "beyondwatch://";
+
+/// 啟動參數裡的 beyondwatch://頁面 → 網站內的路徑（/draft、/player/名字-1234…）；只接受已知的頁面
+fn open_path(args: &[String]) -> Option<String> {
+  let url = args.iter().find(|a| a.len() >= SCHEME.len() && a[..SCHEME.len()].eq_ignore_ascii_case(SCHEME))?;
+  let rest = url[SCHEME.len()..].split(['?', '#']).next().unwrap_or("").trim_matches('/');
+  let mut parts = rest.split('/');
+  let page = parts.next().unwrap_or("");
+  let id = parts.next();
+  if parts.next().is_some() {
+    return None;
+  }
+  let ok_id = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || "%-_.".contains(c));
+  match (page, id) {
+    ("", None) => Some("/draft".into()),
+    ("draft" | "heroes" | "bans" | "player", None) => Some(format!("/{page}")),
+    ("player", Some(id)) if ok_id(id) => Some(format!("/player/{id}")),
+    _ => None,
+  }
+}
+
+/// 啟動時帶的網址，等網頁載入後來拿（take_open_path）
+struct PendingOpen(Mutex<Option<String>>);
+
+/// 網頁載入後拿一次啟動網址要跳的頁面
+#[tauri::command]
+fn take_open_path(state: tauri::State<PendingOpen>) -> Option<String> {
+  state.0.lock().unwrap().take()
 }
 
 /// 交棒用的參數：新程式等舊的結束、放開「只能開一個」的鎖再啟動
@@ -35,6 +68,10 @@ fn on_second_instance(app: &AppHandle, args: Vec<String>, cwd: String) {
     _ => true,
   };
   if same {
+    // 程式開著時點了網站的「開啟桌面版」：跳到那一頁
+    if let Some(path) = open_path(&args) {
+      let _ = app.emit_to("main", "bw-open", path);
+    }
     show_main(app);
     return;
   }
@@ -103,6 +140,8 @@ pub fn run() {
           .plugin(tauri_plugin_log::Builder::default().level(log::LevelFilter::Info).build())?;
       }
       vision::init(app.handle());
+      let args: Vec<String> = std::env::args().collect();
+      app.manage(PendingOpen(Mutex::new(open_path(&args))));
       if std::env::args().any(|a| a == "--autostart") {
         if let Some(w) = app.get_webview_window("main") {
           let _ = w.minimize();
@@ -129,7 +168,31 @@ pub fn run() {
       vision::vision_discard,
       vision::vision_open_folder,
       vision::overlay_preview,
+      take_open_path,
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+  use super::open_path;
+
+  fn p(url: &str) -> Option<String> {
+    open_path(&["beyondwatch.exe".into(), url.into()])
+  }
+
+  #[test]
+  fn deep_link_paths() {
+    assert_eq!(p("beyondwatch://draft"), Some("/draft".into()));
+    assert_eq!(p("beyondwatch://heroes/"), Some("/heroes".into()));
+    assert_eq!(p("BeyondWatch://bans?x=1"), Some("/bans".into()));
+    assert_eq!(p("beyondwatch://"), Some("/draft".into()));
+    assert_eq!(p("beyondwatch://player/partner-4280"), Some("/player/partner-4280".into()));
+    assert_eq!(p("beyondwatch://player/%E5%88%80-3365/"), Some("/player/%E5%88%80-3365".into()));
+    for bad in ["beyondwatch://overlay", "beyondwatch://player/a/b", "beyondwatch://player/<x>", "beyondwatch://..", "https://draft"] {
+      assert_eq!(p(bad), None, "{bad}");
+    }
+    assert_eq!(open_path(&["beyondwatch.exe".into(), "--autostart".into()]), None);
+  }
 }

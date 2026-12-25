@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
+import DeepLinkNav from './components/DeepLinkNav.tsx'
 import Layout from './components/Layout.tsx'
 import PageMeta from './components/PageMeta.tsx'
 import UpdateNotice from './components/UpdateNotice.tsx'
@@ -15,6 +16,7 @@ export default function App() {
     <BrowserRouter>
       <PageMeta />
       {isDesktop && <VisionNav />}
+      {isDesktop && <DeepLinkNav />}
       {isDesktop && <UpdateNotice />}
       <Routes>
         <Route index element={<Landing />} />
