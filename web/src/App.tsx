@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import Layout from './components/Layout.tsx'
+import PageMeta from './components/PageMeta.tsx'
 import UpdateNotice from './components/UpdateNotice.tsx'
 import VisionNav from './components/VisionNav.tsx'
 import { isDesktop } from './lib/desktop.ts'
@@ -12,6 +13,7 @@ import Player from './pages/Player.tsx'
 export default function App() {
   return (
     <BrowserRouter>
+      <PageMeta />
       {isDesktop && <VisionNav />}
       {isDesktop && <UpdateNotice />}
       <Routes>

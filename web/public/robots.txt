@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /download/
+Disallow: /overlay
+
+Sitemap: https://beyond-watch.vercel.app/sitemap.xml
