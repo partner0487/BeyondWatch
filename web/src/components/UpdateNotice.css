@@ -61,3 +61,5 @@
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }
 }
+/* 全螢幕提醒（FullscreenNotice）：放左下角，不跟更新提醒疊在一起 */
+.fs-notice { right: auto; left: 1rem; }

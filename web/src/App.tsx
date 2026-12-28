@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router'
 import DeepLinkNav from './components/DeepLinkNav.tsx'
+import FullscreenNotice from './components/FullscreenNotice.tsx'
 import Layout from './components/Layout.tsx'
 import PageMeta from './components/PageMeta.tsx'
 import UpdateNotice from './components/UpdateNotice.tsx'
@@ -18,6 +19,7 @@ export default function App() {
       {isDesktop && <VisionNav />}
       {isDesktop && <DeepLinkNav />}
       {isDesktop && <UpdateNotice />}
+      {isDesktop && <FullscreenNotice />}
       <Routes>
         <Route index element={<Landing />} />
         <Route element={<Layout />}>

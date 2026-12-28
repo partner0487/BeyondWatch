@@ -124,6 +124,12 @@ pub fn show_no_activate(hwnd: isize, [x, y, w, h]: [i32; 4]) {
   }
 }
 
+/// 有程式（遊戲）正在用「全螢幕」獨占模式：這時任何視窗都蓋不上去，浮動視窗看不到（無邊框視窗不算）
+pub fn exclusive_fullscreen() -> bool {
+  use windows::Win32::UI::Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState};
+  unsafe { SHQueryUserNotificationState() }.is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN)
+}
+
 pub fn hide_window(hwnd: isize) {
   unsafe {
     let _ = ShowWindow(HWND(hwnd as *mut _), SW_HIDE);

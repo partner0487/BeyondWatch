@@ -8,7 +8,7 @@
 //!   這段時間 Tab 不控制浮動視窗（事件 overlay-ban）
 //! - 換角畫面（按 H 或開局選英雄，辨識迴圈認出來）：在畫面右邊、隊友頭像旁邊顯示同樣的推薦，畫面消失就收起來
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -51,10 +51,24 @@ fn hwnd(app: &AppHandle) -> Option<isize> {
   app.get_webview_window(LABEL)?.hwnd().ok().map(|h| h.0 as isize)
 }
 
+/// 上次告訴主視窗的全螢幕狀態：0 不是、1 是、2 還沒說過
+static FULLSCREEN: AtomicU8 = AtomicU8::new(2);
+
+/// 浮動視窗要出現時看遊戲是不是「全螢幕」（獨占）模式：是的話浮動視窗會被蓋住，叫主視窗提醒改成無邊框視窗
+#[cfg(windows)]
+fn report_fullscreen(app: &AppHandle) {
+  let on = super::win::exclusive_fullscreen();
+  if FULLSCREEN.swap(on as u8, Ordering::Relaxed) != on as u8 {
+    super::win::dlog(&format!("遊戲全螢幕（獨占）模式：{on}"));
+    let _ = app.emit_to("main", "vision-fullscreen", on);
+  }
+}
+
 /// 在螢幕 monitor（實體像素：左、上、寬、高）的 1080p 座標 b 顯示（不搶焦點）
 #[cfg(windows)]
 fn place(app: &AppHandle, [mx, my, mw, mh]: [i32; 4], b: (f64, f64, f64, f64)) {
   let Some(h) = hwnd(app) else { return };
+  report_fullscreen(app);
   let (sx, sy) = (mw as f64 / 1920.0, mh as f64 / 1080.0);
   let rect = [
     mx + (b.0 * sx).round() as i32,
@@ -99,6 +113,7 @@ pub fn hide(app: &AppHandle) {
 #[cfg(windows)]
 pub fn show_ban(app: &AppHandle, rect: [i32; 4]) {
   let Some(h) = hwnd(app) else { return };
+  report_fullscreen(app);
   BAN_ACTIVE.store(true, Ordering::Relaxed);
   let _ = app.emit_to(LABEL, "overlay-ban", true);
   super::win::show_no_activate(h, rect);
