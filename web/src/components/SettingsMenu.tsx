@@ -138,7 +138,7 @@ export default function SettingsMenu() {
               />
               <span>
                 開機自動啟動
-                <small>開機後自動開啟 BeyondWatch，視窗先縮到工作列</small>
+                <small>開機後自動開啟 BeyondWatch，收在右下角系統匣</small>
               </span>
             </label>
           )}

@@ -21,6 +21,34 @@ fn show_main(app: &AppHandle) {
   }
 }
 
+/// 右下角系統匣圖示：左鍵叫出主視窗，右鍵選單可以叫出或結束
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+  use tauri::menu::{Menu, MenuItem};
+  use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+  let show = MenuItem::with_id(app, "show", "開啟 BeyondWatch", true, None::<&str>)?;
+  let quit = MenuItem::with_id(app, "quit", "結束 BeyondWatch", true, None::<&str>)?;
+  let menu = Menu::with_items(app, &[&show, &quit])?;
+  let mut tray = TrayIconBuilder::with_id("main")
+    .tooltip("BeyondWatch")
+    .menu(&menu)
+    .show_menu_on_left_click(false)
+    .on_menu_event(|app, e| match e.id().as_ref() {
+      "show" => show_main(app),
+      "quit" => app.exit(0),
+      _ => {}
+    })
+    .on_tray_icon_event(|tray, e| {
+      if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+        show_main(tray.app_handle());
+      }
+    });
+  if let Some(icon) = app.default_window_icon() {
+    tray = tray.icon(icon.clone());
+  }
+  tray.build(app)?;
+  Ok(())
+}
+
 /// 網站「開啟桌面版」用的網址開頭（安裝程式依 tauri.conf.json 的 deep-link 設定向 Windows 註冊）
 const SCHEME: &str = "beyondwatch://";
 
@@ -119,7 +147,7 @@ pub fn run() {
     )
     .plugin(tauri_plugin_opener::init())
     .plugin(tauri_plugin_updater::Builder::new().build())
-    // 開機啟動（設定在「自動偵測」面板）：開機時帶 --autostart 啟動，視窗先最小化
+    // 開機啟動（設定在「自動偵測」面板）：開機時帶 --autostart 啟動，收在系統匣
     .plugin(tauri_plugin_autostart::init(
       tauri_plugin_autostart::MacosLauncher::LaunchAgent,
       Some(vec!["--autostart"]),
@@ -133,6 +161,15 @@ pub fn run() {
         })
         .build(),
     )
+    // 按 X 不結束：主視窗收到系統匣，背景偵測和 Tab 浮動視窗照常；要結束從系統匣右鍵選單
+    .on_window_event(|w, e| {
+      if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+        if w.label() == "main" {
+          api.prevent_close();
+          let _ = w.hide();
+        }
+      }
+    })
     .setup(move |app| {
       if cfg!(debug_assertions) {
         app
@@ -142,9 +179,13 @@ pub fn run() {
       vision::init(app.handle());
       let args: Vec<String> = std::env::args().collect();
       app.manage(PendingOpen(Mutex::new(open_path(&args))));
+      if let Err(e) = build_tray(app.handle()) {
+        log::warn!("無法建立系統匣圖示：{e}");
+      }
+      // 開機啟動時直接收在系統匣，背景偵測照常
       if std::env::args().any(|a| a == "--autostart") {
         if let Some(w) = app.get_webview_window("main") {
-          let _ = w.minimize();
+          let _ = w.hide();
         }
       }
       if let Err(e) = vision::overlay::create(app.handle()) {
