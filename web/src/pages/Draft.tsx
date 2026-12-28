@@ -23,7 +23,7 @@ import RecCard from '../components/RecCard.tsx'
 import { reasonHead } from '../lib/reasons.ts'
 import RoleIcon from '../components/RoleIcon.tsx'
 import PerkPicks from '../components/PerkPicks.tsx'
-import { indexRelations, recommend, recommendBans, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
+import { indexRelations, recommend, recommendBans, ROLE_SLOTS, ROLE_SLOTS_6V6, type Recommendation } from '../lib/recommend.ts'
 import { usePool } from '../lib/pool.ts'
 import { isDesktop } from '../lib/desktop.ts'
 import { draftParams, useDraftParams } from '../lib/draftParams.ts'
@@ -36,7 +36,7 @@ import './Draft.css'
 type Team = 'ally' | 'enemy'
 type MyRole = Role | 'auto'
 const TEAM_LABEL: Record<Team, string> = { ally: '我方', enemy: '敵方' }
-const DEFAULTS = { region: 'Asia', tier: 'All', map: '', pt: '', role: 'auto' }
+const DEFAULTS = { region: 'Asia', tier: 'All', map: '', pt: '', role: 'auto', q: '5v5' }
 
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
 
@@ -66,6 +66,12 @@ export default function Draft() {
   const point = pointOpts.some((o) => o.value === params.get('pt')) ? params.get('pt')! : ''
   // 自己正在玩的英雄（桌面版從計分面板讀到）；推薦還是照常算「你該玩誰」
   const current = heroById.get(params.get('me') ?? '')
+  // 模式：5v5（預設）或 6v6（誰都能選任何職責，每隊最多 2 肉盾）
+  const six = params.get('q') === '6v6'
+  const slotsOf = six ? ROLE_SLOTS_6V6 : ROLE_SLOTS
+  const teamSize = six ? 6 : 5
+  /** 隊友最多幾人（不含自己） */
+  const allyMax = teamSize - 1
   const myRoleParam = params.get('role')
   const myRole: MyRole = myRoleParam && (ROLE_ORDER as string[]).includes(myRoleParam) ? (myRoleParam as Role) : 'auto'
 
@@ -92,6 +98,8 @@ export default function Draft() {
     const patch: Record<string, string> = {}
     if (m.board) {
       const me = m.me
+      const six6 = m.ally.length === 6
+      patch.q = six6 ? '6v6' : '5v5'
       const pick = (slots: typeof m.ally, skip?: number | null) =>
         [...new Set(slots.flatMap((s, i) => (i !== skip && s.hero ? [s.hero] : [])))]
       patch.a = pick(m.ally, me).join(',')
@@ -102,7 +110,7 @@ export default function Draft() {
       patch.me = mine ?? ''
       const mineRole = mine ? heroById.get(mine)?.role : undefined
       if (mineRole) patch.role = mineRole
-      else if (me != null && !m.myRole) patch.role = SLOT_ROLES[me]
+      else if (me != null && !m.myRole && !six6) patch.role = SLOT_ROLES[me]
     } else {
       if (filledGame.current && filledGame.current !== m.game) {
         // 換了一場、還沒按 Tab：清掉上一場的英雄
@@ -110,7 +118,8 @@ export default function Draft() {
       }
       // 禁用結果畫面讀到的被禁英雄
       if (m.bans.length) patch.b = m.bans.join(',')
-      // 預選畫面：自己的職責、隊友的偏好英雄（第一個是自己）
+      // 預選畫面：自己的職責、隊友的偏好英雄（第一個是自己）；6 個頭像是 6v6
+      if (m.prefs.length) patch.q = m.prefs.length === 6 ? '6v6' : '5v5'
       if (m.myRole) patch.role = m.myRole
       const prefs = [...new Set(m.prefs.slice(1).filter((h): h is string => !!h))]
       if (prefs.length) patch.a = prefs.join(',')
@@ -173,17 +182,17 @@ export default function Draft() {
   // ---- 角色佇列 ----
   const roleOf = (id: string) => heroById.get(id)?.role
   const count = (ids: string[], r: Role) => ids.filter((id) => roleOf(id) === r).length
-  /** 自己玩的角色：手動選的，或隊友 4 人選滿時剩下的那個位置 */
-  const inferred = allies.length === 4 ? ROLE_ORDER.find((r) => count(allies, r) < ROLE_SLOTS[r]) ?? null : null
+  /** 自己玩的角色：手動選的，或隊友 4 人選滿時剩下的那個位置（6v6 不固定職責，推不出來） */
+  const inferred = !six && allies.length === allyMax ? ROLE_ORDER.find((r) => count(allies, r) < slotsOf[r]) ?? null : null
   const effectiveRole: Role | null = myRole !== 'auto' ? myRole : inferred
   const capacity = (team: Team, r: Role) =>
-    team === 'enemy' ? ROLE_SLOTS[r] : ROLE_SLOTS[r] - (myRole !== 'auto' && myRole === r ? 1 : 0)
+    team === 'enemy' ? slotsOf[r] : slotsOf[r] - (myRole !== 'auto' && myRole === r ? 1 : 0)
   const teamIds = (t: Team) => (t === 'ally' ? allies : enemies)
   const canAdd = (t: Team, h: Hero) => {
     const ids = teamIds(t)
     if (ids.includes(h.id)) return true // 已在隊上 → 點了是移除
     if (bans.includes(h.id)) return false
-    if (t === 'ally' && ids.length >= 4) return false
+    if (ids.length >= (t === 'ally' ? allyMax : teamSize)) return false
     return count(ids, h.role) < capacity(t, h.role)
   }
   const toggle = (t: Team, id: string) => {
@@ -193,10 +202,25 @@ export default function Draft() {
   }
   const setMyRole = (r: MyRole) => {
     // 換成某角色時，隊友該角色若已滿，移除最後一位，讓出位置
-    if (r !== 'auto' && count(allies, r) > ROLE_SLOTS[r] - 1) {
+    if (r !== 'auto' && count(allies, r) > slotsOf[r] - 1) {
       const drop = [...allies].reverse().find((id) => roleOf(id) === r)
       set({ role: r, a: allies.filter((id) => id !== drop).join(',') })
     } else set({ role: r })
+  }
+
+  /** 換模式：6v6 換回 5v5 時，超出名額的英雄（每個職責後面選的）移掉 */
+  const setMode = (q: '5v5' | '6v6') => {
+    if (q === '6v6') return set({ q })
+    const fit = (ids: string[], team: Team) => {
+      const kept: string[] = []
+      for (const id of ids) {
+        const r = roleOf(id)
+        const cap = !r ? 0 : team === 'enemy' ? ROLE_SLOTS[r] : ROLE_SLOTS[r] - (myRole === r ? 1 : 0)
+        if (r && kept.filter((k) => roleOf(k) === r).length < cap) kept.push(id)
+      }
+      return (team === 'ally' ? kept.slice(0, 4) : kept).join(',')
+    }
+    set({ q, a: fit(allies, 'ally'), e: fit(enemies, 'enemy') })
   }
 
   // ---- 推薦 ----
@@ -204,7 +228,8 @@ export default function Draft() {
   const recs: Recommendation[] =
     meta && idx && stats !== undefined
       ? recommend({
-          heroes: meta.heroes.filter((h) => !bans.includes(h.id)),
+          // 6v6 隊友已有 2 肉盾：不再推薦肉盾
+          heroes: meta.heroes.filter((h) => !bans.includes(h.id) && (!six || h.role !== 'tank' || count(allies, 'tank') < 2)),
           idx,
           stats,
           allies,
@@ -419,6 +444,16 @@ export default function Draft() {
       </div>
 
       <div className="filters draft-filters">
+        <div className="field">
+          <span id="draft-mode">模式</span>
+          <div className="seg" role="radiogroup" aria-labelledby="draft-mode">
+            {(['5v5', '6v6'] as const).map((q) => (
+              <button key={q} role="radio" aria-checked={(q === '6v6') === six} onClick={() => setMode(q)}>
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="field">
           <span>地圖</span>
           <select value={map} onChange={(e) => set({ map: e.target.value, pt: '' })}>
@@ -523,9 +558,32 @@ export default function Draft() {
               )}
             </div>
             <div className="slots">
-              {ROLE_ORDER.flatMap((r) => {
+              {six ? (
+                // 6v6：6 格不分職責，依肉盾、攻擊、輔助排
+                (() => {
+                  const ids = ROLE_ORDER.flatMap((r) => teamIds(t).filter((id) => roleOf(id) === r))
+                  const me = t === 'ally' && effectiveRole
+                  const empties = teamSize - ids.length - (me ? 1 : 0)
+                  return [
+                    ...ids.map((id) => <TeamSlot key={id} h={heroById.get(id)!} guessed={guessed.has(id)} onRemove={() => toggle(t, id)} />),
+                    me ? (
+                      <MeSlot
+                        key="me"
+                        role={effectiveRole}
+                        ghost={recs.find((x) => x.hero.role === effectiveRole)?.hero}
+                        current={current?.role === effectiveRole ? current : undefined}
+                      />
+                    ) : null,
+                    ...Array.from({ length: Math.max(0, empties) }, (_, i) => (
+                      <div key={`empty-${i}`} className="slot empty">
+                        <span>空位</span>
+                      </div>
+                    )),
+                  ]
+                })()
+              ) : ROLE_ORDER.flatMap((r) => {
                 const ids = teamIds(t).filter((id) => roleOf(id) === r)
-                const n = ROLE_SLOTS[r]
+                const n = slotsOf[r]
                 const meSlot = t === 'ally' && effectiveRole === r
                 return Array.from({ length: n }, (_, i) => {
                   if (meSlot && i === n - 1) {
@@ -535,19 +593,7 @@ export default function Draft() {
                   const id = ids[i]
                   const h = id ? heroById.get(id) : undefined
                   return h ? (
-                    <button
-                      key={id}
-                      className={`slot filled${guessed.has(id) ? ' guessed' : ''}`}
-                      style={{ '--hero': h.color } as CSSProperties}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggle(t, id)
-                      }}
-                      title={guessed.has(id) ? `${h.name}（粗略比對，可能不準）：點一下移除` : `移除 ${h.name}`}
-                    >
-                      <img src={h.portrait} alt="" />
-                      <span>{h.name}</span>
-                    </button>
+                    <TeamSlot key={id} h={h} guessed={guessed.has(id)} onRemove={() => toggle(t, id)} />
                   ) : (
                     <div key={`${r}-${i}`} className={`slot empty role-${r}`}>
                       <RoleIcon role={r} size={26} />
@@ -571,7 +617,15 @@ export default function Draft() {
         pressed={(h) => teamIds(active).includes(h.id)}
         classFor={(h) => `${allies.includes(h.id) ? 'in-ally' : ''} ${enemies.includes(h.id) ? 'in-enemy' : ''}`}
         disabledReason={(h) =>
-          canAdd(active, h) ? null : bans.includes(h.id) ? `${h.name} 已被禁用` : `${TEAM_LABEL[active]}的${ROLE_LABEL[h.role]}已滿`
+          canAdd(active, h)
+            ? null
+            : bans.includes(h.id)
+              ? `${h.name} 已被禁用`
+              : teamIds(active).length >= (active === 'ally' ? allyMax : teamSize)
+                ? `${TEAM_LABEL[active]}已滿`
+                : six
+                  ? `${TEAM_LABEL[active]}最多 2 個肉盾`
+                  : `${TEAM_LABEL[active]}的${ROLE_LABEL[h.role]}已滿`
         }
         onPick={(h) => toggle(active, h.id)}
       />
@@ -602,6 +656,23 @@ function groupMaps(meta: Meta) {
 }
 
 /** 自己的位置：知道你正在玩誰就顯示那隻；不知道就顯示目前最推薦的（加「？」） */
+function TeamSlot({ h, guessed, onRemove }: { h: Hero; guessed: boolean; onRemove: () => void }) {
+  return (
+    <button
+      className={`slot filled${guessed ? ' guessed' : ''}`}
+      style={{ '--hero': h.color } as CSSProperties}
+      onClick={(e) => {
+        e.stopPropagation()
+        onRemove()
+      }}
+      title={guessed ? `${h.name}（粗略比對，可能不準）：點一下移除` : `移除 ${h.name}`}
+    >
+      <img src={h.portrait} alt="" />
+      <span>{h.name}</span>
+    </button>
+  )
+}
+
 function MeSlot({ role, ghost, current }: { role: Role | null; ghost?: Hero; current?: Hero }) {
   if (current) {
     return (

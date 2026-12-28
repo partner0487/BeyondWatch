@@ -64,7 +64,7 @@ export type VisionSettings = {
   overlay: boolean
 }
 
-/** 計分面板每隊依序：1 坦、2 輸出、2 輔助 */
+/** 計分面板每隊依序：1 坦、2 輸出、2 輔助（6v6 不固定職責，不能用列的位置推） */
 export const SLOT_ROLES: Role[] = ['tank', 'damage', 'damage', 'support', 'support']
 
 const KEY = 'bw-vision'

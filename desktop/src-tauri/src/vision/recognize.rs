@@ -45,14 +45,52 @@ const SLOT_W: usize = 72;
 const SLOT_H: usize = 66;
 pub const ALLY_Y: [f64; 5] = [188.0, 254.0, 320.0, 386.0, 452.0];
 pub const ENEMY_Y: [f64; 5] = [594.0, 660.0, 726.0, 792.0, 858.0];
+/// 6v6：面板外框一樣大，每隊 6 列、每列高 55 px
+pub const ALLY_Y6: [f64; 6] = [188.0, 243.0, 298.0, 353.0, 408.0, 463.0];
+pub const ENEMY_Y6: [f64; 6] = [593.0, 648.0, 703.0, 758.0, 813.0, 868.0];
+
+/// 計分面板每一列的上緣和列高（5v5 每列 66 px，6v6 每列 55 px）
+pub struct Rows {
+  pub ally: Vec<f64>,
+  pub enemy: Vec<f64>,
+  pub h: f64,
+}
+
+/// 這場是 5v5 還是 6v6：看我方列與列之間的暗線在哪裡（每列最左邊那條色帶上最清楚）
+pub fn rows(v: &View, left: f64) -> Rows {
+  let col = v.get(left + 6.0, 180.0, 16, 350);
+  let lum = |y: f64| {
+    let yi = (y - 180.0).round() as usize;
+    let mut sum = 0.0;
+    for yy in yi - 1..=yi + 1 {
+      for x in 0..col.w {
+        let [r, g, b] = col.px(x, yy);
+        sum += (r as f64 + g as f64 + b as f64) / 3.0;
+      }
+    }
+    sum / (3 * col.w) as f64
+  };
+  // 分隔線比上下 6 px 暗多少（越負越像分隔線）
+  let dip = |y: f64| lum(y) - (lum(y - 6.0) + lum(y + 6.0)) / 2.0;
+  let five: f64 = [253.0, 319.0, 385.0, 451.0].iter().map(|&y| dip(y)).sum();
+  let six: f64 = [296.0, 351.0, 407.0, 462.0].iter().map(|&y| dip(y)).sum();
+  // 6v6 實測約 -150 以下；5v5（含右邊開英雄詳細資料、面板往中間擠的版面）最低約 -47
+  if six < -100.0 && six < five - 20.0 {
+    Rows { ally: ALLY_Y6.to_vec(), enemy: ENEMY_Y6.to_vec(), h: 55.0 }
+  } else {
+    Rows { ally: ALLY_Y.to_vec(), enemy: ENEMY_Y.to_vec(), h: SLOT_H as f64 }
+  }
+}
 /// 2D 頭像模板：頭像格中間這塊
 const FACE_X: (usize, usize) = (10, 62);
 const FACE_Y: (usize, usize) = (6, 60);
 const BAN_CARD: usize = 44;
 /// 預選畫面左邊頭像約 64px，比對時兩邊都縮一半
 const PRE_CARD: usize = 32;
-/// 預選畫面左邊 5 個頭像框的上緣（1080p），第一個是自己
-const PRE_BOX_Y: [f64; 5] = [304.0, 431.0, 528.0, 624.0, 720.0];
+/// 預選畫面左邊頭像框的上緣，相對第一個（自己）的距離；5v5 第一個在 y=304（1080p），6v6 多一個、整排往上一點
+const PRE_BOX_DY: [f64; 6] = [0.0, 127.0, 224.0, 320.0, 416.0, 512.0];
+/// 頭像框青色邊框的下緣比框的上緣低多少
+const PRE_BOX_H: f64 = 70.0;
 const PRE_MIN: f64 = 0.8; // 選角卡縮到這個大小時，和計分面板上方的禁用頭像一樣大
 
 pub struct Db {
@@ -628,8 +666,8 @@ fn ban_slash_x(v: &View) -> Option<f64> {
 }
 
 /// 計分面板每列最左邊的職責圖示（白色）：盾牌＝坦克、三條直線＝輸出、十字＝支援
-pub fn row_role(v: &View, left: f64, y: f64) -> Option<Role> {
-  let s = v.get(left - 6.0, y, 30, 66);
+pub fn row_role(v: &View, left: f64, y: f64, h: f64) -> Option<Role> {
+  let s = v.get(left - 6.0, y, 30, h as usize);
   let white = |x: usize, y: usize| s.px(x, y).iter().all(|&c| c > 190);
   let pts: Vec<(usize, usize)> = (0..s.h)
     .flat_map(|y| (0..s.w).map(move |x| (x, y)))
@@ -665,9 +703,13 @@ pub fn row_role(v: &View, left: f64, y: f64) -> Option<Role> {
   }
 }
 
-/// 職責佇列固定 1 坦 2 輸出 2 支援：只有一列的圖示沒讀到（被提示擋住等）就用其他四列推回來
-pub fn fill_role(mut r: [Option<Role>; 5]) -> [Option<Role>; 5] {
-  let missing: Vec<usize> = (0..5).filter(|&i| r[i].is_none()).collect();
+/// 職責佇列固定 1 坦 2 輸出 2 支援：只有一列的圖示沒讀到（被提示擋住等）就用其他列推回來（6v6 不推）
+pub fn fill_role(mut r: Vec<Option<Role>>) -> Vec<Option<Role>> {
+  // 6v6 誰都能選任何職責（只限最多 2 坦），推不出來
+  if r.len() != 5 {
+    return r;
+  }
+  let missing: Vec<usize> = (0..r.len()).filter(|&i| r[i].is_none()).collect();
   if missing.len() == 1 {
     let n = |role| r.iter().filter(|&&x| x == Some(role)).count();
     let need = [(Role::Tank, 1), (Role::Damage, 2), (Role::Support, 2)];
@@ -686,19 +728,29 @@ pub fn analyze(db: &Db, frame: &Rgb) -> Option<Board> {
     return None;
   }
   let left = panel_left(&v)?;
-  let slot = |y: f64| v.get(left + 24.0, y, SLOT_W, SLOT_H);
+  let rows = rows(&v, left);
+  let h = rows.h;
+  // 6v6 的列比較矮：頭像格照比例縮小取，再放大成 5v5 的大小比對（模板都是 5v5 的）
+  let slot = |y: f64| {
+    if h == SLOT_H as f64 {
+      v.get(left + 24.0, y, SLOT_W, SLOT_H)
+    } else {
+      v.get_scaled(left + 24.0, y, SLOT_W as f64 * h / SLOT_H as f64, h, SLOT_W, SLOT_H)
+    }
+  };
   // 職責看每列左邊的圖示：競技是固定的坦補輸出順序，快速對戰自己排第一、其他人順序不定；
   // 快速對戰的敵方列沒有圖示 → 不限職責
-  let roles = |ys: &[f64; 5]| fill_role(ys.map(|y| row_role(&v, left, y)));
-  let (ra, re) = (roles(&ALLY_Y), roles(&ENEMY_Y));
-  let ally: Vec<Slot> = ALLY_Y.iter().zip(ra).map(|(&y, r)| match_slot(db, slot(y), r, true)).collect();
-  let enemy: Vec<Slot> = ENEMY_Y.iter().zip(re).map(|(&y, r)| match_slot(db, slot(y), r, false)).collect();
+  let roles = |ys: &[f64]| fill_role(ys.iter().map(|&y| row_role(&v, left, y, h)).collect());
+  let (ra, re) = (roles(&rows.ally), roles(&rows.enemy));
+  let ally: Vec<Slot> = rows.ally.iter().zip(ra).map(|(&y, r)| match_slot(db, slot(y), r, true)).collect();
+  let enemy: Vec<Slot> = rows.enemy.iter().zip(re).map(|(&y, r)| match_slot(db, slot(y), r, false)).collect();
   // 自己那一列底色比較亮
-  let bright: Vec<f64> = ALLY_Y
+  let bright: Vec<f64> = rows
+    .ally
     .iter()
-    .map(|&y| v.get(left + 560.0, y + 6.0, 80, 54).mean().iter().sum::<f64>() / 3.0)
+    .map(|&y| v.get(left + 560.0, y + 6.0, 80, (h - 12.0) as usize).mean().iter().sum::<f64>() / 3.0)
     .collect();
-  let mut idx: Vec<usize> = (0..5).collect();
+  let mut idx: Vec<usize> = (0..bright.len()).collect();
   idx.sort_by(|&a, &b| bright[b].partial_cmp(&bright[a]).unwrap_or(std::cmp::Ordering::Equal));
   let me = (bright[idx[0]] - bright[idx[1]] > 15.0).then_some(idx[0]);
   Some(Board {
@@ -903,7 +955,7 @@ pub fn ban_grid_cells(db: &Db, v: &View) -> Vec<(String, [f64; 4], f64)> {
 pub struct PreSelect {
   /// 自己的職責：英雄格只有自己能選的那區是亮的
   pub role: Option<Role>,
-  /// 左邊 5 個頭像（第一個是自己）的偏好英雄
+  /// 左邊 5 個（6v6 六個）頭像（第一個是自己）的偏好英雄
   pub prefs: Vec<Option<Pick>>,
 }
 
@@ -911,20 +963,69 @@ fn is_cyan(c: [f64; 3]) -> bool {
   c[2] > 190.0 && c[1] > 140.0 && c[0] < 130.0
 }
 
-/// 認出預選畫面：左邊 5 個青色頭像框（至少 4 個左右邊框都對）
-pub fn is_preselect(v: &View) -> bool {
-  PRE_BOX_Y
+/// 一條直線上青色段的下緣（只算夠長的段）
+fn cyan_ends(v: &View, x: f64) -> Vec<f64> {
+  let col = v.get(x, 200.0, 2, 760);
+  let mut ends = vec![];
+  let mut run = 0;
+  for y in 0..col.h {
+    let c = col.px(0, y);
+    let c2 = col.px(1, y);
+    let m = [0, 1, 2].map(|i| (c[i] as f64 + c2[i] as f64) / 2.0);
+    if is_cyan(m) {
+      run += 1;
+    } else {
+      if run >= 40 {
+        ends.push(200.0 + y as f64 - 1.0);
+      }
+      run = 0;
+    }
+  }
+  ends
+}
+
+/// 預選畫面左邊頭像框的上緣（1080p，第一個是自己）：左右兩條邊都是青色、下緣對得上的框
+/// 至少 4 個，對齊 PRE_BOX_DY 的間距；對到第 6 個位置就是 6v6
+pub fn preselect_boxes(v: &View) -> Option<Vec<f64>> {
+  let right = cyan_ends(v, 125.0);
+  let tops: Vec<f64> = cyan_ends(v, 49.0)
+    .into_iter()
+    .filter(|&e| right.iter().any(|&r| (r - e).abs() <= 3.0))
+    .map(|e| e - PRE_BOX_H)
+    .collect();
+  if tops.len() < 4 {
+    return None;
+  }
+  // 每個框對到最近的間距位置，推出第一個框的上緣；取中位數
+  let mut firsts: Vec<f64> = tops
     .iter()
-    .filter(|&&y| is_cyan(v.get(49.0, y + 20.0, 2, 30).mean()) && is_cyan(v.get(125.0, y + 20.0, 2, 30).mean()))
-    .count()
-    >= 4
+    .map(|&t| {
+      let d = PRE_BOX_DY
+        .iter()
+        .min_by(|a, b| ((t - tops[0]) - **a).abs().partial_cmp(&((t - tops[0]) - **b).abs()).unwrap())
+        .unwrap();
+      t - d
+    })
+    .collect();
+  firsts.sort_by(|a, b| a.partial_cmp(b).unwrap());
+  let first = firsts[firsts.len() / 2];
+  let fits = |dy: f64| tops.iter().any(|&t| (t - first - dy).abs() <= 6.0);
+  // 每個找到的框都要對得上間距，不然是別的畫面剛好有青色
+  if !tops.iter().all(|&t| PRE_BOX_DY.iter().any(|&dy| (t - first - dy).abs() <= 6.0)) {
+    return None;
+  }
+  let n = if fits(PRE_BOX_DY[5]) { 6 } else { 5 };
+  Some(PRE_BOX_DY[..n].iter().map(|&dy| first + dy).collect())
+}
+
+/// 認出預選畫面：左邊頭像框（5v5 五個、6v6 六個，至少 4 個左右邊框都對）
+pub fn is_preselect(v: &View) -> bool {
+  preselect_boxes(v).is_some()
 }
 
 /// 讀預選畫面；不是這個畫面回傳 None
 pub fn read_preselect(db: &Db, v: &View) -> Option<PreSelect> {
-  if !is_preselect(v) {
-    return None;
-  }
+  let boxes = preselect_boxes(v)?;
   // 職責：肉盾、攻擊、輔助三區的亮度，只有一區明顯亮
   let lum = |x: f64, w: usize| v.get(x, 330.0, w, 430).mean().iter().sum::<f64>() / 3.0;
   let mut sec = [
@@ -934,7 +1035,7 @@ pub fn read_preselect(db: &Db, v: &View) -> Option<PreSelect> {
   ];
   sec.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
   let role = (sec[0].0 > 90.0 && sec[1].0 < sec[0].0 * 0.6).then_some(sec[0].1);
-  let prefs = PRE_BOX_Y
+  let prefs = boxes
     .iter()
     .map(|&y| {
       let p = v.get(54.0, y + 4.0, 68, 64).resize(34, 32);
@@ -1036,12 +1137,15 @@ mod tests {
   fn fills_one_missing_role() {
     use Role::*;
     // 快速對戰：自己（支援）排第一，坦克那列的圖示沒讀到
-    let r = fill_role([Some(Support), Some(Damage), Some(Damage), None, Some(Support)]);
+    let r = fill_role(vec![Some(Support), Some(Damage), Some(Damage), None, Some(Support)]);
     assert_eq!(r[3], Some(Tank));
     // 缺兩列：不猜
-    let r = fill_role([Some(Support), None, Some(Damage), None, Some(Support)]);
-    assert_eq!(r, [Some(Support), None, Some(Damage), None, Some(Support)]);
+    let r = fill_role(vec![Some(Support), None, Some(Damage), None, Some(Support)]);
+    assert_eq!(r, vec![Some(Support), None, Some(Damage), None, Some(Support)]);
     // 快速對戰敵方沒有圖示：全部 None
-    assert_eq!(fill_role([None; 5]), [None; 5]);
+    assert_eq!(fill_role(vec![None; 5]), vec![None; 5]);
+    // 6v6 不固定職責：不推
+    let r = fill_role(vec![Some(Damage), Some(Tank), None, Some(Support), Some(Support), Some(Damage)]);
+    assert_eq!(r[2], None);
   }
 }

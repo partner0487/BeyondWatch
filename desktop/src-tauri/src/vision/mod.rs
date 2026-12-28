@@ -751,6 +751,13 @@ fn apply(game: &mut Game, board: &Board) -> bool {
   if bans.len() >= game.bans.len() {
     game.bans = bans;
   }
+  // 5v5／6v6 的列數不同：換了就重新記
+  if game.ally.len() != board.ally.len() {
+    game.ally = vec![Track::default(); board.ally.len()];
+  }
+  if game.enemy.len() != board.enemy.len() {
+    game.enemy = vec![Track::default(); board.enemy.len()];
+  }
   for (t, s) in game.ally.iter_mut().zip(&board.ally) {
     t.update(s);
   }
@@ -941,7 +948,7 @@ fn on_banner(game: &mut Game, game_no: &mut u32, (map, sub, side): (String, Opti
   if new_round {
     // 新的一回合：遊戲裡敵方會重新變回「?」，上一回合的敵方英雄不一定還在
     if game.sub.is_some() || game.side.is_some() {
-      game.enemy = vec![Track::default(); 5];
+      game.enemy = vec![Track::default(); game.enemy.len()];
     }
     if sub.is_some() {
       game.sub = sub;

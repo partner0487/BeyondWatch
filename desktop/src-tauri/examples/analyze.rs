@@ -160,13 +160,15 @@ fn main() {
           use beyondwatch_lib::vision::recognize as rz;
           let v = rz::View::new(&frame);
           if let Some(left) = rz::panel_left(&v) {
+            let rows = rz::rows(&v, left);
             let r = |ys: &[f64]| {
               ys.iter()
-                .map(|&y| format!("{:?}", rz::row_role(&v, left, y)))
+                .map(|&y| format!("{:?}", rz::row_role(&v, left, y, rows.h)))
                 .collect::<Vec<_>>()
                 .join(" ")
             };
-            println!("  roles: {} | {}", r(&rz::ALLY_Y), r(&rz::ENEMY_Y));
+            println!("  rows : {} 列", rows.ally.len());
+            println!("  roles: {} | {}", r(&rows.ally), r(&rows.enemy));
             let t = std::time::Instant::now();
             let hits = rz::rank_hits(&db, &v);
             println!(

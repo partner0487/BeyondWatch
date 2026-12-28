@@ -149,6 +149,8 @@ export function recommend({ heroes, idx, stats, allies, enemies, map, point, rol
 
 /** 角色佇列：每隊 1 肉盾、2 攻擊、2 輔助 */
 export const ROLE_SLOTS: Record<Role, number> = { tank: 1, damage: 2, support: 2 }
+/** 6v6：誰都能選任何職責，只限每隊最多 2 肉盾 */
+export const ROLE_SLOTS_6V6: Record<Role, number> = { tank: 2, damage: 6, support: 6 }
 
 // ---------------- 禁用推薦 ----------------
 
