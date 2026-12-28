@@ -34,6 +34,38 @@ function Items({ items, ability, later }: { items: PatchItem[]; ability: string;
   )
 }
 
+/** 一隻英雄這個版本的每一次改動（依更新先後） */
+export function ChangeEntries({ h }: { h: HeroChanges }) {
+  return (
+    <>
+      {h.entries.map(({ patch, change, later, verdict }) => (
+        <section key={patch.id + change.group} className="pc-entry">
+          <div className="pc-patch">
+            <span className={`pc-kind ${patch.season ? 'season' : 'hotfix'}`}>{patchKind(patch)}</span>
+            <a href={patch.url} target="_blank" rel="noreferrer" title={patch.title} onClick={(e) => e.stopPropagation()}>
+              {patchDate(patch)}
+            </a>
+            {h.entries.length > 1 && <span className={`pc-verdict small v-${verdict}`}>{VERDICT_LABEL[verdict]}</span>}
+            {!change.mode && <span className="pc-tag">{change.group}</span>}
+            {patch.lang === 'en' && <span className="pc-tag" title="官方繁中還沒翻譯，翻好後會自動換成中文">英文原文</span>}
+          </div>
+          {change.general.length > 0 && <Items items={change.general} ability="" later={later} />}
+          {change.abilities.map((a) => (
+            <div key={a.name} className="pc-ability">
+              <div className="pc-ab-name">
+                {a.icon && <img src={a.icon} alt="" width="22" height="22" loading="lazy" />}
+                {a.name}
+              </div>
+              <Items items={a.items} ability={a.name} later={later} />
+            </div>
+          ))}
+          {change.dev && <p className="pc-dev">{change.dev}</p>}
+        </section>
+      ))}
+    </>
+  )
+}
+
 const ORDER: Verdict[] = ['buff', 'nerf', 'adjust']
 
 /** 英雄數據的「改動」：依整個版本合起來是增強、削弱、調整分三區，每隻英雄一張卡，依更新先後列出改動 */
@@ -69,30 +101,7 @@ export default function PatchChanges({ list }: { list: HeroChanges[] }) {
                     )}
                   </div>
                 </header>
-                {h.entries.map(({ patch, change, later, verdict }) => (
-                  <section key={patch.id + change.group} className="pc-entry">
-                    <div className="pc-patch">
-                      <span className={`pc-kind ${patch.season ? 'season' : 'hotfix'}`}>{patchKind(patch)}</span>
-                      <a href={patch.url} target="_blank" rel="noreferrer" title={patch.title}>
-                        {patchDate(patch)}
-                      </a>
-                      {h.entries.length > 1 && <span className={`pc-verdict small v-${verdict}`}>{VERDICT_LABEL[verdict]}</span>}
-                      {!change.mode && <span className="pc-tag">{change.group}</span>}
-                      {patch.lang === 'en' && <span className="pc-tag" title="官方繁中還沒翻譯，翻好後會自動換成中文">英文原文</span>}
-                    </div>
-                    {change.general.length > 0 && <Items items={change.general} ability="" later={later} />}
-                    {change.abilities.map((a) => (
-                      <div key={a.name} className="pc-ability">
-                        <div className="pc-ab-name">
-                          {a.icon && <img src={a.icon} alt="" width="22" height="22" loading="lazy" />}
-                          {a.name}
-                        </div>
-                        <Items items={a.items} ability={a.name} later={later} />
-                      </div>
-                    ))}
-                    {change.dev && <p className="pc-dev">{change.dev}</p>}
-                  </section>
-                ))}
+                <ChangeEntries h={h} />
               </article>
             ))}
           </div>

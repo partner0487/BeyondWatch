@@ -4,8 +4,8 @@ import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDE
 import { RankRange } from '../components/RankRange.tsx'
 import { useAutoTier } from '../lib/vision.ts'
 import { loadMeta, loadOverpicker, loadPatches, loadPerks, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Patches, type Perks, type Query, type Tier } from '../data/stats.ts'
-import PatchChanges from '../components/PatchChanges.tsx'
-import { heroChanges, type PatchMode } from '../lib/patches.ts'
+import PatchChanges, { ChangeEntries } from '../components/PatchChanges.tsx'
+import { heroChanges, VERDICT_LABEL, type PatchMode } from '../lib/patches.ts'
 import PerkPicks from '../components/PerkPicks.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
@@ -173,7 +173,11 @@ export default function Heroes() {
   const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
   const changes = useMemo(() => (patches ? heroChanges(patches, f.pm, heroById) : []), [patches, f.pm, heroById])
   /** 數據表上標「改動」的英雄（數據是 5v5 的） */
-  const changed = useMemo(() => new Set(patches ? heroChanges(patches, '5v5', heroById).map((h) => h.key) : []), [patches, heroById])
+  // 表格是 5v5 數據：展開時列出這隻英雄這個版本的 5v5 改動
+  const changedBy = useMemo(
+    () => new Map(patches ? heroChanges(patches, '5v5', heroById).flatMap((h) => (h.hero ? [[h.hero.id, h] as const] : [])) : []),
+    [patches, heroById],
+  )
   const shownChanges = useMemo(() => {
     const q = search.trim().toLowerCase()
     return changes.filter((c) => !q || c.name.toLowerCase().includes(q) || (c.hero?.nameEn.toLowerCase().includes(q) ?? false))
@@ -274,7 +278,7 @@ export default function Heroes() {
               title="這個版本（含熱修正）所有英雄的改動"
             >
               改動
-              <small>{showChanges ? changes.length : changed.size}</small>
+              <small>{showChanges ? changes.length : changedBy.size}</small>
             </button>
           )}
           {showChanges && (
@@ -335,7 +339,9 @@ export default function Heroes() {
             <tbody>
               {rows.map((r, i) => {
                 const hp = perks?.heroes[r.hero.id]
-                const open = Boolean(hp) && opened.has(r.hero.id)
+                const hc = changedBy.get(r.hero.id)
+                const can = Boolean(hp || hc)
+                const open = can && opened.has(r.hero.id)
                 const onKey = (e: KeyboardEvent) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
@@ -346,12 +352,12 @@ export default function Heroes() {
                 <Fragment key={r.hero.id}>
                 <tr
                   style={{ '--hero': r.hero.color } as CSSProperties}
-                  className={hp ? `expandable${open ? ' open' : ''}` : undefined}
-                  onClick={hp ? () => toggleOpen(r.hero.id) : undefined}
-                  onKeyDown={hp ? onKey : undefined}
-                  tabIndex={hp ? 0 : undefined}
-                  aria-expanded={hp ? open : undefined}
-                  title={hp ? (open ? '收合威能' : '點開看推薦威能') : undefined}
+                  className={can ? `expandable${open ? ' open' : ''}` : undefined}
+                  onClick={can ? () => toggleOpen(r.hero.id) : undefined}
+                  onKeyDown={can ? onKey : undefined}
+                  tabIndex={can ? 0 : undefined}
+                  aria-expanded={can ? open : undefined}
+                  title={can ? (open ? '收合' : hp && hc ? '點開看推薦威能和改動' : hp ? '點開看推薦威能' : '點開看改動') : undefined}
                 >
                   <td className="col-rank">{i + 1}</td>
                   <td className="col-hero">
@@ -360,25 +366,16 @@ export default function Heroes() {
                       <div>
                         <strong>
                           {r.hero.name}
-                          {hp && <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span>}
-                          {changed.has(r.hero.id) && (
-                            <button
-                              className="changed-badge"
-                              title="這個版本有改動，點一下看"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setSearch(r.hero.name)
-                                set({ view: 'changes', pm: '5v5' })
-                              }}
-                            >
-                              改動
-                            </button>
+                          {can && <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span>}
+                          {hc && (
+                            <span className={`changed-badge v-${hc.verdict}`} title={`這個版本${VERDICT_LABEL[hc.verdict]}，點開看改動`}>
+                              {VERDICT_LABEL[hc.verdict]}
+                            </span>
                           )}
                         </strong>
                         <span className={`sub role-${r.hero.role}`}>
                           <RoleIcon role={r.hero.role} size={13} ring={false} />
                           {ROLE_LABEL[r.hero.role]} ‧ {SUBROLE_LABEL[r.hero.subrole] ?? r.hero.subrole}
-                          {r.hero.nameEn !== r.hero.name && <em> ‧ {r.hero.nameEn}</em>}
                         </span>
                       </div>
                     </div>
@@ -400,13 +397,23 @@ export default function Heroes() {
                     </td>
                   )}
                 </tr>
-                {open && hp && (
+                {open && (
                   <tr className="perk-tr" style={{ '--hero': r.hero.color } as CSSProperties}>
                     <td colSpan={4 + (tiers ? 1 : 0) + (isComp ? 1 : 0)}>
-                      <div className="perk-panel">
-                        <span className="perk-panel-title">推薦威能 <em>OWPerks 社群投票</em></span>
-                        <PerkPicks perks={hp} />
-                      </div>
+                      {hp && (
+                        <div className="perk-panel">
+                          <span className="perk-panel-title">推薦威能 <em>OWPerks 社群投票</em></span>
+                          <PerkPicks perks={hp} />
+                        </div>
+                      )}
+                      {hc && (
+                        <div className="perk-panel row-changes">
+                          <span className="perk-panel-title">
+                            這個版本的改動 <em>依數值變化自動判斷{VERDICT_LABEL[hc.verdict]}，僅供參考</em>
+                          </span>
+                          <ChangeEntries h={hc} />
+                        </div>
+                      )}
                     </td>
                   </tr>
                 )}
