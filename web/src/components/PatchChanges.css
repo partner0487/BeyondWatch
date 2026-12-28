@@ -2,7 +2,7 @@
 .pc-card {
   padding: 0.85rem 1rem 0.9rem;
   border: 1px solid var(--line);
-  border-top: 3px solid var(--hero, var(--accent));
+  border-top: 3px solid var(--v);
   border-radius: 12px;
   background: var(--panel);
 }
@@ -12,7 +12,6 @@
   height: 44px;
   border-radius: 8px;
   object-fit: cover;
-  background: color-mix(in srgb, var(--hero, var(--accent)) 35%, var(--bg));
 }
 .pc-head strong { display: block; font-size: 1.02rem; }
 .pc-role { font-size: 0.75rem; color: var(--muted); }
@@ -27,12 +26,27 @@
 .pc-tag { padding: 0.05rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 0.7rem; }
 .pc-ability { margin-top: 0.45rem; }
 .pc-ab-name { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.86rem; }
-.pc-ab-name img { width: 22px; height: 22px; border-radius: 4px; background: rgb(var(--fg-rgb) / 0.12); }
+.pc-ab-name img { width: 22px; height: 22px; padding: 2px; border-radius: 4px; background: #2b3242; } /* 技能圖示是白色圖案：淺色主題也用深底 */
 .pc-later { margin-left: 0.4rem; padding: 0.02rem 0.35rem; border-radius: 6px; background: rgb(var(--fg-rgb) / 0.08); color: var(--muted); font-size: 0.68rem; font-weight: 500; white-space: nowrap; }
 .pc-items li.superseded > .pc-t { color: var(--muted); text-decoration: line-through; text-decoration-color: rgb(var(--fg-rgb) / 0.4); }
-.pc-items { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.84rem; line-height: 1.55; }
-.pc-items ul { margin: 0.1rem 0; padding-left: 1.1rem; color: var(--muted); }
+.pc-items { margin: 0.3rem 0 0; padding-left: 0; list-style: none; font-size: 0.84rem; line-height: 1.55; }
+.pc-items > li { position: relative; padding-left: 1.15rem; }
+.pc-items ul { margin: 0.1rem 0; padding-left: 1.1rem; list-style: disc; color: var(--muted); }
 .pc-dev { margin: 0.5rem 0 0; padding: 0.45rem 0.6rem; border-left: 3px solid var(--line); border-radius: 4px; background: var(--sunken); color: var(--muted); font-size: 0.78rem; line-height: 1.55; white-space: pre-line; }
 @media (max-width: 640px) {
   .pc-list { grid-template-columns: 1fr; }
 }
+
+/* 增強、削弱、調整（自動判斷） */
+.v-buff { --v: var(--good); }
+.v-nerf { --v: var(--bad); }
+.v-adjust { --v: var(--muted); }
+.pc-group + .pc-group { margin-top: 1.6rem; }
+.pc-group-title { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.7rem; font-size: 1.05rem; color: var(--v); }
+.pc-group-title small { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.pc-group-title::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.pc-verdict { margin-left: 0.45rem; padding: 0.02rem 0.4rem; border-radius: 6px; background: color-mix(in srgb, var(--v) 16%, transparent); color: var(--v); font-size: 0.7rem; font-weight: 700; vertical-align: 0.12em; }
+.pc-verdict.small { margin-left: 0; font-size: 0.66rem; }
+.pc-dir { position: absolute; left: 0.1rem; top: 0.18em; color: var(--muted); font-size: 0.68rem; }
+.pc-dir.up { color: var(--good); }
+.pc-dir.down { color: var(--bad); }

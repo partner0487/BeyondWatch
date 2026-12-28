@@ -1,5 +1,6 @@
 /** 英雄數據「改動」：把這個版本的更新說明整理成每隻英雄的改動 */
-import type { Hero, Patch, PatchHero, Patches } from '../data/stats.ts'
+import { PATCH_OVERRIDES } from '../data/patchOverrides.ts'
+import type { Hero, Patch, PatchHero, PatchItem, Patches } from '../data/stats.ts'
 
 export type PatchMode = '5v5' | '6v6'
 
@@ -31,8 +32,67 @@ export function statKey(t: string): string | null {
   return m ? norm(m[1]) : null
 }
 
-type Entry = { patch: Patch; change: PatchHero; later: Record<string, string> }
-export type HeroChanges = { key: string; hero: Hero | null; name: string; icon: string; entries: Entry[]; last: string }
+/** 增強、削弱、調整（有好有壞或說不準） */
+export type Verdict = 'buff' | 'nerf' | 'adjust'
+export const VERDICT_LABEL: Record<Verdict, string> = { buff: '增強', nerf: '削弱', adjust: '調整' }
+
+const UP = /(提高|增加|提升|延長|加快|加大|擴大|上升|增為|增至|升至|increased|raised|extended)/i
+const DOWN = /(降低|減少|縮短|下降|減慢|縮小|減為|減至|降至|降為|reduced|decreased|lowered|shortened)/i
+/** 數值越小越好的：冷卻、施放時間、擴散、所需時間或次數、自己受到的傷害… */
+const LOW_GOOD = /(冷卻|cooldown|施放時間|cast time|擴散|spread|恢復時間|recovery|充能時間|charge time|裝填時間|reload time|延遲|delay|準備時間|wind-?up|鎖定時間|lock-?on|所需|需要|required|time to|自身|self|受到的傷害|damage taken|消耗|cost|易傷|vulnerab)/i
+/** 上面那些字出現了但其實越大越好：「冷卻時間的縮短幅度」「冷卻縮減的比率」「擴散恢復速率」 */
+const HIGH_GOOD = /((縮短|縮減|減少|降低)的?(幅度|量|比率|比例))|reduction|速率|\brate\b/i
+
+/**
+ * 一條改動對這隻英雄有利（1）、不利（-1）還是說不準（0）：
+ * 看數值往哪變（「從 A 提高至 B」、increased），再看這個數值是不是越小越好（冷卻等）。
+ * 「移除擊退」「次要 → 主要特殊能力」這種看不出來的是 0。
+ */
+export function itemDir(t: string): -1 | 0 | 1 {
+  if (t in PATCH_OVERRIDES.items) return PATCH_OVERRIDES.items[t]
+  // 「不再…」「no longer」：拿掉某個效果，好壞要看是什麼，不猜
+  if (/不再|no longer/i.test(t)) return 0
+  const from = t.search(/從|由|\bfrom\b/i)
+  const head = from >= 0 ? t.slice(0, from) : t
+  // 中文的方向字在「從」後面（「延長的時間從 0.5 秒縮短至 0.4 秒」看「縮短」）；英文在 from 前面
+  const pick = (s: string) => {
+    const up = s.match(UP)
+    const dn = s.match(DOWN)
+    if (!up && !dn) return 0
+    return up && (!dn || (up.index ?? 0) < (dn.index ?? 0)) ? 1 : -1
+  }
+  let dir = from >= 0 ? pick(t.slice(from)) : 0
+  if (!dir) dir = pick(t)
+  if (!dir) {
+    // 沒有方向字：直接比「從 A … 至 B」的數字
+    const m = t.match(/從\s*([\d.]+)[^\d]*?(?:至|為|到)\s*([\d.]+)/) ?? t.match(/from\s*([\d.]+)[^\d]*?to\s*([\d.]+)/i)
+    if (m) dir = Math.sign(Number(m[2]) - Number(m[1]))
+  }
+  if (!dir) return 0
+  return (LOW_GOOD.test(head) && !HIGH_GOOD.test(head) ? -dir : dir) as -1 | 1
+}
+
+/** 一堆改動合起來：全部有利＝增強、全部不利＝削弱，其他＝調整 */
+export function verdictOf(dirs: number[]): Verdict {
+  const pos = dirs.some((d) => d > 0)
+  const neg = dirs.some((d) => d < 0)
+  const unk = dirs.some((d) => d === 0)
+  if (pos && !neg && !unk) return 'buff'
+  if (neg && !pos && !unk) return 'nerf'
+  // 大部分看得出方向、只有一兩條說不準：照看得出來的算
+  if (unk && dirs.filter((d) => d === 0).length * 3 <= dirs.length) {
+    if (pos && !neg) return 'buff'
+    if (neg && !pos) return 'nerf'
+  }
+  return 'adjust'
+}
+const allItems = (c: PatchHero): { ability: string; item: PatchItem }[] => [
+  ...c.general.map((item) => ({ ability: '', item })),
+  ...c.abilities.flatMap((a) => a.items.map((item) => ({ ability: a.name, item }))),
+]
+
+type Entry = { patch: Patch; change: PatchHero; later: Record<string, string>; verdict: Verdict }
+export type HeroChanges = { key: string; hero: Hero | null; name: string; icon: string; entries: Entry[]; last: string; verdict: Verdict }
 /** later 的 key：技能（整體改動是空字串）＋數值 */
 export const laterKey = (ability: string, stat: string) => `${norm(ability)}|${stat}`
 
@@ -47,7 +107,7 @@ export function heroChanges(data: Patches, mode: PatchMode, heroes: Map<string, 
       let h = byHero.get(key)
       if (!h) {
         const hero = change.hero ? (heroes.get(change.hero) ?? null) : null
-        h = { key, hero, name: hero?.name ?? change.name, icon: hero?.portrait ?? change.icon, entries: [], last: patch.id }
+        h = { key, hero, name: hero?.name ?? change.name, icon: hero?.portrait ?? change.icon, entries: [], last: patch.id, verdict: 'adjust' }
         byHero.set(key, h)
       }
       // 這次改到的數值（技能｜數值）
@@ -64,9 +124,22 @@ export function heroChanges(data: Patches, mode: PatchMode, heroes: Map<string, 
       }
       // 之前的更新改過同一個數值：標記被這次蓋過
       for (const prev of h.entries) for (const k of now) prev.later[k] ??= patchDate(patch)
-      h.entries.push({ patch, change, later: {} })
+      const ov = PATCH_OVERRIDES.entries[`${patch.id}|${key}|${change.mode ?? 'all'}`]
+      h.entries.push({ patch, change, later: {}, verdict: ov ?? verdictOf(allItems(change).map((x) => itemDir(x.item.t))) })
       h.last = patch.id
     }
+  }
+  // 整個版本合起來：後來又調整過的舊數值不算
+  for (const h of byHero.values()) {
+    const dirs = h.entries.flatMap((e) =>
+      allItems(e.change)
+        .filter((x) => {
+          const k = statKey(x.item.t)
+          return !(k && e.later[laterKey(x.ability, k)])
+        })
+        .map((x) => itemDir(x.item.t)),
+    )
+    h.verdict = PATCH_OVERRIDES.overall[`${h.key}|${mode}`] ?? verdictOf(dirs)
   }
   return [...byHero.values()]
 }

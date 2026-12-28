@@ -244,7 +244,7 @@ export default function Heroes() {
       )}
       {showChanges && patches && (
         <p className="filters-note muted">
-          {season ?? '這個版本'}的英雄改動，加上之後的熱修正與附錄；同一個數值後來又調整的，會劃掉舊的並標出日期。資料來自{' '}
+          {season ?? '這個版本'}的英雄改動，加上之後的熱修正與附錄；同一個數值後來又調整的，會劃掉舊的並標出日期。增強／削弱是依數值變化自動判斷，僅供參考。資料來自{' '}
           <a href={patches.source} target="_blank" rel="noreferrer">官方更新說明</a>
           {' '}‧ 更新於 {new Date(patches.updatedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}
         </p>
