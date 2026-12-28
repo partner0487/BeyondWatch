@@ -176,10 +176,8 @@ export default function Heroes() {
   const changed = useMemo(() => new Set(patches ? heroChanges(patches, '5v5', heroById).map((h) => h.key) : []), [patches, heroById])
   const shownChanges = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return changes
-      .filter((c) => f.role === 'all' || c.hero?.role === f.role)
-      .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.hero?.nameEn.toLowerCase().includes(q) ?? false))
-  }, [changes, f.role, search])
+    return changes.filter((c) => !q || c.name.toLowerCase().includes(q) || (c.hero?.nameEn.toLowerCase().includes(q) ?? false))
+  }, [changes, search])
   const season = patches?.patches.find((p) => p.season)?.season
   const showChanges = f.view === 'changes' && Boolean(patches)
 
@@ -258,28 +256,26 @@ export default function Heroes() {
             <button
               key={r}
               role="tab"
-              aria-selected={f.role === r}
+              aria-selected={!showChanges && f.role === r}
               className={`role-tab role-${r}`}
-              onClick={() => set({ role: r })}
+              onClick={() => set({ role: r, view: 'stats' })}
             >
               {r !== 'all' && <RoleIcon role={r} size={16} />}
               {r === 'all' ? '全部' : ROLE_LABEL[r]}
-              <small>{showChanges ? changes.filter((c) => r === 'all' || c.hero?.role === r).length : roleCount(r)}</small>
+              <small>{roleCount(r)}</small>
             </button>
           ))}
           {patches && (
-            <>
-              <span className="tab-sep" aria-hidden="true" />
-              <button
-                className="role-tab view-changes"
-                aria-pressed={showChanges}
-                onClick={() => set({ view: showChanges ? 'stats' : 'changes' })}
-                title={showChanges ? '回到英雄數據' : '這個版本（含熱修正）的英雄改動'}
-              >
-                改動
-                <small>{showChanges ? changes.length : changed.size}</small>
-              </button>
-            </>
+            <button
+              role="tab"
+              aria-selected={showChanges}
+              className="role-tab view-changes"
+              onClick={() => set({ view: 'changes' })}
+              title="這個版本（含熱修正）所有英雄的改動"
+            >
+              改動
+              <small>{showChanges ? changes.length : changed.size}</small>
+            </button>
           )}
           {showChanges && (
             <div className="seg pm-seg" role="radiogroup" aria-label="5v5 或 6v6">

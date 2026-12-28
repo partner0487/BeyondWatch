@@ -147,9 +147,7 @@
 .filters-note .auto-tier { color: var(--accent); font-weight: 600; }
 
 /* 「改動」：這個版本的英雄改動 */
-.tab-sep { width: 1px; margin: 0.3rem 0.3rem; background: var(--line); }
 .role-tab.view-changes { --c: var(--accent); }
-.role-tab.view-changes[aria-pressed='true'] { color: var(--strong); border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .pm-seg { align-self: center; margin-left: 0.3rem; }
 .changed-badge {
   margin-left: 0.45rem;
