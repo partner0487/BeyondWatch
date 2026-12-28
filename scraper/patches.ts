@@ -2,6 +2,7 @@
  * 抓暴雪官方更新說明（overwatch.blizzard.com/zh-tw/news/patch-notes），只留英雄改動。
  * 熱修正、附錄也是同一頁的一則，照樣抓得到。繁中還沒翻譯的那則頁面上是英文，標成 lang: 'en'，翻好後下次執行自動換成中文。
  *
+ * 英文版（en-us 頁面）另存 patches.en.json，同樣結構。
  * 輸出 web/public/data/patches.json：這個版本（最近一次賽季更新）和之後的熱修正、附錄裡有英雄改動的（新的在前）。
  * 抓失敗就不動舊檔。
  *
@@ -12,7 +13,11 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'web', 'public', 'data')
-const BASE = 'https://overwatch.blizzard.com/zh-tw/news/patch-notes'
+/** 中文、英文各抓一次：[網址語言, Accept-Language, 輸出檔名] */
+const LOCALES = [
+  ['zh-tw', 'zh-TW', 'patches.json'],
+  ['en-us', 'en-US', 'patches.en.json'],
+] as const
 const UA = 'Mozilla/5.0 (compatible; ow-stats-scraper/1.0)'
 /** 往回找賽季更新最多找幾個月 */
 const MAX_MONTHS = 5
@@ -180,10 +185,10 @@ function parsePatches(html: string, heroId: (name: string) => string | null, pag
   })
 }
 
-async function get(url: string, tries = 3): Promise<string> {
+async function get(url: string, accept: string, tries = 3): Promise<string> {
   for (let i = 1; ; i++) {
     try {
-      const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': 'zh-TW' } })
+      const res = await fetch(url, { headers: { 'User-Agent': UA, 'Accept-Language': accept } })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const html = await res.text()
       if (!html.includes('PatchNotes-patch')) throw new Error('頁面沒有更新說明')
@@ -195,7 +200,8 @@ async function get(url: string, tries = 3): Promise<string> {
   }
 }
 
-async function main() {
+async function run(locale: string, accept: string, fileName: string) {
+  const BASE = `https://overwatch.blizzard.com/${locale}/news/patch-notes`
   const meta = JSON.parse(await readFile(join(OUT, 'meta.json'), 'utf8')) as { heroes: { id: string; name: string; nameEn: string }[] }
   const byName = new Map<string, string>()
   for (const h of meta.heroes) {
@@ -212,27 +218,39 @@ async function main() {
     const m = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - k, 1))
     const url = k === 0 ? `${BASE}/` : `${BASE}/live/${m.getUTCFullYear()}/${m.getUTCMonth() + 1}`
     // 抓不到就整個放棄（不要寫出缺資料的檔案）
-    const html = await get(url)
+    const html = await get(url, accept)
     for (const p of parsePatches(html, heroId, url)) if (p.id && !seen.has(p.id)) seen.set(p.id, p)
     season = [...seen.values()].filter((p) => p.season).sort((a, b) => b.id.localeCompare(a.id))[0]
   }
   if (!season) throw new Error(`最近 ${MAX_MONTHS} 個月找不到賽季更新，可能是頁面改版`)
   const patches = [...seen.values()].filter((p) => p.heroes.length && p.id >= season.id).sort((a, b) => b.id.localeCompare(a.id))
 
-  const file = join(OUT, 'patches.json')
-  const body = { source: 'https://overwatch.blizzard.com/zh-tw/news/patch-notes/', patches }
+  const file = join(OUT, fileName)
+  const body = { source: `${BASE}/`, patches }
   const old = await readFile(file, 'utf8').catch(() => '')
   const oldBody = old ? JSON.stringify({ ...JSON.parse(old), updatedAt: undefined }) : ''
   if (oldBody === JSON.stringify({ ...body, updatedAt: undefined })) {
-    console.log('更新說明沒有變動')
+    console.log(`${fileName} 更新說明沒有變動`)
     return
   }
   await writeFile(file, JSON.stringify({ updatedAt: now.toISOString(), ...body }) + '\n')
   const unmatched = [...new Set(patches.flatMap((p) => p.heroes.filter((h) => !h.hero).map((h) => h.name)))]
   console.log(
-    `更新說明：${patches.length} 則、${patches.reduce((n, p) => n + p.heroes.length, 0)} 項英雄改動` +
+    `${fileName} 更新說明：${patches.length} 則、${patches.reduce((n, p) => n + p.heroes.length, 0)} 項英雄改動` +
       (unmatched.length ? `；對不上英雄：${unmatched.join('、')}` : ''),
   )
+}
+
+async function main() {
+  let failed = false
+  for (const [locale, accept, fileName] of LOCALES) {
+    // 一種語言失敗不影響另一種（舊檔保留），但最後回報失敗
+    await run(locale, accept, fileName).catch((e) => {
+      console.error(e)
+      failed = true
+    })
+  }
+  if (failed) process.exit(1)
 }
 
 main().catch((e) => {

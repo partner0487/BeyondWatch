@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sound } from '../lib/sound.ts'
 import './UltMeter.css'
+import { t } from '../lib/i18n.ts'
 
 const SEGMENTS = 36
 const ULT_COUNT = 32
@@ -109,7 +110,7 @@ export default function UltMeter({ onFire }: Props) {
       ref={ref}
       className={`ult-meter${ready ? ' is-ready' : ''}${firing ? ' is-firing' : ''}`}
       onClick={fire}
-      aria-label={`大招充能 ${pct}%，點擊進入網站`}
+      aria-label={t(`大招充能 ${pct}%，點擊進入網站`, `Ultimate charge ${pct}%, click to enter`)}
     >
       <svg viewBox="-100 -100 200 200" aria-hidden="true">
         <circle className="um-outer" r="90" />

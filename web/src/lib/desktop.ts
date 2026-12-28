@@ -1,3 +1,4 @@
+import { t } from './i18n.ts'
 /**
  * 桌面版（Tauri）專用功能。網站版不會載入 Tauri 的程式（都用動態 import）。
  */
@@ -137,7 +138,7 @@ export const UPDATE_FOUND = 'bw-update-found'
  * Windows 上下載完會關掉 App、跑安裝程式（只顯示進度條），裝好自動重新開啟，所以成功的話不會回來。
  */
 export async function installUpdate(onProgress: (ratio: number | null) => void) {
-  if (!pending) throw new Error('沒有可安裝的更新')
+  if (!pending) throw new Error(t('沒有可安裝的更新', 'No update to install'))
   let total = 0
   let got = 0
   await pending.downloadAndInstall((e) => {

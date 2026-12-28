@@ -7,6 +7,8 @@
  * - 英雄 ID、地圖 ID 對應到官方數據頁的 ID；英雄名稱與技能名稱換成台灣官方譯名（skill-glossary.json、skill-aliases.json），
  *   其餘文字用 OpenCC 簡轉繁（台灣用語）
  *
+ * 另外輸出英文版 relations.en.json（同樣結構）：配合、地圖原因用原資料的英文；克制原因原資料只有中文，英文版留空
+ *
  * 輸出 web/public/data/relations.json：
  *   counters:  [克制者, 被克制者, 強度 1~3, 類型 skill|numeric|range|role, 原因]
  *   synergies: [搭檔, 被搭配的英雄, 強度 1~3, 原因 | null]
@@ -26,6 +28,7 @@ const FILES = ['heroData.ts', 'synergyRelations.ts', 'synergyReasons.ts', 'mapDa
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const OUT = join(ROOT, 'web', 'public', 'data', 'relations.json')
+const OUT_EN = join(ROOT, 'web', 'public', 'data', 'relations.en.json')
 
 /** 來源資料的英雄 ID → 官方 ID（其餘只是底線換連字號或完全相同） */
 const MAP_ID: Record<string, string> = {
@@ -61,8 +64,8 @@ type CMap = {
   type: string
   dimensions: Record<string, string | boolean>
   recommendedHeroes: string[]
-  heroReasons: Record<string, { zh?: string }>
-  description?: { zh?: string }
+  heroReasons: Record<string, { zh?: string; en?: string }>
+  description?: { zh?: string; en?: string }
 }
 
 async function main() {
@@ -142,14 +145,22 @@ async function main() {
 
   // ---- 配合 ----
   const synRels = parse('synergyRelations.ts', src['synergyRelations.ts']).value('synergyRelations') as CRel[]
-  const synReasons = parse('synergyReasons.ts', src['synergyReasons.ts']).value('synergyReasons') as Record<string, { reasonZh?: string }>
-  const synergies = synRels
-    .filter((r) => r.source !== r.target)
-    .map((r) => [heroId(r.source), heroId(r.target), r.strength ?? 2, localize(synReasons[`${r.source}-${r.target}`]?.reasonZh)] as const)
+  const synReasons = parse('synergyReasons.ts', src['synergyReasons.ts']).value('synergyReasons') as Record<
+    string,
+    { reasonZh?: string; reasonEn?: string }
+  >
+  const synPairs = synRels.filter((r) => r.source !== r.target)
+  const synergies = synPairs.map(
+    (r) => [heroId(r.source), heroId(r.target), r.strength ?? 2, localize(synReasons[`${r.source}-${r.target}`]?.reasonZh)] as const,
+  )
+  const synergiesEn = synPairs.map(
+    (r) => [heroId(r.source), heroId(r.target), r.strength ?? 2, synReasons[`${r.source}-${r.target}`]?.reasonEn?.trim() || null] as const,
+  )
 
   // ---- 地圖 ----
   const cMaps = parse('mapData.ts', src['mapData.ts']).value('maps') as CMap[]
   const maps: Record<string, unknown> = {}
+  const mapsEn: Record<string, unknown> = {}
   for (const m of cMaps) {
     const id = mapId(m.id)
     if (!mapIds.has(id)) throw new Error(`地圖對不到官方 ID：${m.id} → ${id}`)
@@ -159,6 +170,12 @@ async function main() {
       tags: m.dimensions,
       desc: localize(m.description?.zh),
       heroes: m.recommendedHeroes.map((h) => [heroId(h), localize(m.heroReasons[h]?.zh)]),
+    }
+    mapsEn[id] = {
+      nameCn: m.name,
+      tags: m.dimensions,
+      desc: m.description?.en?.trim() || null,
+      heroes: m.recommendedHeroes.map((h) => [heroId(h), m.heroReasons[h]?.en?.trim() || null]),
     }
   }
 
@@ -175,6 +192,13 @@ async function main() {
   }
   await mkdir(dirname(OUT), { recursive: true })
   await writeFile(OUT, JSON.stringify(out))
+  const outEn = {
+    source: { ...out.source, note: 'Counter, synergy and map data compiled by cyrus123456, used with permission' },
+    counters: counters.map(([a, b, s, type]) => [a, b, s, type, null]),
+    synergies: synergiesEn,
+    maps: mapsEn,
+  }
+  await writeFile(OUT_EN, JSON.stringify(outEn))
   const noReason = counters.filter((c) => !c[4]).length
   console.log(
     `完成：克制 ${counters.length} 筆（沒有原因 ${noReason}）、配合 ${synergies.length} 筆、地圖 ${Object.keys(maps).length} 張 → ${OUT}`,

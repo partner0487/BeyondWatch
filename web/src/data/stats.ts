@@ -1,3 +1,5 @@
+import { MAP_MODE_LABEL } from './labels.ts'
+import { isEn, t } from '../lib/i18n.ts'
 import { isDesktop } from '../lib/desktop.ts'
 
 /** 官方數據（scraper/scrape.ts 每天產生到 public/data/）的型別與讀取 */
@@ -46,7 +48,7 @@ async function fetchJSON(path: string) {
     }
   }
   const r = await fetch(`${import.meta.env.BASE_URL}data/${path}`)
-  if (!r.ok) throw new Error(`讀取 ${path} 失敗：HTTP ${r.status}`)
+  if (!r.ok) throw new Error(t(`讀取 ${path} 失敗：HTTP ${r.status}`, `Failed to load ${path}: HTTP ${r.status}`))
   return r.json()
 }
 
@@ -56,7 +58,21 @@ function getJSON<T>(path: string): Promise<T> {
   return cache.get(path) as Promise<T>
 }
 
-export const loadMeta = () => getJSON<Meta>('meta.json')
+/** 英文介面：英雄、地圖名換成英文（nameEn 不變，搜尋兩種都找得到） */
+export const loadMeta = () =>
+  getJSON<Meta>('meta.json').then((m) =>
+    isEn
+      ? {
+          ...m,
+          heroes: m.heroes.map((h) => ({ ...h, name: h.nameEn })),
+          maps: m.maps.map((x) => ({ ...x, name: x.nameEn, modeName: MAP_MODE_LABEL[x.mode] ?? x.modeName })),
+        }
+      : m,
+  )
+
+/** 有英文版的資料檔（xxx.en.json）：英文介面讀英文版，讀不到（還沒部署等）就用中文版 */
+const localized = <T,>(file: string): Promise<T> =>
+  isEn ? getJSON<T>(file.replace(/\.json$/, '.en.json')).catch(() => getJSON<T>(file)) : getJSON<T>(file)
 
 /** 取得某條件下每隻英雄的數據；條件組合沒有資料時回傳 null */
 export async function loadStats(q: Query): Promise<Record<string, HeroStat> | null> {
@@ -74,13 +90,13 @@ export type Relations = {
   synergies: [string, string, number, string | null][]
   maps: Record<string, { nameCn?: string; tags: Record<string, string | boolean>; desc: string | null; heroes: [string, string | null][] }>
 }
-export const loadRelations = () => getJSON<Relations>('relations.json')
+export const loadRelations = () => localized<Relations>('relations.json')
 
 /** 威能（OWPerks 社群投票）：pct 是投票比例，不是遊戲內選用率 */
 export type Perk = { id: string; name: string; desc: string; pct: number }
 export type HeroPerks = { minor: Perk[]; major: Perk[] }
 export type Perks = { updatedAt: string; source: string; heroes: Record<string, HeroPerks> }
-export const loadPerks = () => getJSON<Perks>('perks.json')
+export const loadPerks = () => localized<Perks>('perks.json')
 export const perkIcon = (id: string) => `https://owperks.com/perks-icons/${id}.webp`
 
 /** Overpicker 的克制、配合、地圖分數與英雄分級（scraper/overpicker.ts 每天產生） */
@@ -127,4 +143,4 @@ export type Patch = {
   heroes: PatchHero[]
 }
 export type Patches = { updatedAt: string; source: string; patches: Patch[] }
-export const loadPatches = () => getJSON<Patches>('patches.json')
+export const loadPatches = () => localized<Patches>('patches.json')

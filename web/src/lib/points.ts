@@ -6,6 +6,7 @@
  *   護送、混合：`A-attack`、`B-defense` 這種（同一段攻守分數不同）
  */
 import type { Overpicker } from '../data/stats.ts'
+import { isEn, t } from './i18n.ts'
 
 /** 中文名稱（非官方翻譯，畫面上會附英文原名） */
 const ZH: Record<string, string> = {
@@ -49,6 +50,9 @@ const ZH: Record<string, string> = {
   Enemy: '敵方側',
 }
 
+/** 推進的英文名稱補上說明 */
+const EN_PUSH: Record<string, string> = { Ally: 'Ally side', Mid: 'Middle', Enemy: 'Enemy side' }
+
 export type PointOption = { value: string; label: string }
 
 /** 某張地圖的點位選項；沒有點位資料回傳 [] */
@@ -57,18 +61,18 @@ export function pointOptions(op: Overpicker, map: string): PointOption[] {
   if (!p) return []
   if (p.defense) {
     return p.names.flatMap((n) => [
-      { value: `${n}-attack`, label: `${n} 段進攻` },
-      { value: `${n}-defense`, label: `${n} 段防守` },
+      { value: `${n}-attack`, label: t(`${n} 段進攻`, `Point ${n} attack`) },
+      { value: `${n}-defense`, label: t(`${n} 段防守`, `Point ${n} defense`) },
     ])
   }
-  return p.names.map((n) => ({ value: n, label: ZH[n] ? `${ZH[n]}（${n}）` : n }))
+  return p.names.map((n) => ({ value: n, label: isEn ? (EN_PUSH[n] ?? n) : ZH[n] ? `${ZH[n]}（${n}）` : n }))
 }
 
 /** 點位的簡短名稱（推薦原因用） */
 export function pointShort(value: string) {
   const m = /^(.+)-(attack|defense)$/.exec(value)
-  if (m) return `${m[1]} 段${m[2] === 'attack' ? '進攻' : '防守'}`
-  return ZH[value] ?? value
+  if (m) return isEn ? `point ${m[1]} ${m[2]}` : `${m[1]} 段${m[2] === 'attack' ? '進攻' : '防守'}`
+  return isEn ? (EN_PUSH[value] ?? value) : (ZH[value] ?? value)
 }
 
 /** 點位分數列（每隻英雄，順序同 op.heroes）；不是這張地圖的點位回傳 null */

@@ -32,10 +32,12 @@ import { SLOT_ROLES, useAutoTier, useVision } from '../lib/vision.ts'
 import { bannerToPoint, learnLetter, learnSub, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
 import VisionPanel from '../components/VisionPanel.tsx'
 import './Draft.css'
+import { t as tr } from '../lib/i18n.ts'
 
 type Team = 'ally' | 'enemy'
 type MyRole = Role | 'auto'
-const TEAM_LABEL: Record<Team, string> = { ally: '我方', enemy: '敵方' }
+const TEAM_LABEL: Record<Team, string> = { ally: tr('我方', 'Your team'), enemy: tr('敵方', 'Enemy team') }
+const SEP = tr('、', ', ')
 const DEFAULTS = { region: 'Asia', tier: 'All', map: '', pt: '', role: 'auto', q: '5v5' }
 
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
@@ -282,7 +284,7 @@ export default function Draft() {
               summary: r.reasons
                 .slice(0, 2)
                 .map((x) => reasonHead(x, heroById, mName))
-                .join('、'),
+                .join(SEP),
               team: teamVotes.includes(r.hero.id),
             })),
             team: teamVotes.map((id) => heroById.get(id)!.name),
@@ -293,7 +295,7 @@ export default function Draft() {
           }
         : null,
       title: mName ? (point ? `${mName}・${pointShort(point)}` : mName) : '',
-      heading: effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '各位置推薦',
+      heading: effectiveRole ? tr(`推薦你玩的${ROLE_LABEL[effectiveRole]}`, `Recommended ${ROLE_LABEL[effectiveRole]}`) : tr('各位置推薦', 'Picks by role'),
       recs: list.map((r) => ({
         id: r.hero.id,
         name: r.hero.name,
@@ -304,7 +306,7 @@ export default function Draft() {
         summary: r.reasons
           .slice(0, 2)
           .map((x) => reasonHead(x, heroById, mName))
-          .join('、'),
+          .join(SEP),
       })),
       current: current
         ? { name: current.name, portrait: current.portrait, color: current.color, minor: slim(hp?.minor), major: slim(hp?.major) }
@@ -312,8 +314,8 @@ export default function Draft() {
     })
   })
 
-  if (error) return <p className="state error">讀取資料失敗：{error}</p>
-  if (!meta || !op) return <p className="state muted">載入中…</p>
+  if (error) return <p className="state error">{tr('讀取資料失敗：', 'Failed to load data: ')}{error}</p>
+  if (!meta || !op) return <p className="state muted">{tr('載入中…', 'Loading…')}</p>
 
   const mapName = meta.maps.find((m) => m.id === map)?.name
   /** 推薦原因裡的地圖名：選了點位就加上點位 */
@@ -327,13 +329,18 @@ export default function Draft() {
     if (m.point && op.points?.[map]?.mode === 'control' && !letterToPoint(map, m.point)) learnLetter(map, m.point, value)
   }
   const rankLow = vision.match?.rankLow
-  const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
+  const statsLabel = map ? tr(`${mapName}，所有階級`, `${mapName}, all ranks`) : tr(`${TIER_LABEL[tier]}，所有地圖`, `${TIER_LABEL[tier]}, all maps`)
 
   return (
     <section className="draft">
       <header>
-        <h1>陣容推薦</h1>
-        <p className="muted">選好雙方英雄和地圖，依克制、配合、地圖與官方勝率推薦你該玩誰。</p>
+        <h1>{tr('陣容推薦', 'Draft')}</h1>
+        <p className="muted">
+          {tr(
+            '選好雙方英雄和地圖，依克制、配合、地圖與官方勝率推薦你該玩誰。',
+            'Set both teams and the map to see who you should play, based on counters, synergy, map and official win rates.',
+          )}
+        </p>
       </header>
 
       {current && perks?.heroes[current.id] && (
@@ -341,7 +348,7 @@ export default function Draft() {
           <img src={current.portrait} alt="" />
           <div>
             <h2>
-              {current.name} 推薦威能 <small className="muted">社群投票</small>
+              {tr(`${current.name} 推薦威能`, `${current.name} perks`)} <small className="muted">{tr('社群投票', 'community votes')}</small>
             </h2>
             <PerkPicks perks={perks.heroes[current.id]} />
           </div>
@@ -353,24 +360,35 @@ export default function Draft() {
         {banRecs.length > 0 && (
           <div className="results ban-recs">
             <div className="results-head">
-              <h2>推薦禁用</h2>
+              <h2>{tr('推薦禁用', 'Ban picks')}</h2>
               <p className="muted">
-                <Phrases text={myPool.length === 0 && !myPref ? '沒設定常用英雄，只看版本強度' : '版本強勢、又剛好克制你的英雄優先'} />
+                <Phrases
+                  text={
+                    myPool.length === 0 && !myPref
+                      ? tr('沒設定常用英雄，只看版本強度', 'No main heroes set, so this is meta strength only')
+                      : tr('版本強勢、又剛好克制你的英雄優先', 'Strong heroes that also counter yours come first')
+                  }
+                />
                 {teamPrefs.length > 0 && (
                   <>
-                    {'　‧　'}
-                    <Phrases text={`隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁、克制他們的優先`} />
+                    {tr('　‧　', ' · ')}
+                    <Phrases
+                      text={tr(
+                        `隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join(SEP)}，不推薦禁、克制他們的優先`,
+                        `Teammates want ${teamPrefs.map((id) => heroById.get(id)!.name).join(SEP)}: not banned, and their counters come first`,
+                      )}
+                    />
                   </>
                 )}
                 {teamVotes.length > 0 && (
                   <>
-                    {'　‧　'}
-                    <Phrases text={`隊伍正在投：${teamVotes.map((id) => heroById.get(id)!.name).join('、')}`} />
+                    {tr('　‧　', ' · ')}
+                    <Phrases text={tr('隊伍正在投：', 'Team is voting: ') + teamVotes.map((id) => heroById.get(id)!.name).join(SEP)} />
                   </>
                 )}
                 <br />
                 <Link className="nobr" to="/bans">
-                  設定常用英雄
+                  {tr('設定常用英雄', 'Set main heroes')}
                 </Link>
               </p>
             </div>
@@ -382,12 +400,12 @@ export default function Draft() {
                     <circle cx="12" cy="12" r="9" />
                     <path d="M5.6 5.6l12.8 12.8" />
                   </svg>
-                  所有職責
+                  {tr('所有職責', 'All roles')}
                 </h3>
               )}
               <ol className="rec-list">
                 {banRecs.slice(0, TOP_N).map((r, i) => (
-                  <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line tag={teamVotes.includes(r.hero.id) ? '隊伍在投' : undefined} />
+                  <RecCard key={r.hero.id} rec={r} rank={i + 1} heroById={heroById} line tag={teamVotes.includes(r.hero.id) ? tr('隊伍在投', 'Team voting') : undefined} />
                 ))}
               </ol>
             </div>
@@ -396,24 +414,31 @@ export default function Draft() {
 
         <div className="results">
           <div className="results-head">
-            <h2>{effectiveRole ? `推薦你玩的${ROLE_LABEL[effectiveRole]}` : '推薦英雄'}</h2>
+            <h2>{effectiveRole ? tr(`推薦你玩的${ROLE_LABEL[effectiveRole]}`, `Recommended ${ROLE_LABEL[effectiveRole]}`) : tr('推薦英雄', 'Recommended heroes')}</h2>
             <p className="muted">
-              勝率：{REGION_LABEL[region]}競技，{statsLabel}
+              {tr(`勝率：${REGION_LABEL[region]}競技，${statsLabel}`, `Win rates: ${REGION_LABEL[region]} Competitive, ${statsLabel}`)}
               {rankLow && (
                 <>
-                  （這場牌位 <RankRange low={rankLow} high={vision.match?.rankHigh} />）
+                  {tr('（這場牌位 ', ' (this match: ')}
+                  <RankRange low={rankLow} high={vision.match?.rankHigh} />
+                  {tr('）', ')')}
                 </>
               )}
               {!effectiveRole && (
                 <>
                   <br />
-                  <Phrases text="選「我要玩」或排滿 4 位隊友，就只看你那個位置" />
+                  <Phrases
+                    text={tr(
+                      `選「我要玩」或排滿 ${allyMax} 位隊友，就只看你那個位置`,
+                      `Pick “I play” or fill all ${allyMax} teammates to see only your role`,
+                    )}
+                  />
                 </>
               )}
             </p>
           </div>
           {stats === undefined ? (
-            <p className="state muted">計算中…</p>
+            <p className="state muted">{tr('計算中…', 'Calculating…')}</p>
           ) : effectiveRole ? (
             <ol className="rec-list">
               {recs.slice(0, TOP_N).map((r, i) => (
@@ -445,7 +470,7 @@ export default function Draft() {
 
       <div className="filters draft-filters">
         <div className="field">
-          <span id="draft-mode">模式</span>
+          <span id="draft-mode">{tr('模式', 'Mode')}</span>
           <div className="seg" role="radiogroup" aria-labelledby="draft-mode">
             {(['5v5', '6v6'] as const).map((q) => (
               <button key={q} role="radio" aria-checked={(q === '6v6') === six} onClick={() => setMode(q)}>
@@ -455,9 +480,9 @@ export default function Draft() {
           </div>
         </div>
         <label className="field">
-          <span>地圖</span>
+          <span>{tr('地圖', 'Map')}</span>
           <select value={map} onChange={(e) => set({ map: e.target.value, pt: '' })}>
-            <option value="">不指定</option>
+            <option value="">{tr('不指定', 'Any')}</option>
             {groupMaps(meta).map(([mode, maps]) => (
               <optgroup key={mode} label={mode}>
                 {maps.map((m) => (
@@ -471,9 +496,9 @@ export default function Draft() {
         </label>
         {pointOpts.length > 0 && (
           <label className="field">
-            <span>點位</span>
+            <span>{tr('點位', 'Point')}</span>
             <select value={point} onChange={(e) => choosePoint(e.target.value)}>
-              <option value="">整張地圖</option>
+              <option value="">{tr('整張地圖', 'Whole map')}</option>
               {pointOpts.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -483,7 +508,7 @@ export default function Draft() {
           </label>
         )}
         <label className="field">
-          <span>地區</span>
+          <span>{tr('地區', 'Region')}</span>
           <select value={region} onChange={(e) => set({ region: e.target.value })}>
             {Object.entries(REGION_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
@@ -493,8 +518,8 @@ export default function Draft() {
           </select>
         </label>
         <label className="field">
-          <span>階級</span>
-          <select value={map ? 'All' : tier} disabled={!!map} onChange={(e) => set({ tier: e.target.value })} title={map ? '選了地圖時，勝率使用該地圖所有階級的數據' : undefined}>
+          <span>{tr('階級', 'Rank')}</span>
+          <select value={map ? 'All' : tier} disabled={!!map} onChange={(e) => set({ tier: e.target.value })} title={map ? tr('選了地圖時，勝率使用該地圖所有階級的數據', 'With a map selected, win rates use that map across all ranks') : undefined}>
             {Object.entries(TIER_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -503,12 +528,12 @@ export default function Draft() {
           </select>
         </label>
         <div className="field">
-          <span id="my-role">我要玩</span>
+          <span id="my-role">{tr('我要玩', 'I play')}</span>
           <div className="seg" role="radiogroup" aria-labelledby="my-role">
             {(['auto', ...ROLE_ORDER] as MyRole[]).map((r) => (
               <button key={r} role="radio" aria-checked={myRole === r} onClick={() => setMyRole(r)}>
                 {r !== 'auto' && <RoleIcon role={r} size={15} />}
-                {r === 'auto' ? '不限' : ROLE_LABEL[r]}
+                {r === 'auto' ? tr('不限', 'Any') : ROLE_LABEL[r]}
               </button>
             ))}
           </div>
@@ -519,11 +544,11 @@ export default function Draft() {
 
       {bans.length > 0 && (
         <div className="bans-row">
-          <span className="muted">已禁用</span>
+          <span className="muted">{tr('已禁用', 'Banned')}</span>
           {bans.map((id) => {
             const h = heroById.get(id)!
             return (
-              <button key={id} className="ban-chip" title={`取消禁用 ${h.name}`} onClick={() => set({ b: bans.filter((x) => x !== id).join(',') })}>
+              <button key={id} className="ban-chip" title={tr(`取消禁用 ${h.name}`, `Unban ${h.name}`)} onClick={() => set({ b: bans.filter((x) => x !== id).join(',') })}>
                 <img src={h.portrait} alt="" />
                 {h.name}
               </button>
@@ -541,10 +566,10 @@ export default function Draft() {
           >
             <div className="team-head">
               <button className="team-pick" aria-pressed={active === t} onClick={() => setActive(t)}>
-                {active === t ? `正在選${TEAM_LABEL[t]}` : `改選${TEAM_LABEL[t]}`}
+                {active === t ? tr(`正在選${TEAM_LABEL[t]}`, `Picking ${TEAM_LABEL[t].toLowerCase()}`) : tr(`改選${TEAM_LABEL[t]}`, `Pick ${TEAM_LABEL[t].toLowerCase()}`)}
               </button>
               <h2>{TEAM_LABEL[t]}</h2>
-              {t === 'ally' && !effectiveRole && <span className="team-hint muted">你在其中一個空位</span>}
+              {t === 'ally' && !effectiveRole && <span className="team-hint muted">{tr('你在其中一個空位', 'You’re in one of the open slots')}</span>}
               {teamIds(t).length > 0 && (
                 <button
                   className="link"
@@ -553,7 +578,7 @@ export default function Draft() {
                     set({ [t === 'ally' ? 'a' : 'e']: '' })
                   }}
                 >
-                  清空
+                  {tr('清空', 'Clear')}
                 </button>
               )}
             </div>
@@ -576,7 +601,7 @@ export default function Draft() {
                     ) : null,
                     ...Array.from({ length: Math.max(0, empties) }, (_, i) => (
                       <div key={`empty-${i}`} className="slot empty">
-                        <span>空位</span>
+                        <span>{tr('空位', 'Open')}</span>
                       </div>
                     )),
                   ]
@@ -611,7 +636,9 @@ export default function Draft() {
         heroes={meta.heroes}
         hint={
           <>
-            點英雄加入<strong className={`team-word team-${active}`}>{TEAM_LABEL[active]}</strong>，再點一次移除
+            {tr('點英雄加入', 'Click a hero to add to ')}
+            <strong className={`team-word team-${active}`}>{TEAM_LABEL[active]}</strong>
+            {tr('，再點一次移除', '; click again to remove')}
           </>
         }
         pressed={(h) => teamIds(active).includes(h.id)}
@@ -620,30 +647,30 @@ export default function Draft() {
           canAdd(active, h)
             ? null
             : bans.includes(h.id)
-              ? `${h.name} 已被禁用`
+              ? tr(`${h.name} 已被禁用`, `${h.name} is banned`)
               : teamIds(active).length >= (active === 'ally' ? allyMax : teamSize)
-                ? `${TEAM_LABEL[active]}已滿`
+                ? tr(`${TEAM_LABEL[active]}已滿`, `${TEAM_LABEL[active]} is full`)
                 : six
-                  ? `${TEAM_LABEL[active]}最多 2 個肉盾`
-                  : `${TEAM_LABEL[active]}的${ROLE_LABEL[h.role]}已滿`
+                  ? tr(`${TEAM_LABEL[active]}最多 2 個肉盾`, `${TEAM_LABEL[active]} can have at most 2 tanks`)
+                  : tr(`${TEAM_LABEL[active]}的${ROLE_LABEL[h.role]}已滿`, `${TEAM_LABEL[active]} already has its ${ROLE_LABEL[h.role]}`)
         }
         onPick={(h) => toggle(active, h.id)}
       />
 
       <p className="credit muted">
-        克制、配合、地圖分數與英雄分級來自{' '}
+        {tr('克制、配合、地圖分數與英雄分級來自', 'Counter, synergy and map scores and hero tiers from')}{' '}
         <a href="https://overpicker.com" target="_blank" rel="noreferrer">
           Overpicker
         </a>
-        ；原因說明由{' '}
+        {tr('；原因說明由', '; reasons compiled by')}{' '}
         <a href="https://github.com/cyrus123456/Overwatch-2-Hero-Counters" target="_blank" rel="noreferrer">
           cyrus123456 / Overwatch-2-Hero-Counters
-        </a>{' '}
-        整理；威能投票比例來自{' '}
-        <a href="https://owperks.com/zh-TW" target="_blank" rel="noreferrer">
+        </a>
+        {tr(' 整理；威能投票比例來自', '; perk vote shares from')}{' '}
+        <a href={tr('https://owperks.com/zh-TW', 'https://owperks.com/en')} target="_blank" rel="noreferrer">
           OWPerks
         </a>
-        ，謝謝！勝率、選用率、禁用率為官方統計。
+        {tr('，謝謝！勝率、選用率、禁用率為官方統計。', '. Thank you! Win, pick and ban rates are official statistics.')}
       </p>
     </section>
   )
@@ -665,7 +692,7 @@ function TeamSlot({ h, guessed, onRemove }: { h: Hero; guessed: boolean; onRemov
         e.stopPropagation()
         onRemove()
       }}
-      title={guessed ? `${h.name}（粗略比對，可能不準）：點一下移除` : `移除 ${h.name}`}
+      title={guessed ? tr(`${h.name}（粗略比對，可能不準）：點一下移除`, `${h.name} (rough match, may be wrong): click to remove`) : tr(`移除 ${h.name}`, `Remove ${h.name}`)}
     >
       <img src={h.portrait} alt="" />
       <span>{h.name}</span>
@@ -679,17 +706,20 @@ function MeSlot({ role, ghost, current }: { role: Role | null; ghost?: Hero; cur
       <div
         className={`slot me current role-${current.role}`}
         style={{ '--hero': current.color } as CSSProperties}
-        title={`你正在玩${current.name}${ghost && ghost.id !== current.id ? `；目前最推薦：${ghost.name}` : ''}`}
+        title={
+          tr(`你正在玩${current.name}`, `You’re playing ${current.name}`) +
+          (ghost && ghost.id !== current.id ? tr(`；目前最推薦：${ghost.name}`, `; top pick right now: ${ghost.name}`) : '')
+        }
       >
         <img src={current.portrait} alt="" />
-        <span>你：{current.name}</span>
+        <span>{tr('你：', 'You: ')}{current.name}</span>
       </div>
     )
   }
   return (
-    <div className={`slot me${role ? ` role-${role}` : ''}`} title={ghost ? `目前最推薦：${ghost.name}` : undefined}>
+    <div className={`slot me${role ? ` role-${role}` : ''}`} title={ghost ? tr(`目前最推薦：${ghost.name}`, `Top pick right now: ${ghost.name}`) : undefined}>
       {ghost ? <img src={ghost.portrait} alt="" /> : role ? <RoleIcon role={role} size={26} /> : null}
-      <span>你{ghost ? `：${ghost.name}？` : ''}</span>
+      <span>{tr('你', 'You')}{ghost ? tr(`：${ghost.name}？`, `: ${ghost.name}?`) : ''}</span>
     </div>
   )
 }

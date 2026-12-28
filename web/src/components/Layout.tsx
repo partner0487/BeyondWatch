@@ -7,13 +7,15 @@ import PlayerMenu from './PlayerMenu.tsx'
 import SettingsMenu from './SettingsMenu.tsx'
 import SoundToggle from './SoundToggle.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
+import LangToggle from './LangToggle.tsx'
 import './Layout.css'
+import { isEn, t } from '../lib/i18n.ts'
 
 const links = [
-  { to: '/draft', label: '陣容推薦' },
-  { to: '/heroes', label: '英雄數據' },
-  { to: '/bans', label: '禁用推薦' },
-  { to: '/player', label: '玩家數據' },
+  { to: '/draft', label: t('陣容推薦', 'Draft') },
+  { to: '/heroes', label: t('英雄數據', 'Heroes') },
+  { to: '/bans', label: t('禁用推薦', 'Bans') },
+  { to: '/player', label: t('玩家數據', 'Player') },
 ]
 
 export default function Layout() {
@@ -21,7 +23,7 @@ export default function Layout() {
   return (
     <>
       <header className="topbar">
-        <NavLink to="/" className="brand" aria-label="BeyondWatch 首頁">
+        <NavLink to="/" className="brand" aria-label={t('BeyondWatch 首頁', 'BeyondWatch home')}>
           <Brand />
         </NavLink>
         <nav>
@@ -39,12 +41,13 @@ export default function Layout() {
               className="download-btn"
               href="/download/BeyondWatch-setup.exe"
               download
-              title="Windows 10／11 桌面版：自動辨識遊戲畫面、填好陣容與禁用（安裝檔約 6 MB）"
+              title={t('Windows 10／11 桌面版：自動辨識遊戲畫面、填好陣容與禁用（安裝檔約 6 MB）', 'Windows 10/11 desktop app: reads your game screen and fills in teams and bans automatically (about 6 MB)')}
             >
-              下載桌面版
+              {t('下載桌面版', 'Download App')}
             </a>
           )}
           {/* 桌面版的主題、音效收在「設定」裡 */}
+          {!isDesktop && <LangToggle />}
           {!isDesktop && <ThemeToggle />}
           {!isDesktop && <SoundToggle />}
           {isDesktop && <SettingsMenu />}
@@ -60,9 +63,19 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
-        BeyondWatch 為玩家自製網站，與暴雪娛樂（Blizzard Entertainment）無關。英雄數據來自{' '}
-        <a href="https://overwatch.blizzard.com/zh-tw/rates/" target="_blank" rel="noreferrer">鬥陣特攻官方英雄數據</a>
-        ；遊戲名稱、英雄名稱與圖示為暴雪娛樂所有。
+        {isEn ? (
+          <>
+            BeyondWatch is a fan-made site and is not affiliated with Blizzard Entertainment. Hero stats from the{' '}
+            <a href="https://overwatch.blizzard.com/en-us/rates/" target="_blank" rel="noreferrer">official Overwatch hero statistics</a>; game
+            name, hero names and icons are property of Blizzard Entertainment.
+          </>
+        ) : (
+          <>
+            BeyondWatch 為玩家自製網站，與暴雪娛樂（Blizzard Entertainment）無關。英雄數據來自{' '}
+            <a href="https://overwatch.blizzard.com/zh-tw/rates/" target="_blank" rel="noreferrer">鬥陣特攻官方英雄數據</a>
+            ；遊戲名稱、英雄名稱與圖示為暴雪娛樂所有。
+          </>
+        )}
       </footer>
     </>
   )

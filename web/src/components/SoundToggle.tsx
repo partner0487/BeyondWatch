@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { sound } from '../lib/sound.ts'
+import { t } from '../lib/i18n.ts'
 
 export default function SoundToggle({ className }: { className?: string }) {
   const [on, setOn] = useState(sound.enabled)
@@ -9,8 +10,8 @@ export default function SoundToggle({ className }: { className?: string }) {
       className={`sound-toggle ${className ?? ''}`}
       onClick={() => sound.setEnabled(!on)}
       aria-pressed={on}
-      aria-label={on ? '關閉音效' : '開啟音效'}
-      title={on ? '關閉音效' : '開啟音效'}
+      aria-label={on ? t('關閉音效', 'Mute sounds') : t('開啟音效', 'Turn on sounds')}
+      title={on ? t('關閉音效', 'Mute sounds') : t('開啟音效', 'Turn on sounds')}
     >
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />

@@ -9,11 +9,12 @@ import { idToTag, overfast, overfastError, tagToId, type PlayerSummary, type Sta
 import { isBattleTag, usePlayer } from '../lib/player.ts'
 import './Heroes.css'
 import './Player.css'
+import { LANG, t } from '../lib/i18n.ts'
 
 type Mode = 'competitive' | 'quickplay'
-const MODE_LABEL: Record<Mode, string> = { competitive: '競技對戰', quickplay: '快速對戰' }
+const MODE_LABEL: Record<Mode, string> = { competitive: t('競技對戰', 'Competitive'), quickplay: t('快速對戰', 'Quick Play') }
 const ROLE_KEYS = ['tank', 'damage', 'support', 'open'] as const
-const ROLE_NAME: Record<string, string> = { ...ROLE_LABEL, open: '開放' }
+const ROLE_NAME: Record<string, string> = { ...ROLE_LABEL, open: t('開放', 'Open') }
 
 type Loaded =
   | { state: 'loading' }
@@ -23,14 +24,14 @@ type Loaded =
 
 type SortKey = 'time' | 'games' | 'win' | 'kda' | 'elim' | 'death' | 'damage' | 'heal'
 const COLS: { key: SortKey; label: string; title?: string }[] = [
-  { key: 'time', label: '遊玩時間' },
-  { key: 'games', label: '場數' },
-  { key: 'win', label: '勝率' },
-  { key: 'kda', label: 'KDA', title: '（擊殺＋助攻）÷ 死亡' },
-  { key: 'elim', label: '擊殺', title: '每 10 分鐘' },
-  { key: 'death', label: '死亡', title: '每 10 分鐘' },
-  { key: 'damage', label: '傷害', title: '每 10 分鐘' },
-  { key: 'heal', label: '治療', title: '每 10 分鐘' },
+  { key: 'time', label: t('遊玩時間', 'Time') },
+  { key: 'games', label: t('場數', 'Games') },
+  { key: 'win', label: t('勝率', 'Win %') },
+  { key: 'kda', label: 'KDA', title: t('（擊殺＋助攻）÷ 死亡', '(eliminations + assists) ÷ deaths') },
+  { key: 'elim', label: t('擊殺', 'Elims'), title: t('每 10 分鐘', 'Per 10 minutes') },
+  { key: 'death', label: t('死亡', 'Deaths'), title: t('每 10 分鐘', 'Per 10 minutes') },
+  { key: 'damage', label: t('傷害', 'Damage'), title: t('每 10 分鐘', 'Per 10 minutes') },
+  { key: 'heal', label: t('治療', 'Healing'), title: t('每 10 分鐘', 'Per 10 minutes') },
 ]
 const value = (s: StatBlock, k: SortKey): number => {
   const a = s.average ?? {}
@@ -49,11 +50,11 @@ const value = (s: StatBlock, k: SortKey): number => {
 }
 
 const fmtHours = (sec?: number | null) => {
-  if (!sec) return '0 分'
+  if (!sec) return t('0 分', '0 min')
   const h = sec / 3600
-  return h >= 1 ? `${h >= 100 ? Math.round(h) : h.toFixed(1)} 小時` : `${Math.round(sec / 60)} 分`
+  return h >= 1 ? `${h >= 100 ? Math.round(h) : h.toFixed(1)}${t(' 小時', ' h')}` : `${Math.round(sec / 60)}${t(' 分', ' min')}`
 }
-const fmtInt = (n?: number | null) => (n == null ? '–' : Math.round(n).toLocaleString('zh-TW'))
+const fmtInt = (n?: number | null) => (n == null ? '–' : Math.round(n).toLocaleString(LANG))
 const fmt1 = (n?: number | null) => (n == null ? '–' : n.toFixed(n >= 100 ? 0 : 1))
 
 /** 玩家數據：/player 看自己（要先登入），/player/名字-1234 看任何公開生涯資料的玩家 */
@@ -91,7 +92,7 @@ export default function Player() {
       const stats = st.status === 200 ? (st.body as StatsSummary) : null
       return { state: 'ok', summary: sum.body as PlayerSummary, stats } as Loaded
     })()
-      .catch(() => ({ state: 'error', message: '連不到 OverFast，稍後再試' }) as Loaded)
+      .catch(() => ({ state: 'error', message: t('連不到 OverFast，稍後再試', 'Can’t reach OverFast, try again later') }) as Loaded)
       .then((v) => {
         if (!alive) return
         // 自動挑模式：競技沒資料就看快速
@@ -109,7 +110,7 @@ export default function Player() {
 
   const onSearch = (e: FormEvent) => {
     e.preventDefault()
-    if (!isBattleTag(search)) return setSearchErr('格式是「名字#數字」，例如 Player#1234')
+    if (!isBattleTag(search)) return setSearchErr(t('格式是「名字#數字」，例如 Player#1234', 'Use the format Name#1234'))
     setSearchErr(null)
     setMode(null)
     navigate(`/player/${encodeURIComponent(tagToId(search))}`)
@@ -120,13 +121,13 @@ export default function Player() {
     <div className="player-page">
       <header className="player-top">
         <div>
-          <h1>玩家數據</h1>
-          <p className="muted">暴雪官網公開生涯資料裡的英雄時數、勝率與每 10 分鐘數據。</p>
+          <h1>{t('玩家數據', 'Player Stats')}</h1>
+          <p className="muted">{t('暴雪官網公開生涯資料裡的英雄時數、勝率與每 10 分鐘數據。', 'Hero time played, win rates and per-10-minute stats from public career profiles on Blizzard’s site.')}</p>
         </div>
         <form className="player-search" onSubmit={onSearch}>
-          <input className="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="查詢玩家：名字#1234" spellCheck={false} />
+          <input className="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('查詢玩家：名字#1234', 'Look up a player: Name#1234')} spellCheck={false} />
           <button className="pm-go" disabled={!search.trim()}>
-            查詢
+            {t('查詢', 'Search')}
           </button>
           {searchErr && <p className="pm-error">{searchErr}</p>}
         </form>
@@ -136,13 +137,13 @@ export default function Player() {
         <div className="player-empty">
           <p>
             <button className="pm-go" onClick={() => window.dispatchEvent(new Event(OPEN_PLAYER_MENU))}>
-              用 BattleTag 登入
+              {t('用 BattleTag 登入', 'Sign in with BattleTag')}
             </button>
           </p>
-          <p className="muted">登入後這裡會顯示你自己的數據；也可以在右上方直接查其他玩家。</p>
+          <p className="muted">{t('登入後這裡會顯示你自己的數據；也可以在右上方直接查其他玩家。', 'Sign in to see your own stats here, or look up any player at the top right.')}</p>
         </div>
       ) : loaded.state === 'loading' ? (
-        <p className="state muted">讀取 {tag} 的生涯資料…（第一次查可能要十幾秒）</p>
+        <p className="state muted">{t(`讀取 ${tag} 的生涯資料…（第一次查可能要十幾秒）`, `Loading ${tag}’s career profile… (the first lookup can take 10+ seconds)`)}</p>
       ) : loaded.state === 'notfound' ? (
         <div className="player-notfound">
           <NotFoundHelp tag={tag} />
@@ -163,7 +164,11 @@ export default function Player() {
         />
       )}
       <p className="player-credit muted">
-        資料來自暴雪官網的公開生涯資料，透過 <a href="https://github.com/TeKrop/overfast-api" target="_blank" rel="noreferrer">OverFast API</a> 讀取；暴雪通常在打完一場後才更新。
+        {t('資料來自暴雪官網的公開生涯資料，透過 ', 'Data from public career profiles on Blizzard’s site, read via ')}
+        <a href="https://github.com/TeKrop/overfast-api" target="_blank" rel="noreferrer">
+          OverFast API
+        </a>
+        {t(' 讀取；暴雪通常在打完一場後才更新。', '; Blizzard usually updates it after each match.')}
       </p>
     </div>
   )
@@ -200,8 +205,8 @@ function Profile(props: {
           <div className="player-sub">
             <span>{props.tag}</span>
             {summary.title && <span>{summary.title}</span>}
-            {summary.endorsement?.level ? <span>讚賞等級 {summary.endorsement.level}</span> : null}
-            {props.isMe && <span className="player-me">你</span>}
+            {summary.endorsement?.level ? <span>{t('讚賞等級', 'Endorsement')} {summary.endorsement.level}</span> : null}
+            {props.isMe && <span className="player-me">{t('你', 'You')}</span>}
           </div>
         </div>
         {ranks.length > 0 && (
@@ -213,14 +218,14 @@ function Profile(props: {
                 <b>{rk.tier}</b>
               </div>
             ))}
-            {typeof comp?.season === 'number' && <small className="player-season">第 {comp.season} 賽季</small>}
+            {typeof comp?.season === 'number' && <small className="player-season">{t(`第 ${comp.season} 賽季`, `Season ${comp.season}`)}</small>}
           </div>
         )}
       </section>
 
       <div className="filters">
         <div className="field">
-          <span>模式</span>
+          <span>{t('模式', 'Mode')}</span>
           <div className="seg" role="radiogroup">
             {(['competitive', 'quickplay'] as Mode[]).map((m) => (
               <button key={m} role="radio" aria-checked={props.mode === m} onClick={() => props.setMode(m)}>
@@ -233,10 +238,11 @@ function Profile(props: {
 
       {isPrivate ? (
         <div className="pm-private player-private">
-          <b>沒有{MODE_LABEL[props.mode]}的資料</b>：生涯資料可能沒有公開，或這個模式還沒打過。
+          <b>{t(`沒有${MODE_LABEL[props.mode]}的資料`, `No ${MODE_LABEL[props.mode]} data`)}</b>
+          {t('：生涯資料可能沒有公開，或這個模式還沒打過。', ': the career profile may not be public, or this mode hasn’t been played yet.')}
           {props.isMe && (
             <>
-              改成公開：
+              {t('改成公開：', 'To make it public:')}
               <PublicProfileSteps />
             </>
           )}
@@ -245,14 +251,18 @@ function Profile(props: {
         <>
           {g && (
             <div className="player-tiles">
-              <Tile label="遊玩時間" value={fmtHours(g.time_played)} />
-              <Tile label="場數" value={fmtInt(g.games_played)} sub={`${fmtInt(g.games_won)} 勝 ${fmtInt(g.games_lost)} 敗`} />
-              <Tile label="勝率" value={g.winrate == null ? '–' : `${g.winrate.toFixed(1)}%`} tone={g.winrate == null ? '' : g.winrate >= 50 ? 'good' : 'bad'} />
+              <Tile label={t('遊玩時間', 'Time played')} value={fmtHours(g.time_played)} />
+              <Tile
+                label={t('場數', 'Games')}
+                value={fmtInt(g.games_played)}
+                sub={t(`${fmtInt(g.games_won)} 勝 ${fmtInt(g.games_lost)} 敗`, `${fmtInt(g.games_won)} W ${fmtInt(g.games_lost)} L`)}
+              />
+              <Tile label={t('勝率', 'Win rate')} value={g.winrate == null ? '–' : `${g.winrate.toFixed(1)}%`} tone={g.winrate == null ? '' : g.winrate >= 50 ? 'good' : 'bad'} />
               <Tile label="KDA" value={fmt1(g.kda)} />
-              <Tile label="擊殺／10 分" value={fmt1(g.average?.eliminations)} />
-              <Tile label="死亡／10 分" value={fmt1(g.average?.deaths)} />
-              <Tile label="傷害／10 分" value={fmtInt(g.average?.damage)} />
-              <Tile label="治療／10 分" value={fmtInt(g.average?.healing)} />
+              <Tile label={t('擊殺／10 分', 'Elims / 10 min')} value={fmt1(g.average?.eliminations)} />
+              <Tile label={t('死亡／10 分', 'Deaths / 10 min')} value={fmt1(g.average?.deaths)} />
+              <Tile label={t('傷害／10 分', 'Damage / 10 min')} value={fmtInt(g.average?.damage)} />
+              <Tile label={t('治療／10 分', 'Healing / 10 min')} value={fmtInt(g.average?.healing)} />
             </div>
           )}
 
@@ -271,8 +281,8 @@ function Profile(props: {
                     <i style={{ width: `${share * 100}%`, background: 'var(--role)' }} />
                   </span>
                   <div className="player-role-stats muted">
-                    <span>{fmtInt(s?.games_played)} 場</span>
-                    <span className={s?.winrate == null ? '' : s.winrate >= 50 ? 'good' : 'bad'}>勝率 {s?.winrate == null ? '–' : `${s.winrate.toFixed(1)}%`}</span>
+                    <span>{t(`${fmtInt(s?.games_played)} 場`, `${fmtInt(s?.games_played)} games`)}</span>
+                    <span className={s?.winrate == null ? '' : s.winrate >= 50 ? 'good' : 'bad'}>{t('勝率', 'Win rate')} {s?.winrate == null ? '–' : `${s.winrate.toFixed(1)}%`}</span>
                     <span>KDA {fmt1(s?.kda)}</span>
                   </div>
                 </div>
@@ -284,7 +294,7 @@ function Profile(props: {
             <table className="stats-table player-table">
               <thead>
                 <tr>
-                  <th>英雄</th>
+                  <th>{t('英雄', 'Hero')}</th>
                   {COLS.map((c) => (
                     <th key={c.key} aria-sort={sort === c.key ? 'descending' : undefined} title={c.title}>
                       <button onClick={() => props.setSort(c.key)}>{c.label}</button>

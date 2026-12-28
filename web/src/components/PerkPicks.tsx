@@ -1,7 +1,8 @@
 import { perkIcon, type HeroPerks, type Perk } from '../data/stats.ts'
 import './PerkPicks.css'
+import { t } from '../lib/i18n.ts'
 
-const TYPE_LABEL = { minor: '次要', major: '主要' } as const
+const TYPE_LABEL = { minor: t('次要', 'Minor'), major: t('主要', 'Major') } as const
 
 /**
  * 推薦威能（OWPerks 社群投票）：次要、主要各一行，兩個威能左右並排（左邊是 OWPerks 上面那個），
@@ -31,7 +32,7 @@ export default function PerkPicks({ perks, compact }: { perks: HeroPerks; compac
 
 function PerkCard({ p, dim, compact }: { p: Perk; dim: boolean; compact?: boolean }) {
   return (
-    <div className={`perk${dim ? ' dim' : ' best'}`} title={`${p.name} ${p.pct}%：${p.desc}`}>
+    <div className={`perk${dim ? ' dim' : ' best'}`} title={`${p.name} ${p.pct}%${t('：', ': ')}${p.desc}`}>
       <img src={perkIcon(p.id)} alt="" loading="lazy" />
       <div className="perk-text">
         <div className="perk-head">

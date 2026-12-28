@@ -11,6 +11,7 @@ import { OPEN_PLAYER_MENU, PublicProfileSteps } from '../components/PlayerMenu.t
 import { countersOf, indexRelations, recommendBans } from '../lib/recommend.ts'
 import { useVisionMatch } from '../lib/vision.ts'
 import './Bans.css'
+import { isEn, t } from '../lib/i18n.ts'
 
 const DEFAULTS = { region: 'Asia', tier: 'All', map: '' }
 const MAX_POOL = 12
@@ -70,8 +71,8 @@ export default function Bans() {
   const idx = useMemo(() => (op ? indexRelations(op, rel) : null), [op, rel])
   const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
 
-  if (error) return <p className="state error">讀取資料失敗：{error}</p>
-  if (!meta || !idx) return <p className="state muted">載入中…</p>
+  if (error) return <p className="state error">{t('讀取資料失敗：', 'Failed to load data: ')}{error}</p>
+  if (!meta || !idx) return <p className="state muted">{t('載入中…', 'Loading…')}</p>
 
   const myPool = pool.filter((id) => heroById.has(id))
   const toggle = (id: string) => setPool(myPool.includes(id) ? myPool.filter((x) => x !== id) : [...myPool, id])
@@ -85,18 +86,23 @@ export default function Bans() {
           (r) => !teamPrefs.includes(r.hero.id),
         )
   const mapName = meta.maps.find((m) => m.id === map)?.name
-  const statsLabel = map ? `${mapName}，所有階級` : `${TIER_LABEL[tier]}，所有地圖`
+  const statsLabel = map ? t(`${mapName}，所有階級`, `${mapName}, all ranks`) : t(`${TIER_LABEL[tier]}，所有地圖`, `${TIER_LABEL[tier]}, all maps`)
 
   return (
     <section className="bans">
       <header>
-        <h1>禁用推薦</h1>
-        <p className="muted">設定你常玩的英雄，推薦競技模式該禁誰：版本強勢、又剛好克制你的英雄優先。</p>
+        <h1>{t('禁用推薦', 'Ban Picks')}</h1>
+        <p className="muted">
+          {t(
+            '設定你常玩的英雄，推薦競技模式該禁誰：版本強勢、又剛好克制你的英雄優先。',
+            'Set your main heroes to see who to ban in Competitive: strong heroes that also counter yours come first.',
+          )}
+        </p>
       </header>
 
       <div className="filters">
         <label className="field">
-          <span>地區</span>
+          <span>{t('地區', 'Region')}</span>
           <select value={region} onChange={(e) => set({ region: e.target.value })}>
             {Object.entries(REGION_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
@@ -106,7 +112,7 @@ export default function Bans() {
           </select>
         </label>
         <label className="field">
-          <span>階級</span>
+          <span>{t('階級', 'Rank')}</span>
           <select value={map ? 'All' : tier} disabled={!!map} onChange={(e) => set({ tier: e.target.value })}>
             {Object.entries(TIER_LABEL).map(([k, v]) => (
               <option key={k} value={k}>
@@ -116,12 +122,14 @@ export default function Bans() {
           </select>
         </label>
         <label className="field">
-          <span>地圖</span>
+          <span>{t('地圖', 'Map')}</span>
           <select value={map} onChange={(e) => set({ map: e.target.value })}>
-            <option value="">不指定</option>
+            <option value="">{t('不指定', 'Any')}</option>
             {meta.maps.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.modeName}：{m.name}
+                {m.modeName}
+                {t('：', ': ')}
+                {m.name}
               </option>
             ))}
           </select>
@@ -131,47 +139,59 @@ export default function Bans() {
       <div className="pool">
         <div className="pool-head">
           <h2>
-            我的常用英雄 <small className="muted">{myPool.length} / {MAX_POOL}</small>
+            {t('我的常用英雄', 'My main heroes')} <small className="muted">{myPool.length} / {MAX_POOL}</small>
           </h2>
           <div className="pool-actions">
             {myPool.length > 0 && (
               <button className="link" onClick={() => setPool([])}>
-                清空
+                {t('清空', 'Clear')}
               </button>
             )}
             <button className="btn" onClick={() => setOpen(!open)}>
-              {open ? '完成' : '編輯'}
+              {open ? t('完成', 'Done') : t('編輯', 'Edit')}
             </button>
           </div>
         </div>
         {poolFromPlayer(myPool, player) ? (
           <p className="muted pool-src">
-            依 BattleTag {player!.name ?? player!.tag} 的{player!.source === 'competitive' ? '競技' : ''}遊玩時間自動帶入，每 6 小時更新；手動改過就不會再被覆蓋。
+            {isEn
+              ? `Filled in from ${player!.name ?? player!.tag}’s ${player!.source === 'competitive' ? 'Competitive ' : ''}time played, updated every 6 hours; once you edit it, it won’t be overwritten.`
+              : `依 BattleTag ${player!.name ?? player!.tag} 的${player!.source === 'competitive' ? '競技' : ''}遊玩時間自動帶入，每 6 小時更新；手動改過就不會再被覆蓋。`}
           </p>
         ) : player?.status === 'private' ? (
           <div className="pool-private">
-            BattleTag {player.tag} 的<b>生涯資料沒有公開</b>，沒辦法自動帶入常用英雄。改成公開：
+            {isEn ? (
+              <>
+                The <b>career profile</b> of {player.tag} <b>isn’t public</b>, so your heroes can’t be filled in. To make it public:
+              </>
+            ) : (
+              <>
+                BattleTag {player.tag} 的<b>生涯資料沒有公開</b>，沒辦法自動帶入常用英雄。改成公開：
+              </>
+            )}
             <PublicProfileSteps />
           </div>
         ) : (
           !player && (
             <p className="muted pool-src">
-              也可以
+              {t('也可以', 'You can also ')}
               <button className="link" onClick={() => window.dispatchEvent(new Event(OPEN_PLAYER_MENU))}>
-                用 BattleTag 登入
+                {t('用 BattleTag 登入', 'sign in with BattleTag')}
               </button>
-              ，自動帶入你競技最常玩的英雄。
+              {t('，自動帶入你競技最常玩的英雄。', ' to fill in your most-played Competitive heroes.')}
             </p>
           )
         )}
         {myPool.length === 0 ? (
-          <p className="muted pool-empty">還沒設定。從下面點選你常玩的英雄（存在這台裝置的瀏覽器裡）。</p>
+          <p className="muted pool-empty">
+            {t('還沒設定。從下面點選你常玩的英雄（存在這台裝置的瀏覽器裡）。', 'Not set yet. Pick the heroes you play below (saved in this browser).')}
+          </p>
         ) : (
           <div className="pool-chips">
             {myPool.map((id) => {
               const h = heroById.get(id)!
               return (
-                <button key={id} className="chip" style={{ '--hero': h.color } as CSSProperties} onClick={() => toggle(id)} title={`移除 ${h.name}`}>
+                <button key={id} className="chip" style={{ '--hero': h.color } as CSSProperties} onClick={() => toggle(id)} title={t(`移除 ${h.name}`, `Remove ${h.name}`)}>
                   <img src={h.portrait} alt="" />
                   {h.name}
                 </button>
@@ -182,10 +202,10 @@ export default function Bans() {
         {open && (
           <HeroGrid
             heroes={meta.heroes}
-            hint="點英雄加入或移除常用英雄"
+            hint={t('點英雄加入或移除常用英雄', 'Click a hero to add or remove it')}
             pressed={(h) => myPool.includes(h.id)}
             classFor={(h) => (myPool.includes(h.id) ? 'in-pool' : '')}
-            disabledReason={(h) => (myPool.includes(h.id) || myPool.length < MAX_POOL ? null : `最多 ${MAX_POOL} 隻`)}
+            disabledReason={(h) => (myPool.includes(h.id) || myPool.length < MAX_POOL ? null : t(`最多 ${MAX_POOL} 隻`, `Up to ${MAX_POOL} heroes`))}
             onPick={(h) => toggle(h.id)}
           />
         )}
@@ -193,21 +213,25 @@ export default function Bans() {
 
       <div className="results">
         <div className="results-head">
-          <h2>推薦禁用</h2>
+          <h2>{t('推薦禁用', 'Recommended bans')}</h2>
           <p className="muted">
-            數據：{REGION_LABEL[region]}競技，{statsLabel}
-            {myPool.length === 0 && !myPref && '　‧　沒設定常用英雄，只看版本強度'}
+            {t(`數據：${REGION_LABEL[region]}競技，${statsLabel}`, `Stats: ${REGION_LABEL[region]} Competitive, ${statsLabel}`)}
+            {myPool.length === 0 && !myPref && t('　‧　沒設定常用英雄，只看版本強度', ' · No main heroes set, so this is meta strength only')}
           </p>
           {(myPref || teamPrefs.length > 0) && (
             <p className="muted">
-              {myPref && `這場你想玩${heroById.get(myPref)!.name}，一起算進去`}
-              {myPref && teamPrefs.length > 0 && '　‧　'}
-              {teamPrefs.length > 0 && `隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁`}
+              {myPref && t(`這場你想玩${heroById.get(myPref)!.name}，一起算進去`, `You want ${heroById.get(myPref)!.name} this game, so it’s included`)}
+              {myPref && teamPrefs.length > 0 && t('　‧　', ' · ')}
+              {teamPrefs.length > 0 &&
+                t(
+                  `隊友想玩${teamPrefs.map((id) => heroById.get(id)!.name).join('、')}，不推薦禁`,
+                  `Teammates want ${teamPrefs.map((id) => heroById.get(id)!.name).join(', ')}, so they’re not banned`,
+                )}
             </p>
           )}
         </div>
         {stats === undefined ? (
-          <p className="state muted">計算中…</p>
+          <p className="state muted">{t('計算中…', 'Calculating…')}</p>
         ) : (
           <ol className="rec-list">
             {bans.slice(0, 6).map((r, i) => (
@@ -219,8 +243,8 @@ export default function Bans() {
 
       {myPool.length > 0 && stats !== undefined && (
         <div className="fears">
-          <h2>你的英雄怕誰</h2>
-          <p className="muted">每隻常用英雄最怕的對手，以及被禁掉的機率（官方禁用率）。</p>
+          <h2>{t('你的英雄怕誰', 'Who your heroes fear')}</h2>
+          <p className="muted">{t('每隻常用英雄最怕的對手，以及被禁掉的機率（官方禁用率）。', 'The toughest counters for each main hero, and how often it gets banned (official ban rate).')}</p>
           <div className="fear-grid">
             {myPool.map((id) => {
               const h = heroById.get(id)!
@@ -238,13 +262,13 @@ export default function Bans() {
                       </span>
                     </div>
                     {ban != null && (
-                      <span className={`ban-chance${ban >= 15 ? ' high' : ''}`} title="官方禁用率">
-                        被禁 {ban.toFixed(1)}%
+                      <span className={`ban-chance${ban >= 15 ? ' high' : ''}`} title={t('官方禁用率', 'Official ban rate')}>
+                        {t('被禁', 'Banned')} {ban.toFixed(1)}%
                       </span>
                     )}
                   </div>
                   {foes.length === 0 ? (
-                    <p className="muted fear-none">沒有明顯剋星</p>
+                    <p className="muted fear-none">{t('沒有明顯剋星', 'No clear counters')}</p>
                   ) : (
                     <ul>
                       {foes.map((f) => {
@@ -255,7 +279,7 @@ export default function Bans() {
                             <img src={fh.portrait} alt="" />
                             <span>
                               <b>{fh.name}</b>
-                              {f.reason && <>：{f.reason}</>}
+                              {f.reason && <>{t('：', ': ')}{f.reason}</>}
                             </span>
                           </li>
                         )
@@ -270,15 +294,15 @@ export default function Bans() {
       )}
 
       <p className="credit muted">
-        克制、配合、地圖分數與英雄分級來自{' '}
+        {t('克制、配合、地圖分數與英雄分級來自', 'Counter, synergy and map scores and hero tiers from')}{' '}
         <a href="https://overpicker.com" target="_blank" rel="noreferrer">
           Overpicker
         </a>
-        ；原因說明由{' '}
+        {t('；原因說明由', '; reasons compiled by')}{' '}
         <a href="https://github.com/cyrus123456/Overwatch-2-Hero-Counters" target="_blank" rel="noreferrer">
           cyrus123456 / Overwatch-2-Hero-Counters
-        </a>{' '}
-        整理，謝謝！勝率、選用率、禁用率為官方統計。
+        </a>
+        {t(' 整理，謝謝！勝率、選用率、禁用率為官方統計。', '. Thank you! Win, pick and ban rates are official statistics.')}
       </p>
     </section>
   )

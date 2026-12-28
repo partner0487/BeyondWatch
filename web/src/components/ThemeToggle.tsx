@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { theme, type ThemePref } from '../lib/theme.ts'
+import { t } from '../lib/i18n.ts'
 
 const NEXT: Record<ThemePref, ThemePref> = { system: 'light', light: 'dark', dark: 'system' }
-const LABEL: Record<ThemePref, string> = { system: '跟隨系統', light: '淺色', dark: '深色' }
+const LABEL: Record<ThemePref, string> = { system: t('跟隨系統', 'System'), light: t('淺色', 'Light'), dark: t('深色', 'Dark') }
 
 /** 按一下輪流切換：跟隨系統 → 淺色 → 深色 */
 export default function ThemeToggle() {
   const [pref, setPref] = useState(theme.pref)
   useEffect(() => theme.subscribe(setPref), [])
-  const title = `外觀：${LABEL[pref]}（按一下換成${LABEL[NEXT[pref]]}）`
+  const title = t(`外觀：${LABEL[pref]}（按一下換成${LABEL[NEXT[pref]]}）`, `Theme: ${LABEL[pref]} (click for ${LABEL[NEXT[pref]]})`)
   return (
     <button className="sound-toggle" onClick={() => theme.set(NEXT[pref])} aria-label={title} title={title}>
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

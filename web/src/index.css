@@ -114,3 +114,12 @@ button.link:hover { text-decoration: underline; }
 .role-tank { --role: var(--tank); }
 .role-damage { --role: var(--damage); }
 .role-support { --role: var(--support); }
+.lang-toggle { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; }
+
+/* 英文介面：Noto Sans TC 會把 ’ “ ” … 排成全形（字中間多一塊空白），這幾個標點改用系統的西文字型 */
+@font-face {
+  font-family: 'BW Latin Punct';
+  src: local('Segoe UI'), local('Helvetica Neue'), local('Arial'), local('Roboto');
+  unicode-range: U+2018-201F, U+2026;
+}
+html:lang(en) body { font-family: 'BW Latin Punct', 'Noto Sans TC', system-ui, sans-serif; }

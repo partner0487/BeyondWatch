@@ -9,6 +9,7 @@ import { heroChanges, VERDICT_LABEL, type PatchMode } from '../lib/patches.ts'
 import PerkPicks from '../components/PerkPicks.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
+import { isEn, LANG, t } from '../lib/i18n.ts'
 
 type SortKey = 'name' | 'tier' | 'win' | 'pick' | 'ban'
 
@@ -191,10 +192,19 @@ export default function Heroes() {
     <section className="heroes">
       <header className="heroes-head">
         <div>
-          <h1>英雄數據</h1>
+          <h1>{t('英雄數據', 'Hero Stats')}</h1>
           <p className="muted">
-            官方統計的勝率、選用率、禁用率{perks && <>；點英雄看推薦威能（<a href="https://owperks.com/zh-TW" target="_blank" rel="noreferrer">OWPerks</a> 社群投票）</>}
-            {meta && <> ‧ 更新於 {new Date(meta.updatedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</>}
+            {t('官方統計的勝率、選用率、禁用率', 'Official win, pick and ban rates')}
+            {perks && (
+              <>
+                {t('；點英雄看推薦威能（', '; click a hero for recommended perks (')}
+                <a href={t('https://owperks.com/zh-TW', 'https://owperks.com/en')} target="_blank" rel="noreferrer">
+                  OWPerks
+                </a>
+                {t(' 社群投票）', ' community votes)')}
+              </>
+            )}
+            {meta && <> ‧ {t('更新於', 'Updated')} {new Date(meta.updatedAt).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' })}</>}
           </p>
         </div>
       </header>
@@ -202,12 +212,12 @@ export default function Heroes() {
       {!showChanges && (
       <>
       <div className="filters">
-        <Seg label="模式" value={f.mode} options={MODE_LABEL} onChange={(v) => set({ mode: v })} />
-        <Seg label="裝置" value={f.input} options={INPUT_LABEL} onChange={(v) => set({ input: v })} />
-        <Seg label="地區" value={f.region} options={REGION_LABEL} onChange={(v) => set({ region: v })} />
+        <Seg label={t('模式', 'Mode')} value={f.mode} options={MODE_LABEL} onChange={(v) => set({ mode: v })} />
+        <Seg label={t('裝置', 'Input')} value={f.input} options={INPUT_LABEL} onChange={(v) => set({ input: v })} />
+        <Seg label={t('地區', 'Region')} value={f.region} options={REGION_LABEL} onChange={(v) => set({ region: v })} />
         {isComp && (
           <label className="field">
-            <span>階級</span>
+            <span>{t('階級', 'Rank')}</span>
             <select value={f.tier} onChange={(e) => set({ tier: e.target.value })}>
               {Object.entries(TIER_LABEL).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -218,9 +228,9 @@ export default function Heroes() {
           </label>
         )}
         <label className="field">
-          <span>地圖</span>
+          <span>{t('地圖', 'Map')}</span>
           <select value={f.map} onChange={(e) => set({ map: e.target.value })}>
-            <option value="all-maps">所有地圖</option>
+            <option value="all-maps">{t('所有地圖', 'All Maps')}</option>
             {mapGroups.map(([mode, maps]) => (
               <optgroup key={mode} label={mode}>
                 {maps.map((m) => (
@@ -235,11 +245,27 @@ export default function Heroes() {
       </div>
       {isComp && (
         <p className="filters-note muted">
-          官方的階級與地圖只能擇一細分：選了特定階級就是全部地圖，選了特定地圖就是所有階級。
-          {opTierKey(f.tier) !== f.tier && '「白金+」這類區間是本站依各牌位的場數比例加總估算（官方沒有提供），分級沿用最低那個牌位的。'}
+          {t(
+            '官方的階級與地圖只能擇一細分：選了特定階級就是全部地圖，選了特定地圖就是所有階級。',
+            'Official stats can be split by rank or by map, not both: a specific rank covers all maps, a specific map covers all ranks. ',
+          )}
+          {opTierKey(f.tier) !== f.tier &&
+            t(
+              '「白金+」這類區間是本站依各牌位的場數比例加總估算（官方沒有提供），分級沿用最低那個牌位的。',
+              'Ranges like “Platinum+” are our estimate, weighting each rank by games played (not provided officially); tiers use the lowest rank. ',
+            )}
           {rankMatch?.rankLow && autoTier === f.tier && (
             <strong className="auto-tier">
-              {' '}已依這場的牌位範圍（<RankRange low={rankMatch.rankLow} high={rankMatch.rankHigh} />）自動切到「{TIER_LABEL[f.tier]}」。
+              {t(' 已依這場的牌位範圍（', 'Switched to “')}
+              {isEn ? (
+                <>
+                  {TIER_LABEL[f.tier]}” to match this game’s ranks (<RankRange low={rankMatch.rankLow} high={rankMatch.rankHigh} />).
+                </>
+              ) : (
+                <>
+                  <RankRange low={rankMatch.rankLow} high={rankMatch.rankHigh} />）自動切到「{TIER_LABEL[f.tier]}」。
+                </>
+              )}
             </strong>
           )}
         </p>
@@ -248,14 +274,18 @@ export default function Heroes() {
       )}
       {showChanges && patches && (
         <p className="filters-note muted">
-          {season ?? '這個版本'}的英雄改動，加上之後的熱修正與附錄；同一個數值後來又調整的，會劃掉舊的並標出日期。增強／削弱是依數值變化自動判斷，僅供參考。資料來自{' '}
-          <a href={patches.source} target="_blank" rel="noreferrer">官方更新說明</a>
-          {' '}‧ 更新於 {new Date(patches.updatedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}
+          {isEn
+            ? `Hero changes in ${season ?? 'this season'}, plus later hotfixes and addenda; when a value was changed again later, the old one is struck through with the date. Buff/nerf is detected automatically from the numbers and is only a guide. Source: `
+            : `${season ?? '這個版本'}的英雄改動，加上之後的熱修正與附錄；同一個數值後來又調整的，會劃掉舊的並標出日期。增強／削弱是依數值變化自動判斷，僅供參考。資料來自 `}
+          <a href={patches.source} target="_blank" rel="noreferrer">
+            {t('官方更新說明', 'official patch notes')}
+          </a>
+          {' '}‧ {t('更新於', 'Updated')} {new Date(patches.updatedAt).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' })}
         </p>
       )}
 
       <div className="toolbar">
-        <div className="role-tabs" role="tablist" aria-label="角色類型">
+        <div className="role-tabs" role="tablist" aria-label={t('角色類型', 'Role')}>
           {(['all', ...ROLE_ORDER] as const).map((r) => (
             <button
               key={r}
@@ -265,7 +295,7 @@ export default function Heroes() {
               onClick={() => set({ role: r, view: 'stats' })}
             >
               {r !== 'all' && <RoleIcon role={r} size={16} />}
-              {r === 'all' ? '全部' : ROLE_LABEL[r]}
+              {r === 'all' ? t('全部', 'All') : ROLE_LABEL[r]}
               <small>{roleCount(r)}</small>
             </button>
           ))}
@@ -275,14 +305,14 @@ export default function Heroes() {
               aria-selected={showChanges}
               className="role-tab view-changes"
               onClick={() => set({ view: 'changes' })}
-              title="這個版本（含熱修正）所有英雄的改動"
+              title={t('這個版本（含熱修正）所有英雄的改動', 'All hero changes this season (including hotfixes)')}
             >
-              改動
+              {t('改動', 'Changes')}
               <small>{showChanges ? changes.length : changedBy.size}</small>
             </button>
           )}
           {showChanges && (
-            <div className="seg pm-seg" role="radiogroup" aria-label="5v5 或 6v6">
+            <div className="seg pm-seg" role="radiogroup" aria-label={t('5v5 或 6v6', '5v5 or 6v6')}>
               {(['5v5', '6v6'] as const).map((m) => (
                 <button key={m} role="radio" aria-checked={f.pm === m} onClick={() => set({ pm: m })}>
                   {m}
@@ -294,21 +324,21 @@ export default function Heroes() {
         <input
           className="search"
           type="search"
-          placeholder="搜尋英雄（中英文）"
+          placeholder={t('搜尋英雄（中英文）', 'Search heroes')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label="搜尋英雄"
+          aria-label={t('搜尋英雄', 'Search heroes')}
         />
       </div>
 
       {showChanges ? (
         <PatchChanges list={shownChanges} />
       ) : error ? (
-        <p className="state error">讀取數據失敗：{error}</p>
+        <p className="state error">{t('讀取數據失敗：', 'Failed to load stats: ')}{error}</p>
       ) : !meta || stats === undefined ? (
-        <p className="state muted">載入中…</p>
+        <p className="state muted">{t('載入中…', 'Loading…')}</p>
       ) : stats === null ? (
-        <p className="state muted">這個條件組合沒有數據。</p>
+        <p className="state muted">{t('這個條件組合沒有數據。', 'No data for this combination.')}</p>
       ) : (
         <div className="table-wrap">
           <table className="stats-table">
@@ -316,22 +346,22 @@ export default function Heroes() {
               <tr>
                 <th className="col-rank">#</th>
                 <th className="col-hero" aria-sort={ariaSort('name')}>
-                  <button onClick={() => toggleSort('name')}>英雄</button>
+                  <button onClick={() => toggleSort('name')}>{t('英雄', 'Hero')}</button>
                 </th>
                 {tiers && (
-                  <th className="col-tier" aria-sort={ariaSort('tier')} title="Overpicker 分級（依所選階級；全部階級為 Overpicker 自評）">
-                    <button onClick={() => toggleSort('tier')}>分級</button>
+                  <th className="col-tier" aria-sort={ariaSort('tier')} title={t('Overpicker 分級（依所選階級；全部階級為 Overpicker 自評）', 'Overpicker tier (for the selected rank; “All Ranks” uses Overpicker’s own rating)')}>
+                    <button onClick={() => toggleSort('tier')}>{t('分級', 'Tier')}</button>
                   </th>
                 )}
                 <th className="col-num" aria-sort={ariaSort('win')}>
-                  <button onClick={() => toggleSort('win')}>勝率</button>
+                  <button onClick={() => toggleSort('win')}>{t('勝率', 'Win rate')}</button>
                 </th>
                 <th className="col-num" aria-sort={ariaSort('pick')}>
-                  <button onClick={() => toggleSort('pick')}>選用率</button>
+                  <button onClick={() => toggleSort('pick')}>{t('選用率', 'Pick rate')}</button>
                 </th>
                 {isComp && (
                   <th className="col-num" aria-sort={ariaSort('ban')}>
-                    <button onClick={() => toggleSort('ban')}>禁用率</button>
+                    <button onClick={() => toggleSort('ban')}>{t('禁用率', 'Ban rate')}</button>
                   </th>
                 )}
               </tr>
@@ -357,7 +387,17 @@ export default function Heroes() {
                   onKeyDown={can ? onKey : undefined}
                   tabIndex={can ? 0 : undefined}
                   aria-expanded={can ? open : undefined}
-                  title={can ? (open ? '收合' : hp && hc ? '點開看推薦威能和改動' : hp ? '點開看推薦威能' : '點開看改動') : undefined}
+                  title={
+                    can
+                      ? open
+                        ? t('收合', 'Collapse')
+                        : hp && hc
+                          ? t('點開看推薦威能和改動', 'Show perks and changes')
+                          : hp
+                            ? t('點開看推薦威能', 'Show perks')
+                            : t('點開看改動', 'Show changes')
+                      : undefined
+                  }
                 >
                   <td className="col-rank">{i + 1}</td>
                   <td className="col-hero">
@@ -368,7 +408,7 @@ export default function Heroes() {
                           {r.hero.name}
                           {can && <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span>}
                           {hc && (
-                            <span className={`changed-badge v-${hc.verdict}`} title={`這個版本${VERDICT_LABEL[hc.verdict]}，點開看改動`}>
+                            <span className={`changed-badge v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}，點開看改動`, `${VERDICT_LABEL[hc.verdict]} this season — click to see changes`)}>
                               {VERDICT_LABEL[hc.verdict]}
                             </span>
                           )}
@@ -402,14 +442,17 @@ export default function Heroes() {
                     <td colSpan={4 + (tiers ? 1 : 0) + (isComp ? 1 : 0)}>
                       {hp && (
                         <div className="perk-panel">
-                          <span className="perk-panel-title">推薦威能 <em>OWPerks 社群投票</em></span>
+                          <span className="perk-panel-title">
+                            {t('推薦威能', 'Recommended perks')} <em>{t('OWPerks 社群投票', 'OWPerks community votes')}</em>
+                          </span>
                           <PerkPicks perks={hp} />
                         </div>
                       )}
                       {hc && (
                         <div className="perk-panel row-changes">
                           <span className="perk-panel-title">
-                            這個版本的改動 <em>依數值變化自動判斷{VERDICT_LABEL[hc.verdict]}，僅供參考</em>
+                            {t('這個版本的改動', 'Changes this season')}{' '}
+                            <em>{t(`依數值變化自動判斷${VERDICT_LABEL[hc.verdict]}，僅供參考`, `Auto-detected as ${VERDICT_LABEL[hc.verdict].toLowerCase()} from the numbers; only a guide`)}</em>
                           </span>
                           <ChangeEntries h={hc} />
                         </div>
@@ -422,7 +465,7 @@ export default function Heroes() {
               })}
             </tbody>
           </table>
-          {rows.length === 0 && <p className="state muted">找不到符合的英雄。</p>}
+          {rows.length === 0 && <p className="state muted">{t('找不到符合的英雄。', 'No heroes match.')}</p>}
         </div>
       )}
     </section>

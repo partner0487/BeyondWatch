@@ -11,9 +11,9 @@ cd web && npm install && npm run dev
 ```bash
 node scraper/scrape.ts        # 官方數據（會順便算牌位區間）
 node scraper/overpicker.ts    # 克制、配合、地圖、分級
-node scraper/owperks.ts       # 威能
-node scraper/patches.ts       # 這個版本的英雄改動（官方更新說明；GitHub Actions 每 6 小時）
-cd scraper && npm install && node import-relations.ts   # 推薦原因（先改 relations-source.ts 的 COMMIT）
+node scraper/owperks.ts       # 威能（中、英文各一份：perks.json、perks.en.json）
+node scraper/patches.ts       # 這個版本的英雄改動（官方更新說明，中、英文各一份；GitHub Actions 每 6 小時）
+cd scraper && npm install && node import-relations.ts   # 推薦原因（先改 relations-source.ts 的 COMMIT；另產生英文版 relations.en.json）
 ```
 
 ## 桌面版（`desktop/`，Tauri；需要 Rust 和 Visual Studio C++ 建置工具）
@@ -63,3 +63,7 @@ Vercel，Root Directory 設 `web`、Preset 選 Vite。
 
 - 桌面版的內容安全政策（CSP）在 `desktop/src-tauri/tauri.conf.json`，網頁能用的桌面權限在 `desktop/src-tauri/capabilities/default.json`（外部連結只允許 https）
 - 新增外部圖片、API 網域時，確認 CSP 的 `img-src`、`connect-src` 有涵蓋（目前允許所有 https）
+
+## 介面語言
+
+繁中與英文：介面文字寫成 `t('中文', 'English')`（`web/src/lib/i18n.ts`），語言在載入時決定、切換時重新整理。有英文版的資料檔是 `xxx.en.json`，英文介面讀它，讀不到就用中文版。

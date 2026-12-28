@@ -1,5 +1,6 @@
 import type { Hero } from '../data/stats.ts'
 import type { Reason } from './recommend.ts'
+import { isEn } from './i18n.ts'
 
 /** 原因的重點（不含說明文字），例如「強烈克制 路西歐」 */
 export function reasonHead(r: Reason, heroById: Map<string, Hero>, mapName?: string) {
@@ -7,6 +8,23 @@ export function reasonHead(r: Reason, heroById: Map<string, Hero>, mapName?: str
   // strength 2 = 強烈（Overpicker ±20）
   const hard = (r.strength ?? 0) >= 2
   const neg = r.points < 0
+  if (isEn) {
+    const map = mapName ?? 'this map'
+    const en: Record<Reason['kind'], string> = {
+      counter: `${hard ? 'Hard counters' : 'Counters'} ${who}`,
+      countered: `${hard ? 'Hard countered' : 'Countered'} by ${who}`,
+      synergy: neg ? `Poor fit with ${who}` : `${hard ? 'Great' : 'Good'} synergy with ${who}`,
+      map: neg ? `Weak on ${map}` : `${hard ? 'Great' : 'Good'} on ${map}`,
+      tier: `${r.text} tier`,
+      winrate: `Win rate ${r.text}`,
+      threat: `${hard ? 'Hard counters' : 'Counters'} your ${who}`,
+      answered: `Your ${who} ${hard ? 'hard counters' : 'counters'} it`,
+      allyThreat: `${hard ? 'Hard counters' : 'Counters'} teammate's ${who}`,
+      pickrate: `Pick rate ${r.text}`,
+      banrate: `Ban rate ${r.text}`,
+    }
+    return en[r.kind]
+  }
   const head: Record<Reason['kind'], string> = {
     counter: `${hard ? '強烈克制' : '克制'} ${who}`,
     countered: `被 ${who} ${hard ? '強烈克制' : '克制'}`,

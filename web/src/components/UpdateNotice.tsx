@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { checkUpdate, installUpdate, LATEST_SETUP_URL, UPDATE_FOUND, type UpdateInfo } from '../lib/desktop.ts'
 import './UpdateNotice.css'
+import { t } from '../lib/i18n.ts'
 
 type Step = { kind: 'idle' } | { kind: 'downloading'; ratio: number | null } | { kind: 'installing' } | { kind: 'failed' }
 
@@ -50,12 +51,12 @@ export default function UpdateNotice() {
   return (
     <div className="update-notice" role="status">
       {!busy && (
-        <button className="update-close" onClick={() => setClosed(true)} aria-label="關閉" title="這次先不要">
+        <button className="update-close" onClick={() => setClosed(true)} aria-label={t('關閉', 'Close')} title={t('這次先不要', 'Not now')}>
           ×
         </button>
       )}
-      <strong>有新版本 {info.latest}</strong>
-      <span className="update-cur">目前是 {info.current}</span>
+      <strong>{t(`有新版本 ${info.latest}`, `Version ${info.latest} available`)}</strong>
+      <span className="update-cur">{t(`目前是 ${info.current}`, `You have ${info.current}`)}</span>
       {info.notes && <p className="update-notes">{info.notes}</p>}
 
       {step.kind === 'downloading' && (
@@ -66,33 +67,33 @@ export default function UpdateNotice() {
               style={step.ratio === null ? undefined : { width: `${Math.round(step.ratio * 100)}%` }}
             />
           </div>
-          <span>下載中{step.ratio === null ? '…' : ` ${Math.round(step.ratio * 100)}%`}</span>
+          <span>{t('下載中', 'Downloading')}{step.ratio === null ? '…' : ` ${Math.round(step.ratio * 100)}%`}</span>
         </div>
       )}
-      {step.kind === 'installing' && <p className="update-hint">下載完成，正在安裝，裝好會自動重新開啟…</p>}
+      {step.kind === 'installing' && <p className="update-hint">{t('下載完成，正在安裝，裝好會自動重新開啟…', 'Downloaded. Installing; the app will restart when done…')}</p>}
 
       {!busy && (
         <div className="update-actions">
           {info.auto && step.kind !== 'failed' ? (
             <button className="update-get" onClick={update}>
-              立即更新
+              {t('立即更新', 'Update now')}
             </button>
           ) : (
             <a className="update-get" href={LATEST_SETUP_URL}>
-              下載新版
+              {t('下載新版', 'Download')}
             </a>
           )}
           <a className="update-more" href={info.url}>
-            更新內容
+            {t('更新內容', 'What’s new')}
           </a>
         </div>
       )}
-      {step.kind === 'failed' && <p className="update-hint update-err">自動更新失敗，可以改用「下載新版」手動安裝。</p>}
+      {step.kind === 'failed' && <p className="update-hint update-err">{t('自動更新失敗，可以改用「下載新版」手動安裝。', 'Auto-update failed. Use “Download” to install manually.')}</p>}
       {step.kind === 'idle' && (
         <p className="update-hint">
           {info.auto
-            ? '按下後會自動下載、安裝並重新開啟，設定和紀錄都會保留。'
-            : '下載後執行安裝檔就會直接更新，設定和紀錄都會保留。'}
+            ? t('按下後會自動下載、安裝並重新開啟，設定和紀錄都會保留。', 'Downloads, installs and restarts automatically. Your settings are kept.')
+            : t('下載後執行安裝檔就會直接更新，設定和紀錄都會保留。', 'Run the downloaded installer to update. Your settings are kept.')}
         </p>
       )}
     </div>

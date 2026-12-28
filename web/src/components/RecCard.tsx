@@ -4,6 +4,7 @@ import PerkPicks from './PerkPicks.tsx'
 import type { Reason, Recommendation } from '../lib/recommend.ts'
 import { reasonHead } from '../lib/reasons.ts'
 import './RecCard.css'
+import { t } from '../lib/i18n.ts'
 
 const fmtPts = (p: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(1)}`
 
@@ -28,10 +29,10 @@ export default function RecCard({ rec, rank, heroById, mapName, compact, line, p
     const summary = rec.reasons
       .slice(0, 2)
       .map((r) => reasonHead(r, heroById, mapName))
-      .join('、')
+      .join(t('、', ', '))
     return (
       <li className={`rec line${open ? ' open' : ''}`} style={{ '--hero': rec.hero.color } as CSSProperties}>
-        <button className="rec-line" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? '收合' : '看全部原因'}>
+        <button className="rec-line" onClick={() => setOpen(!open)} aria-expanded={open} title={open ? t('收合', 'Collapse') : t('看全部原因', 'Show all reasons')}>
           <span className="rec-rank">{rank}</span>
           <img className="rec-portrait" src={rec.hero.portrait} alt="" />
           <strong>{rec.hero.name}</strong>
@@ -72,7 +73,7 @@ export default function RecCard({ rec, rank, heroById, mapName, compact, line, p
         </ul>
         {rec.reasons.length > limit && (
           <button className="link" onClick={() => setOpen(!open)}>
-            {open ? '收合' : `還有 ${rec.reasons.length - limit} 條原因`}
+            {open ? t('收合', 'Show less') : t(`還有 ${rec.reasons.length - limit} 條原因`, `${rec.reasons.length - limit} more`)}
           </button>
         )}
       </div>
@@ -88,7 +89,7 @@ function ReasonLine({ r, heroById, mapName }: { r: Reason; heroById: Map<string,
       <span className="pts">{fmtPts(r.points)}</span>
       <span>
         <b>{reasonHead(r, heroById, mapName)}</b>
-        {showText && <>：{r.text}</>}
+        {showText && <>{t('：', ': ')}{r.text}</>}
       </span>
     </li>
   )

@@ -1,3 +1,4 @@
+import { t } from './i18n.ts'
 /** OverFast API（github.com/TeKrop/overfast-api）：讀暴雪官網公開的生涯資料。同一個網址 5 分鐘內共用結果 */
 export const OVERFAST = 'https://overfast-api.tekrop.fr'
 
@@ -23,9 +24,9 @@ export function overfast(path: string, fresh = false): Promise<{ status: number;
 
 /** 讀取失敗（非 404）時給使用者看的訊息 */
 export function overfastError(status: number) {
-  if (status === 504) return '暴雪官網回應太慢，再試一次'
-  if (status === 503 || status === 429) return 'OverFast 正忙，稍後再試'
-  return `讀取失敗（${status}）`
+  if (status === 504) return t('暴雪官網回應太慢，再試一次', 'Blizzard’s site is responding slowly, try again')
+  if (status === 503 || status === 429) return t('OverFast 正忙，稍後再試', 'OverFast is busy, try again later')
+  return t(`讀取失敗（${status}）`, `Failed to load (${status})`)
 }
 
 /** BattleTag「名字#1234」→ 網址用的「名字-1234」 */

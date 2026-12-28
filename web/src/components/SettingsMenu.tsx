@@ -4,18 +4,30 @@ import { sound } from '../lib/sound.ts'
 import { theme, type ThemePref } from '../lib/theme.ts'
 import { updateVisionSettings, useVisionSettings, type VisionSettings } from '../lib/vision.ts'
 import './SettingsMenu.css'
+import { LANG, setLang, t, type Lang } from '../lib/i18n.ts'
 
 type Item = { key: keyof VisionSettings; label: string; hint: string }
 type UpdState = 'idle' | 'checking' | 'latest' | 'error'
 const UPD_TEXT: Record<Exclude<UpdState, 'idle'>, string> = {
-  checking: '檢查中…',
-  latest: '已是最新版本',
-  error: '連不上更新伺服器，稍後再試',
+  checking: t('檢查中…', 'Checking…'),
+  latest: t('已是最新版本', 'You’re up to date'),
+  error: t('連不上更新伺服器，稍後再試', 'Can’t reach the update server, try again later'),
 }
-const THEME_LABEL: Record<ThemePref, string> = { system: '跟隨系統', light: '淺色', dark: '深色' }
-const MASTER: Item = { key: 'enabled', label: '自動偵測', hint: '辨識遊戲畫面（Tab 計分面板、禁用、預選），英雄、地圖、牌位自動填進陣容推薦' }
+const THEME_LABEL: Record<ThemePref, string> = { system: t('跟隨系統', 'System'), light: t('淺色', 'Light'), dark: t('深色', 'Dark') }
+const MASTER: Item = {
+  key: 'enabled',
+  label: t('自動偵測', 'Auto-detect'),
+  hint: t(
+    '辨識遊戲畫面（Tab 計分面板、禁用、預選），英雄、地圖、牌位自動填進陣容推薦',
+    'Reads the game screen (Tab scoreboard, bans, hero preferences) and fills heroes, map and ranks into Draft',
+  ),
+}
 const DETECT: Item[] = [
-  { key: 'overlay', label: 'Tab 浮動視窗', hint: '按住 Tab、禁用投票時在遊戲上顯示推薦，單螢幕不用切出遊戲' },
+  {
+    key: 'overlay',
+    label: t('Tab 浮動視窗', 'Tab overlay'),
+    hint: t('按住 Tab、禁用投票時在遊戲上顯示推薦，單螢幕不用切出遊戲', 'Shows recommendations over the game while holding Tab and during ban votes — no alt-tab needed'),
+  },
 ]
 
 /** 桌面版右上角的齒輪：辨識選項、開機自動啟動 */
@@ -83,20 +95,20 @@ export default function SettingsMenu() {
 
   return (
     <div className="settings" ref={box}>
-      <button className="icon-btn" aria-pressed={open} aria-haspopup="true" title="設定" onClick={() => setOpen(!open)}>
+      <button className="icon-btn" aria-pressed={open} aria-haspopup="true" title={t('設定', 'Settings')} onClick={() => setOpen(!open)}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
           <circle cx="12" cy="12" r="3" />
         </svg>
-        <span>設定</span>
+        <span>{t('設定', 'Settings')}</span>
       </button>
       {open && (
         <div className="settings-pop" role="menu">
-          <h4>遊戲辨識</h4>
+          <h4>{t('遊戲辨識', 'Game detection')}</h4>
           {check(MASTER)}
           {DETECT.map((it) => check(it, !settings.enabled))}
-          <h4>外觀</h4>
-          <div className="set-theme seg" role="radiogroup" aria-label="主題">
+          <h4>{t('外觀', 'Appearance')}</h4>
+          <div className="set-theme seg" role="radiogroup" aria-label={t('主題', 'Theme')}>
             {(['system', 'light', 'dark'] as ThemePref[]).map((p) => (
               <button key={p} role="radio" aria-checked={themePref === p} onClick={() => theme.set(p)}>
                 {THEME_LABEL[p]}
@@ -106,11 +118,19 @@ export default function SettingsMenu() {
           <label className="set-item">
             <input type="checkbox" checked={soundOn} onChange={(e) => sound.setEnabled(e.target.checked)} />
             <span>
-              音效
-              <small>首頁大招充能、進入的聲音</small>
+              {t('音效', 'Sounds')}
+              <small>{t('首頁大招充能、進入的聲音', 'Ultimate charge and enter sounds on the start screen')}</small>
             </span>
           </label>
-          <h4>一般</h4>
+          <h4>{t('語言', 'Language')}</h4>
+          <div className="set-theme seg" role="radiogroup" aria-label={t('語言', 'Language')}>
+            {(['zh-TW', 'en'] as Lang[]).map((l) => (
+              <button key={l} role="radio" aria-checked={LANG === l} onClick={() => setLang(l)}>
+                {l === 'en' ? 'English' : '繁體中文'}
+              </button>
+            ))}
+          </div>
+          <h4>{t('一般', 'General')}</h4>
           <label className="set-item">
             <input
               type="checkbox"
@@ -121,8 +141,8 @@ export default function SettingsMenu() {
               }}
             />
             <span>
-              略過開場畫面
-              <small>開啟 BeyondWatch 時直接進入陣容推薦（遊戲執行中本來就會略過）</small>
+              {t('略過開場畫面', 'Skip start screen')}
+              <small>{t('開啟 BeyondWatch 時直接進入陣容推薦（遊戲執行中本來就會略過）', 'Open straight to Draft (always skipped while the game is running)')}</small>
             </span>
           </label>
           {autostart !== null && (
@@ -137,18 +157,18 @@ export default function SettingsMenu() {
                 }}
               />
               <span>
-                開機自動啟動
-                <small>開機後自動開啟 BeyondWatch，收在右下角系統匣</small>
+                {t('開機自動啟動', 'Start with Windows')}
+                <small>{t('開機後自動開啟 BeyondWatch，收在右下角系統匣', 'Opens BeyondWatch at startup, minimized to the system tray')}</small>
               </span>
             </label>
           )}
           <div className="set-update">
             <span>
-              版本 {version ?? '—'}
+              {t('版本', 'Version')} {version ?? '—'}
               {upd !== 'idle' && <small className={upd === 'error' ? 'err' : undefined}>{UPD_TEXT[upd]}</small>}
             </span>
             <button className="link" disabled={upd === 'checking'} onClick={() => void checkNow()}>
-              檢查更新
+              {t('檢查更新', 'Check for updates')}
             </button>
           </div>
         </div>

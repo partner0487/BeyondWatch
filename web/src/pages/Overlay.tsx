@@ -3,8 +3,9 @@ import Brand from '../components/Brand.tsx'
 import { perkIcon } from '../data/stats.ts'
 import { loadOverlay, type OverlayBan, type OverlayData, type OverlayPerk } from '../lib/overlay.ts'
 import './Overlay.css'
+import { t } from '../lib/i18n.ts'
 
-const ROLE_SHORT: Record<string, string> = { tank: '坦', damage: '輸出', support: '輔助' }
+const ROLE_SHORT: Record<string, string> = { tank: t('坦', 'Tank'), damage: t('輸出', 'DPS'), support: t('輔助', 'Support') }
 
 /** 桌面版按住 Tab 時的浮動小視窗（只顯示，不能點；視窗由桌面程式控制顯示、隱藏） */
 export default function Overlay() {
@@ -50,7 +51,12 @@ export default function Overlay() {
         <div className="ov-head">
           <Brand className="ov-brand" />
         </div>
-        <p className="ov-empty">按住 Tab 看計分面板，或在主視窗選好雙方陣容後，這裡會顯示推薦英雄與威能</p>
+        <p className="ov-empty">
+          {t(
+            '按住 Tab 看計分面板，或在主視窗選好雙方陣容後，這裡會顯示推薦英雄與威能',
+            'Hold Tab to view the scoreboard, or set both teams in the main window, and recommended heroes and perks will show here',
+          )}
+        </p>
       </div>
     )
   }
@@ -88,10 +94,10 @@ export default function Overlay() {
         <section style={{ '--hero': data.current.color } as CSSProperties}>
           <h3>
             <img className="ov-cur" src={data.current.portrait} alt="" />
-            {data.current.name} 推薦威能
+            {t(`${data.current.name} 推薦威能`, `${data.current.name} perks`)}
           </h3>
-          <PerkRow label="次要" ps={perkList(data.current.minor)} />
-          <PerkRow label="主要" ps={perkList(data.current.major)} />
+          <PerkRow label={t('次要', 'Minor')} ps={perkList(data.current.minor)} />
+          <PerkRow label={t('主要', 'Major')} ps={perkList(data.current.major)} />
         </section>
       )}
     </div>
@@ -114,7 +120,7 @@ function BanLayer({ ban }: { ban: OverlayBan | null }) {
       <div className="ov ov-ban-panel">
         <div className="ov-head">
           <Brand className="ov-brand" />
-          <span className="ov-title">推薦禁用</span>
+          <span className="ov-title">{t('推薦禁用', 'Ban picks')}</span>
         </div>
         {ban?.recs.length ? (
           <>
@@ -126,7 +132,7 @@ function BanLayer({ ban }: { ban: OverlayBan | null }) {
                   <div className="ov-rec-text">
                     <div className="ov-rec-head">
                       <strong>{r.name}</strong>
-                      {r.team && <span className="ov-team">隊伍在投</span>}
+                      {r.team && <span className="ov-team">{t('隊伍在投', 'Team voting')}</span>}
                       <span className="ov-score pos">+{Math.max(0, r.score).toFixed(1)}</span>
                     </div>
                     <span className="ov-summary">{r.summary}</span>
@@ -134,10 +140,10 @@ function BanLayer({ ban }: { ban: OverlayBan | null }) {
                 </li>
               ))}
             </ol>
-            {ban.team.length > 0 && <p className="ov-team-line">隊伍正在投：{ban.team.join('、')}</p>}
+            {ban.team.length > 0 && <p className="ov-team-line">{t('隊伍正在投：', 'Team is voting: ')}{ban.team.join(t('、', ', '))}</p>}
           </>
         ) : (
-          <p className="ov-empty">正在讀取禁用畫面，推薦禁用馬上出來</p>
+          <p className="ov-empty">{t('正在讀取禁用畫面，推薦禁用馬上出來', 'Reading the ban screen — ban picks coming up')}</p>
         )}
       </div>
     </div>

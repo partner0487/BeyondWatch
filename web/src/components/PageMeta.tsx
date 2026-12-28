@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
+import { isEn, t } from '../lib/i18n.ts'
 
 const SITE = 'https://beyond-watch.vercel.app'
-const BRAND = 'BeyondWatch 鬥陣特攻'
+const BRAND = t('BeyondWatch 鬥陣特攻', 'BeyondWatch Overwatch')
 
 /** 每頁的標題與說明（Google 搜尋結果、分享預覽用） */
-const PAGES: Record<string, { title: string; description: string }> = {
+const PAGES_ZH: Record<string, { title: string; description: string }> = {
   '/': {
     title: 'BeyondWatch｜鬥陣特攻陣容推薦、英雄數據、克制與禁用推薦',
     description:
@@ -29,6 +30,31 @@ const PAGES: Record<string, { title: string; description: string }> = {
   },
 }
 
+const PAGES_EN: Record<string, { title: string; description: string }> = {
+  '/': {
+    title: 'BeyondWatch | Overwatch Team Comps, Hero Stats, Counters & Ban Picks',
+    description:
+      'Overwatch helper site and desktop app: hero and perk recommendations from both teams, map and rank; official win, pick and ban rates with S–D tiers; competitive ban picks; the desktop app reads your scoreboard automatically.',
+  },
+  '/draft': {
+    title: `Draft Helper (Counters, Synergy, Maps) | ${BRAND}`,
+    description: 'Enter both teams, the map and point to get Overwatch hero picks ranked by counters, synergy, map scores and official win rates, with perk suggestions.',
+  },
+  '/heroes': {
+    title: `Hero Stats (Win, Pick & Ban Rates, Tiers) | ${BRAND}`,
+    description: 'Official win, pick and ban rates and S–D tiers for every Overwatch hero, filterable by rank (including Platinum+ and other ranges) and map, with recommended perks.',
+  },
+  '/bans': {
+    title: `Competitive Ban Picks | ${BRAND}`,
+    description: 'Which heroes to ban in Overwatch Competitive based on your main heroes: ban what counters you, skip what your teammates want to play.',
+  },
+  '/player': {
+    title: `Player Lookup (Rank, Win Rate, KDA) | ${BRAND}`,
+    description: 'Look up an Overwatch player’s public career profile by BattleTag: Competitive and Quick Play ranks, win rate, KDA, time played and per-10-minute stats.',
+  },
+}
+const PAGES = isEn ? PAGES_EN : PAGES_ZH
+
 function setMeta(attr: 'name' | 'property', key: string, content: string) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)
   if (!el) {
@@ -47,6 +73,7 @@ export default function PageMeta() {
     const page = PAGES[base] ?? PAGES['/']
     document.title = page.title
     setMeta('name', 'description', page.description)
+    setMeta('property', 'og:locale', isEn ? 'en_US' : 'zh_TW')
     setMeta('property', 'og:title', page.title)
     setMeta('property', 'og:description', page.description)
     setMeta('property', 'og:url', SITE + (base === '/' ? '/' : base))

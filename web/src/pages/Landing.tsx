@@ -5,6 +5,7 @@ import SoundToggle from '../components/SoundToggle.tsx'
 import UltMeter from '../components/UltMeter.tsx'
 import { gameRunning, isDesktop, skipIntro } from '../lib/desktop.ts'
 import './Landing.css'
+import { isEn, t } from '../lib/i18n.ts'
 
 // 只在程式剛開啟時檢查一次；之後從導覽列回到首頁就照常顯示
 let launchChecked = false
@@ -40,11 +41,21 @@ export default function Landing() {
         <h1>
           <Brand />
         </h1>
-        <p>鬥陣特攻 ‧ 陣容推薦 ‧ 英雄數據 ‧ 禁用推薦</p>
+        <p>{t('鬥陣特攻 ‧ 陣容推薦 ‧ 英雄數據 ‧ 禁用推薦', 'Overwatch ‧ Draft ‧ Hero Stats ‧ Ban Picks')}</p>
       </header>
       <div className="landing-ult">
         <UltMeter onFire={() => navigate('/draft')} />
-        <p className="landing-hint">把滑鼠移向大招，充滿後點擊或按 <kbd>Q</kbd> 進入</p>
+        <p className="landing-hint">
+          {isEn ? (
+            <>
+              Move your mouse to the ultimate; when it’s full, click or press <kbd>Q</kbd> to enter
+            </>
+          ) : (
+            <>
+              把滑鼠移向大招，充滿後點擊或按 <kbd>Q</kbd> 進入
+            </>
+          )}
+        </p>
       </div>
     </main>
   )

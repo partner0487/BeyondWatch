@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import './OpenDesktop.css'
+import { t } from '../lib/i18n.ts'
 
 /**
  * 網站右上角「開啟桌面版」：用 beyondwatch:// 叫出已安裝的桌面版並跳到同一頁。
@@ -40,19 +41,24 @@ export default function OpenDesktop() {
 
   return (
     <div className="od" ref={box}>
-      <button className="icon-btn" title="在已安裝的桌面版開啟這一頁" onClick={open}>
+      <button className="icon-btn" title={t('在已安裝的桌面版開啟這一頁', 'Open this page in the installed desktop app')} onClick={open}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="13" rx="2" />
           <path d="M8 21h8M12 17v4" />
         </svg>
-        <span>開啟桌面版</span>
+        <span>{t('開啟桌面版', 'Open App')}</span>
       </button>
       {hint && (
         <div className="od-pop" role="status">
-          <b>沒有反應嗎？</b>
-          <p>可能還沒安裝桌面版，或桌面版是 0.2.7 以前的舊版（舊版不能從網站開啟，更新後就可以）。</p>
+          <b>{t('沒有反應嗎？', 'Nothing happened?')}</b>
+          <p>
+            {t(
+              '可能還沒安裝桌面版，或桌面版是 0.2.7 以前的舊版（舊版不能從網站開啟，更新後就可以）。',
+              'The desktop app may not be installed, or it is older than 0.2.7 (older versions can’t be opened from the site; update it first).',
+            )}
+          </p>
           <a className="download-btn" href="/download/BeyondWatch-setup.exe" download onClick={() => setHint(false)}>
-            下載桌面版
+            {t('下載桌面版', 'Download App')}
           </a>
         </div>
       )}

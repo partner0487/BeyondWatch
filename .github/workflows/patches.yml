@@ -28,7 +28,7 @@ jobs:
           if git diff --quiet -- web/public/data/patches.json; then
             echo "英雄改動沒有變動"; exit 0
           fi
-          git add web/public/data/patches.json
+          git add web/public/data/patches.json web/public/data/patches.en.json
           git commit -m "更新英雄改動 $(date -u +%Y-%m-%d)"
           git pull --rebase
           git push

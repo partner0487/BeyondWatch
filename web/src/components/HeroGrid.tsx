@@ -3,6 +3,7 @@ import { ROLE_LABEL, ROLE_ORDER } from '../data/labels.ts'
 import type { Hero } from '../data/stats.ts'
 import RoleIcon from './RoleIcon.tsx'
 import './HeroGrid.css'
+import { t } from '../lib/i18n.ts'
 
 type Props = {
   heroes: Hero[]
@@ -27,10 +28,10 @@ export default function HeroGrid({ heroes, hint, pressed, onPick, classFor, disa
         <input
           className="search"
           type="search"
-          placeholder="搜尋英雄"
+          placeholder={t('搜尋英雄', 'Search heroes')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          aria-label="搜尋英雄"
+          aria-label={t('搜尋英雄', 'Search heroes')}
         />
       </div>
       {ROLE_ORDER.map((r) => (

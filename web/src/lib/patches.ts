@@ -1,14 +1,15 @@
 /** 英雄數據「改動」：把這個版本的更新說明整理成每隻英雄的改動 */
 import { PATCH_OVERRIDES } from '../data/patchOverrides.ts'
 import type { Hero, Patch, PatchHero, PatchItem, Patches } from '../data/stats.ts'
+import { isEn, t } from './i18n.ts'
 
 export type PatchMode = '5v5' | '6v6'
 
 /** 這次更新是什麼：賽季更新、附錄、熱修正 */
 export function patchKind(p: Patch): string {
-  if (p.season) return '賽季更新'
-  if (/附錄|addendum/i.test(p.title)) return '附錄'
-  return '熱修正'
+  if (p.season) return t('賽季更新', 'Season Update')
+  if (/附錄|addendum/i.test(p.title)) return t('附錄', 'Addendum')
+  return t('熱修正', 'Hotfix')
 }
 export const md = (d: string) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`
 export const norm = (s: string) => s.toLowerCase().replace(/[\s.:'’-]/g, '')
@@ -34,12 +35,12 @@ export function statKey(t: string): string | null {
 
 /** 增強、削弱、調整（有好有壞或說不準） */
 export type Verdict = 'buff' | 'nerf' | 'adjust'
-export const VERDICT_LABEL: Record<Verdict, string> = { buff: '增強', nerf: '削弱', adjust: '調整' }
+export const VERDICT_LABEL: Record<Verdict, string> = isEn ? { buff: 'Buff', nerf: 'Nerf', adjust: 'Adjusted' } : { buff: '增強', nerf: '削弱', adjust: '調整' }
 
-const UP = /(提高|增加|提升|延長|加快|加大|擴大|上升|增為|增至|升至|increased|raised|extended)/i
-const DOWN = /(降低|減少|縮短|下降|減慢|縮小|減為|減至|降至|降為|reduced|decreased|lowered|shortened)/i
+const UP = /(提高|增加|提升|延長|加快|加大|擴大|上升|增為|增至|升至|increase[sd]?|raise[sd]?|extend(?:s|ed)?)/i
+const DOWN = /(降低|減少|縮短|下降|減慢|縮小|減為|減至|降至|降為|reduce[sd]?|decrease[sd]?|lower(?:s|ed)?|shorten(?:s|ed)?)/i
 /** 數值越小越好的：冷卻、施放時間、擴散、所需時間或次數、自己受到的傷害… */
-const LOW_GOOD = /(冷卻|cooldown|施放時間|cast time|擴散|spread|恢復時間|recovery|充能時間|charge time|裝填時間|reload time|延遲|delay|準備時間|wind-?up|鎖定時間|lock-?on|所需|需要|required|time to|自身|self|受到的傷害|damage taken|消耗|cost|易傷|vulnerab)/i
+const LOW_GOOD = /(冷卻|cooldown|施放時間|cast time|擴散(?!治療)|spread|恢復時間|recovery|充能時間|charge time|裝填時間|reload time|延遲|delay|準備時間|wind-?up|鎖定時間|lock[- ]?on|所需|需要|required|time to|shots to|hits to|自身|self|受到的傷害|damage taken|消耗|cost|易傷|vulnerab)/i
 /** 上面那些字出現了但其實越大越好：「冷卻時間的縮短幅度」「冷卻縮減的比率」「擴散恢復速率」 */
 const HIGH_GOOD = /((縮短|縮減|減少|降低)的?(幅度|量|比率|比例))|reduction|速率|\brate\b/i
 
@@ -61,7 +62,14 @@ export function itemDir(t: string): -1 | 0 | 1 {
     if (!up && !dn) return 0
     return up && (!dn || (up.index ?? 0) < (dn.index ?? 0)) ? 1 : -1
   }
+  // 英文：看最靠近 from 的那個動詞（「Extended duration time reduced from…」是 reduced，不是 Extended）
+  const last = (s: string) => {
+    const all = [...s.matchAll(new RegExp(`${UP.source}|${DOWN.source}`, 'gi'))]
+    const w = all.at(-1)?.[0]
+    return !w ? 0 : UP.test(w) ? 1 : -1
+  }
   let dir = from >= 0 ? pick(t.slice(from)) : 0
+  if (!dir && from >= 0) dir = last(head)
   if (!dir) dir = pick(t)
   if (!dir) {
     // 沒有方向字：直接比「從 A … 至 B」的數字

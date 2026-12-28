@@ -4,6 +4,7 @@ import type { PatchItem } from '../data/stats.ts'
 import { itemDir, laterKey, patchDate, patchKind, statKey, VERDICT_LABEL, type HeroChanges, type Verdict } from '../lib/patches.ts'
 import RoleIcon from './RoleIcon.tsx'
 import './PatchChanges.css'
+import { isEn, t } from '../lib/i18n.ts'
 
 /** later：這些數值後來又被調整（key 見 laterKey）→ 劃掉並標出日期 */
 function Items({ items, ability, later }: { items: PatchItem[]; ability: string; later: Record<string, string> }) {
@@ -15,11 +16,11 @@ function Items({ items, ability, later }: { items: PatchItem[]; ability: string;
         const dir = itemDir(it.t)
         return (
         <li key={i} className={re ? 'superseded' : undefined}>
-          <span className={`pc-dir ${dir > 0 ? 'up' : dir < 0 ? 'down' : ''}`} title={dir > 0 ? '有利（自動判斷）' : dir < 0 ? '不利（自動判斷）' : undefined}>
+          <span className={`pc-dir ${dir > 0 ? 'up' : dir < 0 ? 'down' : ''}`} title={dir > 0 ? t('有利（自動判斷）', 'Favorable (auto-detected)') : dir < 0 ? t('不利（自動判斷）', 'Unfavorable (auto-detected)') : undefined}>
             {dir > 0 ? '▲' : dir < 0 ? '▼' : '•'}
           </span>
           <span className="pc-t">{it.t}</span>
-          {re && <span className="pc-later">{re} 又調整</span>}
+          {re && <span className="pc-later">{t(`${re} 又調整`, `changed again ${re}`)}</span>}
           {it.sub && (
             <ul>
               {it.sub.map((s, j) => (
@@ -47,7 +48,7 @@ export function ChangeEntries({ h }: { h: HeroChanges }) {
             </a>
             {h.entries.length > 1 && <span className={`pc-verdict small v-${verdict}`}>{VERDICT_LABEL[verdict]}</span>}
             {!change.mode && <span className="pc-tag">{change.group}</span>}
-            {patch.lang === 'en' && <span className="pc-tag" title="官方繁中還沒翻譯，翻好後會自動換成中文">英文原文</span>}
+            {patch.lang === 'en' && !isEn && <span className="pc-tag" title="官方繁中還沒翻譯，翻好後會自動換成中文">英文原文</span>}
           </div>
           {change.general.length > 0 && <Items items={change.general} ability="" later={later} />}
           {change.abilities.map((a) => (
@@ -74,7 +75,7 @@ export default function PatchChanges({ list }: { list: HeroChanges[] }) {
     const sorted = [...list].sort((a, b) => b.last.localeCompare(a.last) || a.name.localeCompare(b.name, 'zh-Hant'))
     return ORDER.map((v) => [v, sorted.filter((h) => h.verdict === v)] as const).filter(([, hs]) => hs.length)
   }, [list])
-  if (!groups.length) return <p className="state muted">這個版本沒有符合的英雄改動。</p>
+  if (!groups.length) return <p className="state muted">{t('這個版本沒有符合的英雄改動。', 'No matching hero changes this season.')}</p>
   return (
     <>
       {groups.map(([v, heroes]) => (
