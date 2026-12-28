@@ -964,7 +964,8 @@ pub fn is_hero_select(v: &View) -> bool {
     .filter(|p| p[0] > 190 && p[1] > 70 && p[1] < 150 && p[2] < 90)
     .count() as f64
     / (btn.w * btn.h) as f64;
-  if orange < 0.5 {
+  // 點到隊友已經選的英雄時按鈕是灰的：半透明、只有一圈細灰框（x 906～1013、y 957～1017）
+  if orange < 0.5 && !gray_button(v) {
     return false;
   }
   // 圓鈕外圈（半徑 14～19 px）的平均亮度
@@ -989,6 +990,37 @@ pub fn is_hero_select(v: &View) -> bool {
   let hi = rings.iter().cloned().fold(f64::MIN, f64::max);
   let lo = rings.iter().cloned().fold(f64::MAX, f64::min);
   hi > 200.0 && lo < 130.0
+}
+
+/// 灰色（不能按）的確認按鈕：四邊都有一條比兩旁亮的細灰線
+fn gray_button(v: &View) -> bool {
+  /// 第 i 條線（列或欄）的亮度：最暗的一點、平均、平均彩度
+  fn stats(p: &Rgb, i: usize, horizontal: bool) -> (f64, f64, f64) {
+    let n = if horizontal { p.w } else { p.h };
+    let (mut lo, mut sum, mut sat) = (f64::MAX, 0.0, 0.0);
+    for j in 0..n {
+      let (x, y) = if horizontal { (j, i) } else { (i, j) };
+      let k = (y * p.w + x) * 3;
+      let c = [p.d[k] as f64, p.d[k + 1] as f64, p.d[k + 2] as f64];
+      let l = (c[0] + c[1] + c[2]) / 3.0;
+      lo = lo.min(l);
+      sum += l;
+      sat += c.iter().cloned().fold(f64::MIN, f64::max) - c.iter().cloned().fold(f64::MAX, f64::min);
+    }
+    (lo, sum / n as f64, sat / n as f64)
+  }
+  fn has_line(p: &Rgb, horizontal: bool) -> bool {
+    let n = if horizontal { p.h } else { p.w };
+    (3..n - 3).any(|i| {
+      let (lo, mean, sat) = stats(p, i, horizontal);
+      let side = stats(p, i - 3, horizontal).1.max(stats(p, i + 3, horizontal).1);
+      lo >= 70.0 && sat < 45.0 && mean - side >= 25.0
+    })
+  }
+  has_line(&v.get(915.0, 950.0, 90, 16), true)
+    && has_line(&v.get(915.0, 1010.0, 90, 16), true)
+    && has_line(&v.get(898.0, 967.0, 16, 40), false)
+    && has_line(&v.get(1005.0, 967.0, 16, 40), false)
 }
 
 /// 預選畫面右上角的地圖名（1080p）：大號斜體白字，前處理同回合橫幅的攻守字
