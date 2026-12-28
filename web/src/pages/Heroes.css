@@ -145,3 +145,22 @@
   .perk-panel { margin-left: 0; }
 }
 .filters-note .auto-tier { color: var(--accent); font-weight: 600; }
+
+/* 「改動」：這個版本的英雄改動 */
+.tab-sep { width: 1px; margin: 0.3rem 0.3rem; background: var(--line); }
+.role-tab.view-changes { --c: var(--accent); }
+.role-tab.view-changes[aria-pressed='true'] { color: var(--strong); border-color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.pm-seg { align-self: center; margin-left: 0.3rem; }
+.changed-badge {
+  margin-left: 0.45rem;
+  padding: 0.02rem 0.38rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 0.66rem;
+  font-weight: 700;
+  vertical-align: 0.1em;
+  cursor: pointer;
+}
+.changed-badge:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }

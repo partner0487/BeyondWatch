@@ -3,7 +3,9 @@ import { useSearchParams } from 'react-router'
 import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL, tierForLowest } from '../data/labels.ts'
 import { RankRange } from '../components/RankRange.tsx'
 import { useAutoTier } from '../lib/vision.ts'
-import { loadMeta, loadOverpicker, loadPerks, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Perks, type Query, type Tier } from '../data/stats.ts'
+import { loadMeta, loadOverpicker, loadPatches, loadPerks, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Patches, type Perks, type Query, type Tier } from '../data/stats.ts'
+import PatchChanges from '../components/PatchChanges.tsx'
+import { heroChanges, type PatchMode } from '../lib/patches.ts'
 import PerkPicks from '../components/PerkPicks.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
@@ -20,6 +22,10 @@ const DEFAULTS = {
   role: 'all',
   sort: 'tier',
   dir: 'desc',
+  /** stats＝數據表、changes＝這個版本的改動 */
+  view: 'stats',
+  /** 改動看 5v5 還是 6v6 */
+  pm: '5v5',
 } as const
 type Param = keyof typeof DEFAULTS
 
@@ -31,6 +37,8 @@ const ALLOWED: Partial<Record<Param, readonly string[]>> = {
   role: ['all', ...ROLE_ORDER],
   sort: ['name', 'tier', 'win', 'pick', 'ban'],
   dir: ['asc', 'desc'],
+  view: ['stats', 'changes'],
+  pm: ['5v5', '6v6'],
 }
 
 type Row = { hero: Hero; tier: number | null; win: number | null; pick: number | null; ban: number | null }
@@ -43,6 +51,7 @@ export default function Heroes() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [perks, setPerks] = useState<Perks | null>(null)
+  const [patches, setPatches] = useState<Patches | null>(null)
   /** 點開看威能的英雄 */
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
   const toggleOpen = (id: string) =>
@@ -69,6 +78,8 @@ export default function Heroes() {
     // 快速對戰沒有禁用率欄位
     sort: (get('mode') === 'qp' && get('sort') === 'ban' ? 'win' : get('sort')) as SortKey,
     dir: get('dir') as 'asc' | 'desc',
+    view: get('view') as 'stats' | 'changes',
+    pm: get('pm') as PatchMode,
   }
   const isComp = f.mode === 'comp'
 
@@ -95,6 +106,8 @@ export default function Heroes() {
     loadOverpicker().then(setOp, () => {})
     // 威能也是附加資訊：讀不到就不能點開
     loadPerks().then(setPerks, () => {})
+    // 這個版本的改動：讀不到就不顯示「改動」
+    loadPatches().then(setPatches, () => {})
   }, [])
 
   // 條件變了而新數據還沒回來時，stats 是 undefined（顯示載入中）
@@ -157,6 +170,19 @@ export default function Heroes() {
     return [...g]
   }, [meta])
 
+  const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
+  const changes = useMemo(() => (patches ? heroChanges(patches, f.pm, heroById) : []), [patches, f.pm, heroById])
+  /** 數據表上標「改動」的英雄（數據是 5v5 的） */
+  const changed = useMemo(() => new Set(patches ? heroChanges(patches, '5v5', heroById).map((h) => h.key) : []), [patches, heroById])
+  const shownChanges = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return changes
+      .filter((c) => f.role === 'all' || c.hero?.role === f.role)
+      .filter((c) => !q || c.name.toLowerCase().includes(q) || (c.hero?.nameEn.toLowerCase().includes(q) ?? false))
+  }, [changes, f.role, search])
+  const season = patches?.patches.find((p) => p.season)?.season
+  const showChanges = f.view === 'changes' && Boolean(patches)
+
   const roleCount = (r: string) => meta?.heroes.filter((h) => r === 'all' || h.role === r).length ?? 0
 
   return (
@@ -171,6 +197,8 @@ export default function Heroes() {
         </div>
       </header>
 
+      {!showChanges && (
+      <>
       <div className="filters">
         <Seg label="模式" value={f.mode} options={MODE_LABEL} onChange={(v) => set({ mode: v })} />
         <Seg label="裝置" value={f.input} options={INPUT_LABEL} onChange={(v) => set({ input: v })} />
@@ -214,6 +242,15 @@ export default function Heroes() {
           )}
         </p>
       )}
+      </>
+      )}
+      {showChanges && patches && (
+        <p className="filters-note muted">
+          {season ?? '這個版本'}的英雄改動，加上之後的熱修正與附錄；同一個數值後來又調整的，會劃掉舊的並標出日期。資料來自{' '}
+          <a href={patches.source} target="_blank" rel="noreferrer">官方更新說明</a>
+          {' '}‧ 更新於 {new Date(patches.updatedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}
+        </p>
+      )}
 
       <div className="toolbar">
         <div className="role-tabs" role="tablist" aria-label="角色類型">
@@ -227,9 +264,32 @@ export default function Heroes() {
             >
               {r !== 'all' && <RoleIcon role={r} size={16} />}
               {r === 'all' ? '全部' : ROLE_LABEL[r]}
-              <small>{roleCount(r)}</small>
+              <small>{showChanges ? changes.filter((c) => r === 'all' || c.hero?.role === r).length : roleCount(r)}</small>
             </button>
           ))}
+          {patches && (
+            <>
+              <span className="tab-sep" aria-hidden="true" />
+              <button
+                className="role-tab view-changes"
+                aria-pressed={showChanges}
+                onClick={() => set({ view: showChanges ? 'stats' : 'changes' })}
+                title={showChanges ? '回到英雄數據' : '這個版本（含熱修正）的英雄改動'}
+              >
+                改動
+                <small>{showChanges ? changes.length : changed.size}</small>
+              </button>
+            </>
+          )}
+          {showChanges && (
+            <div className="seg pm-seg" role="radiogroup" aria-label="5v5 或 6v6">
+              {(['5v5', '6v6'] as const).map((m) => (
+                <button key={m} role="radio" aria-checked={f.pm === m} onClick={() => set({ pm: m })}>
+                  {m}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <input
           className="search"
@@ -241,7 +301,9 @@ export default function Heroes() {
         />
       </div>
 
-      {error ? (
+      {showChanges ? (
+        <PatchChanges list={shownChanges} />
+      ) : error ? (
         <p className="state error">讀取數據失敗：{error}</p>
       ) : !meta || stats === undefined ? (
         <p className="state muted">載入中…</p>
@@ -303,6 +365,19 @@ export default function Heroes() {
                         <strong>
                           {r.hero.name}
                           {hp && <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span>}
+                          {changed.has(r.hero.id) && (
+                            <button
+                              className="changed-badge"
+                              title="這個版本有改動，點一下看"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setSearch(r.hero.name)
+                                set({ view: 'changes', pm: '5v5' })
+                              }}
+                            >
+                              改動
+                            </button>
+                          )}
                         </strong>
                         <span className={`sub role-${r.hero.role}`}>
                           <RoleIcon role={r.hero.role} size={13} ring={false} />

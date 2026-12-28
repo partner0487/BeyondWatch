@@ -1,0 +1,34 @@
+name: 更新英雄改動
+
+on:
+  schedule:
+    - cron: '30 */6 * * *' # 每 6 小時（熱修正當天就抓得到）
+  workflow_dispatch: # 可在 Actions 頁面手動執行
+
+permissions:
+  contents: write
+
+# 跟每天的英雄數據共用：同時只跑一個，免得 push 互相衝突
+concurrency: scrape
+
+jobs:
+  patches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scraper/patches.ts
+      - name: 有變動才 commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- web/public/data/patches.json; then
+            echo "英雄改動沒有變動"; exit 0
+          fi
+          git add web/public/data/patches.json
+          git commit -m "更新英雄改動 $(date -u +%Y-%m-%d)"
+          git pull --rebase
+          git push

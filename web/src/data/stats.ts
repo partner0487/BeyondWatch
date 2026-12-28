@@ -101,3 +101,30 @@ export type Overpicker = {
   tiers: Record<string, Record<string, Tier>>
 }
 export const loadOverpicker = () => getJSON<Overpicker>('overpicker.json')
+
+/** 這個版本的英雄改動（scraper/patches.ts 從官方更新說明抓：最近一次賽季更新和之後的熱修正、附錄） */
+export type PatchItem = { t: string; sub?: string[] }
+export type PatchHero = {
+  hero: string | null
+  name: string
+  icon: string
+  /** 5v5／6v6；不分模式（英雄錯誤修正等）是 null */
+  mode: '5v5' | '6v6' | null
+  group: string
+  general: PatchItem[]
+  abilities: { name: string; icon: string; items: PatchItem[] }[]
+  dev: string | null
+}
+export type Patch = {
+  id: string
+  date: string
+  title: string
+  /** 賽季更新的賽季標題；熱修正、附錄是 null */
+  season: string | null
+  /** 繁中還沒翻譯時是 en */
+  lang: 'zh' | 'en'
+  url: string
+  heroes: PatchHero[]
+}
+export type Patches = { updatedAt: string; source: string; patches: Patch[] }
+export const loadPatches = () => getJSON<Patches>('patches.json')

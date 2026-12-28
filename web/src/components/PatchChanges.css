@@ -1,0 +1,38 @@
+.pc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0.9rem; align-items: start; }
+.pc-card {
+  padding: 0.85rem 1rem 0.9rem;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--hero, var(--accent));
+  border-radius: 12px;
+  background: var(--panel);
+}
+.pc-head { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.4rem; }
+.pc-head img {
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--hero, var(--accent)) 35%, var(--bg));
+}
+.pc-head strong { display: block; font-size: 1.02rem; }
+.pc-role { font-size: 0.75rem; color: var(--muted); }
+.pc-role .role-svg { color: var(--role); margin-right: 0.25rem; vertical-align: -0.15em; }
+.pc-entry { padding-top: 0.55rem; margin-top: 0.55rem; border-top: 1px dashed var(--line); }
+.pc-patch { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.78rem; }
+.pc-patch a { color: var(--muted); }
+.pc-patch a:hover { color: var(--strong); }
+.pc-kind { padding: 0.1rem 0.45rem; border-radius: 999px; font-weight: 700; font-size: 0.72rem; }
+.pc-kind.season { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.pc-kind.hotfix { background: color-mix(in srgb, var(--info) 18%, transparent); color: var(--info); }
+.pc-tag { padding: 0.05rem 0.4rem; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); font-size: 0.7rem; }
+.pc-ability { margin-top: 0.45rem; }
+.pc-ab-name { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; font-size: 0.86rem; }
+.pc-ab-name img { width: 22px; height: 22px; border-radius: 4px; background: rgb(var(--fg-rgb) / 0.12); }
+.pc-later { margin-left: 0.4rem; padding: 0.02rem 0.35rem; border-radius: 6px; background: rgb(var(--fg-rgb) / 0.08); color: var(--muted); font-size: 0.68rem; font-weight: 500; white-space: nowrap; }
+.pc-items li.superseded > .pc-t { color: var(--muted); text-decoration: line-through; text-decoration-color: rgb(var(--fg-rgb) / 0.4); }
+.pc-items { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.84rem; line-height: 1.55; }
+.pc-items ul { margin: 0.1rem 0; padding-left: 1.1rem; color: var(--muted); }
+.pc-dev { margin: 0.5rem 0 0; padding: 0.45rem 0.6rem; border-left: 3px solid var(--line); border-radius: 4px; background: var(--sunken); color: var(--muted); font-size: 0.78rem; line-height: 1.55; white-space: pre-line; }
+@media (max-width: 640px) {
+  .pc-list { grid-template-columns: 1fr; }
+}
