@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, TIER_LABEL, tierForLowest } from '../data/labels.ts'
 import { RankRange } from '../components/RankRange.tsx'
 import {
@@ -26,6 +26,7 @@ import PerkPicks from '../components/PerkPicks.tsx'
 import { indexRelations, recommend, recommendBans, ROLE_SLOTS, type Recommendation } from '../lib/recommend.ts'
 import { usePool } from '../lib/pool.ts'
 import { isDesktop } from '../lib/desktop.ts'
+import { draftParams, useDraftParams } from '../lib/draftParams.ts'
 import { sendOverlay } from '../lib/overlay.ts'
 import { SLOT_ROLES, useAutoTier, useVision } from '../lib/vision.ts'
 import { bannerToPoint, learnLetter, learnSub, letterToPoint, pointOptions, pointShort } from '../lib/points.ts'
@@ -43,7 +44,7 @@ const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
 const TOP_N = 3
 
 export default function Draft() {
-  const [params, setParams] = useSearchParams()
+  const [params, setParams] = useDraftParams()
   const [meta, setMeta] = useState<Meta | null>(null)
   const [rel, setRel] = useState<Relations | null>(null)
   const [perks, setPerks] = useState<Perks | null>(null)
@@ -69,12 +70,12 @@ export default function Draft() {
   const myRole: MyRole = myRoleParam && (ROLE_ORDER as string[]).includes(myRoleParam) ? (myRoleParam as Role) : 'auto'
 
   const set = (patch: Record<string, string>) => {
-    const next = new URLSearchParams(window.location.search)
+    const next = draftParams()
     for (const [k, v] of Object.entries(patch)) {
       if (v === '' || v === DEFAULTS[k as keyof typeof DEFAULTS]) next.delete(k)
       else next.set(k, v)
     }
-    setParams(next, { replace: true })
+    setParams(next)
   }
 
   // ---- 桌面版：按 Tab 辨識計分面板，自動填入 ----

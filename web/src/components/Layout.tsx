@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { isDesktop } from '../lib/desktop.ts'
+import Draft from '../pages/Draft.tsx'
 import Brand from './Brand.tsx'
 import OpenDesktop from './OpenDesktop.tsx'
 import PlayerMenu from './PlayerMenu.tsx'
@@ -16,6 +17,7 @@ const links = [
 ]
 
 export default function Layout() {
+  const { pathname } = useLocation()
   return (
     <>
       <header className="topbar">
@@ -49,6 +51,12 @@ export default function Layout() {
         </div>
       </header>
       <main className="page">
+        {/* 桌面版：陣容推薦頁一直在背景執行（切到別頁也繼續自動填入、更新浮動視窗），只是藏起來 */}
+        {isDesktop && (
+          <div style={pathname === '/draft' ? undefined : { display: 'none' }}>
+            <Draft />
+          </div>
+        )}
         <Outlet />
       </main>
       <footer className="site-footer">

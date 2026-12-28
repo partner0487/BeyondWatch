@@ -24,7 +24,7 @@ export default function App() {
         <Route index element={<Landing />} />
         <Route element={<Layout />}>
           <Route path="heroes" element={<Heroes />} />
-          <Route path="draft" element={<Draft />} />
+          <Route path="draft" element={isDesktop ? null : <Draft />} />
           <Route path="bans" element={<Bans />} />
           <Route path="player" element={<Player />} />
           <Route path="player/:id" element={<Player />} />

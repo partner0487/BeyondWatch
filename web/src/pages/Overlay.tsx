@@ -50,7 +50,7 @@ export default function Overlay() {
         <div className="ov-head">
           <Brand className="ov-brand" />
         </div>
-        <p className="ov-empty">打開「陣容推薦」頁後，這裡會顯示推薦英雄與威能</p>
+        <p className="ov-empty">按住 Tab 看計分面板，或在主視窗選好雙方陣容後，這裡會顯示推薦英雄與威能</p>
       </div>
     )
   }
@@ -137,7 +137,7 @@ function BanLayer({ ban }: { ban: OverlayBan | null }) {
             {ban.team.length > 0 && <p className="ov-team-line">隊伍正在投：{ban.team.join('、')}</p>}
           </>
         ) : (
-          <p className="ov-empty">打開「陣容推薦」頁後，這裡會顯示推薦禁用</p>
+          <p className="ov-empty">正在讀取禁用畫面，推薦禁用馬上出來</p>
         )}
       </div>
     </div>
