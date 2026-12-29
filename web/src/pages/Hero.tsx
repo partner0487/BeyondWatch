@@ -53,6 +53,8 @@ export default function Hero() {
   const [abilities, setAbilities] = useState<Abilities | null>(null)
   const [patches, setPatches] = useState<Patches | null>(null)
   const [data, setData] = useState<{ key: string; v: Loaded } | null>(null)
+  /** 地圖勝率要看的模式；all = 全部 */
+  const [mapMode, setMapMode] = useState('all')
 
   useEffect(() => {
     loadMeta().then(setMeta, () => {})
@@ -122,8 +124,8 @@ export default function Hero() {
   const maxPick = Math.max(1, ...SINGLE_TIERS.map((tr) => loaded?.tiers[tr]?.[1] ?? 0))
   const maxBan = Math.max(1, ...SINGLE_TIERS.map((tr) => loaded?.tiers[tr]?.[2] ?? 0))
   const maps = [...(loaded?.maps ?? [])].sort((a, b) => b.win - a.win)
-  const bestMaps = maps.slice(0, 5)
-  const worstMaps = maps.length > 5 ? maps.slice(-5).reverse() : []
+  const mapModes = [...new Set(meta!.maps.map((m) => m.mode))]
+  const shownMaps = mapMode === 'all' ? maps : maps.filter((m) => mapById.get(m.id)?.mode === mapMode)
 
   // 克制關係：他克制誰、誰克制他、跟誰配合好
   const others = meta!.heroes.filter((h) => h.id !== id)
@@ -262,14 +264,21 @@ export default function Hero() {
           </table>
         </Box>
 
-        <Box title={t('地圖勝率', 'Map win rates')} note={t('競技對戰、所有牌位', 'Competitive, all ranks')}>
+        <Box title={t('地圖勝率', 'Map win rates')} note={t('競技對戰、所有牌位', 'Competitive, all ranks')} className="hp-map-body">
           {maps.length === 0 ? (
             <p className="muted">{loaded ? t('沒有地圖數據。', 'No map data.') : t('讀取中…', 'Loading…')}</p>
           ) : (
-            <div className="hp-maps">
-              <MapList title={t('最擅長', 'Best')} list={bestMaps} mapById={mapById} />
-              {worstMaps.length > 0 && <MapList title={t('最不擅長', 'Worst')} list={worstMaps} mapById={mapById} />}
-            </div>
+            <>
+              <div className="hp-mode-filter" role="radiogroup" aria-label={t('地圖模式', 'Map mode')}>
+                {['all', ...mapModes].map((m) => (
+                  <button key={m} type="button" role="radio" aria-checked={mapMode === m} onClick={() => setMapMode(m)}>
+                    {m !== 'all' && <ModeIcon mode={m} />}
+                    {m === 'all' ? t('全部', 'All') : (MAP_MODE_LABEL[m] ?? m)}
+                  </button>
+                ))}
+              </div>
+              <MapList list={shownMaps} mapById={mapById} showMode={mapMode === 'all'} />
+            </>
           )}
         </Box>
       </div>
@@ -315,26 +324,25 @@ function Stat({ label, value, sub, tone = '' }: { label: string; value: string; 
   )
 }
 
-function MapList({ title, list, mapById }: { title: string; list: { id: string; win: number }[]; mapById: Map<string, { name: string; mode: string }> }) {
+/** 地圖勝率：依勝率排序，兩欄左到右排；高度跟牌位區一樣，超過就在框裡捲動 */
+function MapList({ list, mapById, showMode }: { list: { id: string; win: number }[]; mapById: Map<string, { name: string; mode: string }>; showMode: boolean }) {
   return (
-    <div>
-      <span className="hp-sub">{title}</span>
-      <ul className="hp-map-list">
-        {list.map((m) => {
-          const map = mapById.get(m.id)
-          return (
-            <li key={m.id}>
-              <span className="hp-map-name">
-                {map && <ModeIcon mode={map.mode} />}
-                {map?.name ?? m.id}
-                {map && <em>{MAP_MODE_LABEL[map.mode] ?? map.mode}</em>}
-              </span>
-              <span className={m.win >= 52 ? 'good' : m.win <= 48 ? 'bad' : ''}>{pct(m.win)}</span>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+    <ol className="hp-map-list">
+      {list.map((m, i) => {
+        const map = mapById.get(m.id)
+        return (
+          <li key={m.id}>
+            <span className="hp-map-rank">{i + 1}</span>
+            <span className="hp-map-name">
+              {map && <ModeIcon mode={map.mode} />}
+              {map?.name ?? m.id}
+              {map && showMode && <em>{MAP_MODE_LABEL[map.mode] ?? map.mode}</em>}
+            </span>
+            <span className={`hp-map-win ${m.win >= 52 ? 'good' : m.win <= 48 ? 'bad' : ''}`}>{pct(m.win)}</span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }
 
