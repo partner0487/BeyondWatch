@@ -351,18 +351,27 @@ pub fn read_ban_screen(r: &Ocr, v: &View, heroes: &[MapNames]) -> Option<BanScre
       _ => x0,
     };
     let piece = line.crop(x0 as i64 - 16, 0, x1 - x0 + 32, line.h);
+    // 有些名字（「朱諾」）原尺寸整段讀不出來：再試縮成一半、左右多留白
+    let half = piece.resize(piece.w / 2, piece.h / 2);
+    let wide = line.crop(x0 as i64 - 64, 0, x1 - x0 + 128, line.h);
     let mut best: Option<(f64, String)> = None;
-    r.read_with(&piece, |s| {
-      if std::env::var("BW_BAN_DEBUG").is_ok() {
-        eprintln!("ban name OCR {x0}: {s:?}");
-      }
-      if let Some(m) = closest_name(s, heroes) {
-        if best.as_ref().is_none_or(|b| m.0 > b.0) {
-          best = Some(m);
+    for (i, img) in [piece, half, wide].iter().enumerate() {
+      save_debug(&format!("ban{x0}_{i}"), img);
+      r.read_with(img, |s| {
+        if std::env::var("BW_BAN_DEBUG").is_ok() {
+          eprintln!("ban name OCR {x0}/{i}: {s:?}");
         }
+        if let Some(m) = closest_name(s, heroes) {
+          if best.as_ref().is_none_or(|b| m.0 > b.0) {
+            best = Some(m);
+          }
+        }
+        best.as_ref().is_some_and(|b| b.0 >= 0.99)
+      });
+      if best.is_some() {
+        break;
       }
-      best.as_ref().is_some_and(|b| b.0 >= 0.99)
-    });
+    }
     if let Some((_, id)) = best {
       if !bans.contains(&id) {
         bans.push(id);
@@ -395,6 +404,7 @@ pub struct ResultScreen {
 
 /// 賽後總結畫面（1080p）：上方一條深色橫條，左上大字「勝利／落敗／平手」，旁邊兩行小字「地圖名」「對戰時間 10:42」
 const RESULT_TITLE: (f64, f64, usize, usize) = (30.0, 18.0, 190, 95);
+const RESULT_TITLE_TIGHT: (f64, f64, usize, usize) = (30.0, 18.0, 158, 95);
 const RESULT_MAP: (f64, f64, usize, usize) = (190.0, 30.0, 420, 36);
 const RESULT_TIME: (f64, f64, usize, usize) = (190.0, 60.0, 420, 36);
 /// 深色橫條中間沒字的一段：用來先判斷是不是總結畫面，不是就不用跑文字辨識
@@ -478,14 +488,24 @@ pub fn read_result(r: &Ocr, v: &View, maps: &[MapNames]) -> Option<ResultScreen>
   // 賽後總結畫面：左上大字＋地圖、對戰時間
   if looks_like_summary(v) {
     let mut outcome = None;
-    save_debug("title", &bright_text(v, RESULT_TITLE, 1));
-    r.read_with(&bright_text(v, RESULT_TITLE, 1), |s| {
-      if debug {
-        eprintln!("result title OCR: {s:?}");
+    // 標題大字旁邊緊接著地圖名：整塊讀偶爾因為右邊被切掉的半個字整個讀不出來（「失敗」），
+    // 再試只框大字、縮成一半
+    let full = bright_text(v, RESULT_TITLE, 1);
+    let tight = bright_text(v, RESULT_TITLE_TIGHT, 1);
+    let half = tight.resize(tight.w / 2, tight.h / 2);
+    for (i, img) in [full, tight, half].iter().enumerate() {
+      save_debug(&format!("title{i}"), img);
+      r.read_with(img, |s| {
+        if debug {
+          eprintln!("result title OCR {i}: {s:?}");
+        }
+        outcome = match_outcome(s);
+        outcome.is_some()
+      });
+      if outcome.is_some() {
+        break;
       }
-      outcome = match_outcome(s);
-      outcome.is_some()
-    });
+    }
     if let Some(outcome) = outcome {
       let (mut map, mut secs) = (None, None);
       // 地圖名是粗體白字，門檻低會糊成一團：先試只留很白的，再試寬鬆的
