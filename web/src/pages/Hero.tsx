@@ -327,6 +327,7 @@ function MapList({ title, list, mapById }: { title: string; list: { id: string; 
               <span className="hp-map-name">
                 {map && <ModeIcon mode={map.mode} />}
                 {map?.name ?? m.id}
+                {map && <em>{MAP_MODE_LABEL[map.mode] ?? map.mode}</em>}
               </span>
               <span className={m.win >= 52 ? 'good' : m.win <= 48 ? 'bad' : ''}>{pct(m.win)}</span>
             </li>
