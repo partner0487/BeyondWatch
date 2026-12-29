@@ -324,7 +324,7 @@ function Stat({ label, value, sub, tone = '' }: { label: string; value: string; 
   )
 }
 
-/** 地圖勝率：依勝率排序，兩欄左到右排；高度跟牌位區一樣，超過就在框裡捲動 */
+/** 地圖勝率：依勝率排序；高度跟牌位區一樣，超過就在框裡捲動 */
 function MapList({ list, mapById, showMode }: { list: { id: string; win: number }[]; mapById: Map<string, { name: string; mode: string }>; showMode: boolean }) {
   return (
     <ol className="hp-map-list">

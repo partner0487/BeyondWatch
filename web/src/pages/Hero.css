@@ -119,7 +119,7 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 .hp-mode-filter .mode-icon { width: 15px; height: 15px; }
 .hp-map-list {
   list-style: none; margin: 0; padding: 0 0.3rem 0 0; font-size: 0.86rem;
-  display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.4rem; align-content: start;
+  display: grid; grid-template-columns: 1fr; align-content: start;
 }
 /* 地圖區跟牌位區底部對齊：地圖區不撐高那一列，清單在框裡捲動 */
 .hp-grid { align-items: stretch; }
@@ -200,6 +200,5 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
   .hp-portrait { width: 72px; height: 72px; }
   .hp-title h1 { font-size: 1.5rem; }
   .hp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; }
-  .hp-map-list { grid-template-columns: 1fr; }
   .hp-tabs button { padding: 0.45rem 0.6rem; font-size: 0.85rem; }
 }
