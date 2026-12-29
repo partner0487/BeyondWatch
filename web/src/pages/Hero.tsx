@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import AbilityTabs from '../components/AbilityTabs.tsx'
 import { ChangeEntries } from '../components/PatchChanges.tsx'
@@ -402,7 +402,7 @@ function RelList({ title, hint, list, search, tone }: { title: string; hint: str
                     <img src={hero.portrait} alt={hero.name} width="46" height="46" loading="lazy" />
                   </Link>
                   <button type="button" className="hp-rel-btn" onClick={() => toggle(hero.id)} aria-expanded={shown} disabled={!reason}>
-                    <span className="hp-rel-name">{hero.name}</span>
+                    <FitName name={hero.name} />
                     <span className={`hp-rel-s s${Math.min(2, s)}`}>{STRENGTH[tone][Math.min(2, s) - 1]}</span>
                     <span className="hp-rel-chev" aria-hidden="true">{reason ? (shown ? '▾' : '▸') : ''}</span>
                   </button>
@@ -421,4 +421,30 @@ function RelList({ title, hint, list, search, tone }: { title: string; hint: str
 function ModeIcon({ mode }: { mode: string }) {
   const label = MAP_MODE_LABEL[mode] ?? mode
   return <span className="mode-icon" role="img" aria-label={label} title={label} style={{ '--icon': `url(/modes/${mode}.png)` } as CSSProperties} />
+}
+
+/** 名字固定一行：放不下就縮小字（最小 70%），不換行 */
+function FitName({ name }: { name: string }) {
+  const box = useRef<HTMLSpanElement>(null)
+  const text = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const b = box.current
+    const el = text.current
+    if (!b || !el) return
+    const fit = () => {
+      el.style.fontSize = ''
+      const room = b.clientWidth
+      const need = el.scrollWidth
+      if (need > room && room > 0) el.style.fontSize = `${Math.max(0.7, room / need)}em`
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(b)
+    return () => ro.disconnect()
+  }, [name])
+  return (
+    <span className="hp-rel-name" ref={box}>
+      <span ref={text}>{name}</span>
+    </span>
+  )
 }
