@@ -55,6 +55,11 @@ const ADD: Record<string, { wiki: string; zh: { name: string; desc: string } }[]
   ],
 }
 
+/** Wiki 沒寫或寫錯的按鍵，手動指定（依英文技能名稱） */
+const KEY_FIX: Record<string, Record<string, Key>> = {
+  doctrine: { 'Shrouded Momentum': 'ability1', 'Invigorating Drones': 'ability2' },
+}
+
 const WIKI_API = 'https://overwatch.fandom.com/api.php'
 
 async function wikiJson<T>(params: Record<string, string>): Promise<T> {
@@ -84,7 +89,8 @@ async function wikiAbilities(heroName: string): Promise<Map<string, WikiAbility>
     if (ult) key = 'ultimate'
     // 被動技能一律算被動（例如巴蒂斯特機動長靴寫了蹲下、禪亞塔猛踢寫了近戰）
     if (type.startsWith('passive')) key = 'passive'
-    if (!key && type.startsWith('weapon')) key = 'primary'
+    // 沒寫按鍵的武器：類型寫「Secondary Fire」是次要攻擊（例如血律的注能），其他算主要攻擊
+    if (!key && type.startsWith('weapon')) key = /secondary fire/.test(type) ? 'secondary' : 'primary'
     const form: Form | undefined = /\bmech\b/.test(type) ? 'mech' : /\bpilot\b/.test(type) ? 'pilot'
       : /omnic form/.test(type) ? 'omnic' : /nemesis form/.test(type) ? 'nemesis' : undefined
     // 「{{#vardefineecho: nade cooldown|12}} seconds」這種先拿掉模板外殼
@@ -175,6 +181,8 @@ for (const { id } of meta.heroes) {
       const w = wiki?.get(base(a.name))
       if (wiki && !w) console.warn(`${id}：Wiki 對不上「${a.name}」`)
       const x = pick(wiki ? (w ?? {}) : (old ?? {}))
+      const fix = KEY_FIX[id]?.[a.name]
+      if (fix) x.key = fix
       return i === ultAt ? { ...x, key: 'ultimate', ult: true } : x
     })
     const conv = (list: Raw[]) => list.map((a, i): Ability => ({ name: a.name, desc: a.description, icon: a.icon, ...extras[i] }))

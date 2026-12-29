@@ -175,55 +175,62 @@
   .hero-detail { margin-left: 0; }
 }
 /* 技能：一排圖示，點了在下面顯示那個技能的說明 */
-.ability-icons { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
-.ability-group { display: grid; gap: 0.25rem; }
-.ability-form { color: var(--muted); font-size: 0.7rem; }
-.ability-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ability-icons { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; margin-top: 0.1rem; }
+.ability-group { display: grid; gap: 0.3rem; }
+.ability-form { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.ability-row { display: flex; flex-wrap: wrap; gap: 0.55rem; }
 .ability-icon {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 56px;
+  height: 56px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   /* 官網圖示是白色剪影，淺色主題也放深色底 */
   background: #262b36;
   cursor: pointer;
-  opacity: 0.55;
-  transition: opacity 0.15s, box-shadow 0.15s;
+  opacity: 0.5;
+  transition: opacity 0.15s, box-shadow 0.15s, transform 0.15s;
 }
-.ability-icon:hover { opacity: 0.85; }
+.ability-icon:hover { opacity: 0.85; transform: translateY(-1px); }
 .ability-icon.is-ult { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent); }
 .ability-icon.on { opacity: 1; box-shadow: 0 0 0 2px var(--hero, var(--accent)); }
 .ability-icon.is-ult.on { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--hero, var(--accent)); }
-.ability-icon img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
-.ability-icon { position: relative; }
+.ability-icon img { width: 36px; height: 36px; object-fit: contain; pointer-events: none; }
 /* 角落的按鍵短標 */
 .ability-key {
   position: absolute;
-  right: -3px;
-  bottom: -4px;
-  padding: 0 0.22rem;
-  border-radius: 4px;
+  right: -4px;
+  bottom: -5px;
+  padding: 0 0.3rem;
+  border-radius: 5px;
   background: #11141b;
   color: #e9ecf2;
-  border: 1px solid rgb(255 255 255 / 0.18);
-  font-size: 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  font-size: 0.68rem;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.45;
   pointer-events: none;
 }
-.ability-meta { color: var(--muted); font-size: 0.74rem; font-weight: 400; }
-.ability-info { min-height: 2.6rem; }
-.ability-name { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; }
-.ult-tag {
-  padding: 0 0.35rem;
-  border-radius: 4px;
-  background: var(--accent);
-  color: #1a1a1a;
-  font-size: 0.68rem;
+/* 選中技能的說明 */
+.ability-info {
+  margin-top: 0.35rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  background: rgb(var(--fg-rgb) / 0.04);
+  min-height: 4.2rem;
+}
+.ability-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 1rem; font-weight: 700; }
+.ult-tag,
+.ability-chip {
+  padding: 0.05rem 0.45rem;
+  border-radius: 5px;
+  font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.5;
 }
-.ability-info p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.78rem; line-height: 1.45; }
+.ult-tag { background: var(--accent); color: #1a1a1a; }
+.ability-chip { background: rgb(var(--fg-rgb) / 0.08); color: var(--muted); font-weight: 600; }
+.ability-info p { margin: 0.3rem 0 0; opacity: 0.85; font-size: 0.88rem; line-height: 1.55; }

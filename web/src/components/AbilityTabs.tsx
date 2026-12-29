@@ -79,7 +79,9 @@ export default function AbilityTabs({ list }: { list: Ability[] }) {
         <span className="ability-name">
           {a.name}
           {a.ult && <span className="ult-tag">{t('大招', 'Ultimate')}</span>}
-          {meta.length > 0 && <span className="ability-meta">{meta.join(' ‧ ')}</span>}
+          {meta.map((m) => (
+            <span key={String(m)} className="ability-chip">{m}</span>
+          ))}
         </span>
         <p>{a.desc}</p>
       </div>
