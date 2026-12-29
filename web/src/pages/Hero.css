@@ -142,6 +142,32 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 
 .hp-note { font-size: 0.75rem; }
 
+/* 英雄頁的技能、威能：比表格裡的大、亮一點 */
+.hero-page .ability-row { gap: 0.7rem; }
+.hero-page .ability-icon { width: 64px; height: 64px; background: #2f3748; opacity: 0.78; }
+.hero-page .ability-icon img { width: 42px; height: 42px; }
+.hero-page .ability-icon:hover { opacity: 1; }
+.hero-page .ability-icon.on {
+  background: color-mix(in srgb, var(--hero, var(--accent)) 38%, #2f3748);
+  box-shadow: 0 0 0 2px var(--hero, var(--accent)), 0 4px 14px color-mix(in srgb, var(--hero, var(--accent)) 35%, transparent);
+}
+.hero-page .ability-info {
+  margin-top: 0.5rem; padding: 0.85rem 1.05rem;
+  border-left: 3px solid var(--hero, var(--accent));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hero, var(--accent)) 14%, transparent), rgb(var(--fg-rgb) / 0.03) 60%);
+}
+.hero-page .ability-name { font-size: 1.15rem; color: var(--strong); }
+.hero-page .ability-chip { color: var(--text); background: rgb(var(--fg-rgb) / 0.1); font-size: 0.76rem; }
+.hero-page .ability-info p { opacity: 1; font-size: 0.96rem; }
+
+.hero-page .perk-picks { gap: 0.6rem; font-size: 0.95rem; }
+.hero-page .perk-type { width: 3rem; font-size: 0.85rem; }
+.hero-page .perk-pair { gap: 0.6rem; }
+.hero-page .perk { gap: 0.65rem; padding: 0.6rem 0.8rem 0.7rem 0.6rem; }
+.hero-page .perk img { width: 38px; height: 38px; }
+.hero-page .perk-desc { font-size: 0.85rem; line-height: 1.45; -webkit-line-clamp: unset; }
+.hero-page .perk.dim { opacity: 0.6; }
+
 @media (max-width: 1000px) {
   .hp-stats { margin-left: 0; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .hp-banner-note { text-align: left; }
