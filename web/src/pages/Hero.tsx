@@ -175,7 +175,7 @@ export default function Hero() {
               {tier && (
                 <span className="hp-badge">
                   <span className={`tier-badge t-${tier}`}>{tier}</span>
-                  {t('Overpicker 分級', 'Overpicker tier')}
+                  {t('分級', 'Tier')}
                 </span>
               )}
               {changes && (
