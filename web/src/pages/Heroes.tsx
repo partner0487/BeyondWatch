@@ -5,7 +5,7 @@ import { RankRange } from '../components/RankRange.tsx'
 import { useAutoTier } from '../lib/vision.ts'
 import { loadMeta, loadOverpicker, loadPatches, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Patches, type Query, type Tier } from '../data/stats.ts'
 import PatchChanges from '../components/PatchChanges.tsx'
-import { heroChanges, VERDICT_LABEL, type PatchMode } from '../lib/patches.ts'
+import { heroChanges, VERDICT_LABEL, type HeroChanges, type PatchMode } from '../lib/patches.ts'
 import RoleIcon from '../components/RoleIcon.tsx'
 import { Bar, Seg, WinBar } from '../components/StatBars.tsx'
 import './Heroes.css'
@@ -149,6 +149,7 @@ export default function Heroes() {
     })
   }, [meta, stats, tiers, search, f.role, f.sort, f.dir])
 
+  const shownIds = new Set(rows.map((r) => r.hero.id))
   const maxPick = Math.max(1, ...rows.map((r) => r.pick ?? 0))
   const maxBan = Math.max(1, ...rows.map((r) => r.ban ?? 0))
 
@@ -369,30 +370,7 @@ export default function Heroes() {
                 >
                   <td className="col-rank">{i + 1}</td>
                   <td className="col-hero">
-                    <div className="hero-cell">
-                      <img src={r.hero.portrait} alt="" width="44" height="44" loading="lazy" />
-                      <div>
-                        <strong>
-                          <Link to={to} onClick={(e) => e.stopPropagation()}>{r.hero.name}</Link>
-                          {hc && (
-                            <span className={`changed-badge badge-name v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
-                              {VERDICT_LABEL[hc.verdict]}
-                            </span>
-                          )}
-                        </strong>
-                        <span className={`sub role-${r.hero.role}`}>
-                          <RoleIcon role={r.hero.role} size={13} ring={false} />
-                          {ROLE_LABEL[r.hero.role]}
-                          <em> ‧ {SUBROLE_LABEL[r.hero.subrole] ?? r.hero.subrole}</em>
-                          {/* 手機上改動標籤放這一行，名字那行才不會太寬 */}
-                          {hc && (
-                            <span className={`changed-badge badge-sub v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
-                              {VERDICT_LABEL[hc.verdict]}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    </div>
+                    <HeroCell hero={r.hero} hc={hc} to={to} />
                   </td>
                   {tiers && (
                     <td className="col-tier">
@@ -414,10 +392,58 @@ export default function Heroes() {
                 )
               })}
             </tbody>
+            {/* 沒列出來的英雄也放進表裡但不顯示（visibility: collapse 不占高度），
+                英雄欄寬度就固定依全部英雄算，切換角色、搜尋時欄位不會跳動 */}
+            <tbody className="sizer" aria-hidden="true" inert>
+              {meta!.heroes
+                .filter((h) => !shownIds.has(h.id))
+                .map((h) => (
+                  <tr key={h.id}>
+                    <td className="col-rank" />
+                    <td className="col-hero">
+                      <HeroCell hero={h} hc={changedBy.get(h.id)} to="" />
+                    </td>
+                    {tiers && <td className="col-tier" />}
+                    <td className="col-num" />
+                    <td className="col-num" />
+                    {isComp && <td className="col-num" />}
+                  </tr>
+                ))}
+            </tbody>
           </table>
           {rows.length === 0 && <p className="state muted">{t('找不到符合的英雄。', 'No heroes match.')}</p>}
         </div>
       )}
     </section>
+  )
+}
+
+/** 英雄欄：頭像、名字（連到英雄頁）、角色／定位、改動標籤 */
+function HeroCell({ hero, hc, to }: { hero: Hero; hc: HeroChanges | undefined; to: string }) {
+  return (
+    <div className="hero-cell">
+      <img src={hero.portrait} alt="" width="44" height="44" loading="lazy" />
+      <div>
+        <strong>
+          <Link to={to} onClick={(e) => e.stopPropagation()}>{hero.name}</Link>
+          {hc && (
+            <span className={`changed-badge badge-name v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
+              {VERDICT_LABEL[hc.verdict]}
+            </span>
+          )}
+        </strong>
+        <span className={`sub role-${hero.role}`}>
+          <RoleIcon role={hero.role} size={13} ring={false} />
+          {ROLE_LABEL[hero.role]}
+          <em> ‧ {SUBROLE_LABEL[hero.subrole] ?? hero.subrole}</em>
+          {/* 手機上改動標籤放這一行，名字那行才不會太寬 */}
+          {hc && (
+            <span className={`changed-badge badge-sub v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
+              {VERDICT_LABEL[hc.verdict]}
+            </span>
+          )}
+        </span>
+      </div>
+    </div>
   )
 }

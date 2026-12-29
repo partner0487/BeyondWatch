@@ -50,6 +50,8 @@
 .stats-table tbody tr:last-child td { border-bottom: 0; }
 .stats-table tbody tr { transition: background 0.12s; }
 .stats-table tbody tr:hover { background: rgb(var(--fg-rgb) / 0.035); }
+/* 沒列出來的英雄：只用來撐英雄欄寬度，不顯示也不占高度 */
+.stats-table tbody.sizer tr { visibility: collapse; }
 
 .col-rank { width: 3rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center !important; }
 .col-num { width: 22%; }
