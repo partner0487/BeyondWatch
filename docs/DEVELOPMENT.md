@@ -19,6 +19,10 @@ node scraper/ult-icons.ts     # 開場大招環的大招圖示（官網技能圖
 cd scraper && npm install && node import-relations.ts   # 推薦原因（先改 relations-source.ts 的 COMMIT；另產生英文版 relations.en.json）
 ```
 
+- GitHub Actions 每天台灣 04:00 跑，輸出到 `web/public/data/`，有變動才 commit
+- 「白金+」這類牌位區間依各牌位場數比例估算：`scraper/rank-ranges.ts`
+- 推薦分數的權重：`web/src/lib/recommend.ts`
+
 ## 桌面版（`desktop/`，Tauri；需要 Rust 和 Visual Studio C++ 建置工具）
 
 ```bash
