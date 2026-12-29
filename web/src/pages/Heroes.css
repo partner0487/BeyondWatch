@@ -114,6 +114,23 @@
 .metric.ban .track i { background: var(--purple); }
 
 
+/* 手機：角色分頁收起英雄數、縮小間距，五個排成一排 */
+@media (max-width: 640px) {
+  .role-tabs { gap: 0.25rem; width: 100%; }
+  .role-tab { flex: 1 1 auto; justify-content: center; gap: 0.3rem; padding: 0.4rem 0.45rem; }
+  .role-tab small { display: none; }
+}
+/* 英文分頁名比較長（Damage、Support、Changes）：字小一點；再窄就只留文字、收起角色圖示 */
+@media (max-width: 480px) {
+  html:lang(en) .role-tab { font-size: 0.82rem; padding: 0.4rem 0.35rem; gap: 0.25rem; }
+}
+@media (max-width: 400px) {
+  html:lang(en) .role-tab .role-svg { display: none; }
+}
+/* 320px 的小手機：中文也再小一點 */
+@media (max-width: 350px) {
+  .role-tab { font-size: 0.85rem; padding: 0.4rem 0.3rem; }
+}
 @media (max-width: 640px) {
   .heroes h1 { font-size: 1.4rem; }
   .filters { gap: 0.8rem 1rem; }
