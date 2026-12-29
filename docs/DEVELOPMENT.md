@@ -59,7 +59,7 @@ cargo run --release --example analyze -- ../../web/public/data/meta.json 截圖.
 Vercel，Root Directory 設 `web`、Preset 選 Vite。
 
 - `web/vercel.json`：網址都導回 `index.html`（單頁應用），加上安全標頭和快取設定
-- 搜尋引擎：`web/index.html` 有網站說明、分享預覽（`web/public/og.png`）與結構化資料；各頁標題、說明在 `web/src/components/PageMeta.tsx`；`web/public/robots.txt`、`sitemap.xml`（新增頁面時記得加進 sitemap）
+- 搜尋引擎：`web/index.html` 有網站說明、分享預覽（`web/public/og.png`）與結構化資料；各頁標題、說明在 `web/src/lib/seo.ts`（換頁時由 `PageMeta.tsx` 套用；`npm run build` 最後由 `web/scripts/prerender.ts` 替各分頁和 55 個英雄頁產生自己的 HTML，不跑 JavaScript 也看得到標題、說明與英雄技能）；`web/public/robots.txt`、`sitemap.xml`（新增頁面時記得加進 sitemap）
 - `web/public/googlee304293fac8af2fb.html` 是 Google Search Console 的驗證檔，**不要刪**
 
 ## 安全
