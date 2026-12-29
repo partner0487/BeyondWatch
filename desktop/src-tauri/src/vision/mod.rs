@@ -116,10 +116,6 @@ pub struct MatchOut {
   board: bool,
   /// 第幾場（換了就是新的一場）
   game: u32,
-  /// 比賽結果：win / loss / draw（比賽結束畫面）
-  result: Option<ocr::Outcome>,
-  /// 對戰時間（秒）
-  duration: Option<u32>,
   /// 預選畫面：自己的職責（英雄格只有那區亮著）
   my_role: Option<String>,
   /// 預選畫面：隊友的偏好英雄（第一個是自己）
@@ -337,12 +333,6 @@ struct Game {
   ban_grid: Vec<(String, [f64; 4])>,
   /// 同一場比賽每個位置、每個猜測只存一次待確認頭像
   pending_taken: HashMap<String, ()>,
-  /// 比賽結果（賽後總結畫面或剛結束時中間的大字）
-  result: Option<ocr::Outcome>,
-  /// 對戰時間（秒，賽後總結畫面）
-  duration: Option<u32>,
-  /// 上一次看畫面時中間大字讀到的結果（連續兩次一樣才算）
-  big_seen: Option<ocr::Outcome>,
 }
 
 impl Game {
@@ -364,9 +354,6 @@ impl Game {
       team_bans: vec![],
       ban_grid: vec![],
       pending_taken: HashMap::new(),
-      result: None,
-      duration: None,
-      big_seen: None,
     }
   }
 }
@@ -710,8 +697,6 @@ fn emit_match(app: &AppHandle, game: &Game, game_no: u32, (capture_ms, analyze_m
     side: game.side.clone(),
     board: game.board,
     game: game_no,
-    result: game.result,
-    duration: game.duration,
     my_role: game.my_role.clone(),
     prefs: game.prefs.clone(),
     phase: game.phase.clone(),
@@ -896,34 +881,7 @@ fn poll_screen(
     }
     return (changed, vote, false);
   }
-  // 比賽結束：賽後總結畫面左上的大字，或剛結束時畫面中間的大字
-  if let Some(res) = ocr::read_result(r, &v, maps) {
-    win::dlog(&format!("比賽結果 {res:?}"));
-    return (on_result(game, res), false, false);
-  }
-  game.big_seen = None;
   (false, false, false)
-}
-
-/// 比賽結果：總結畫面讀一次就算；中間大字要連續兩次讀到同一個結果。對戰時間取讀到的最大值（漏讀一位數只會變小）
-fn on_result(game: &mut Game, res: ocr::ResultScreen) -> bool {
-  if !res.summary {
-    let confirmed = game.big_seen == Some(res.outcome);
-    game.big_seen = Some(res.outcome);
-    if !confirmed {
-      return false;
-    }
-  }
-  let before = (game.result, game.duration, game.map.clone(), game.phase.clone());
-  game.result = Some(res.outcome);
-  if let Some(s) = res.secs {
-    game.duration = Some(game.duration.map_or(s, |d| d.max(s)));
-  }
-  if game.map.is_none() {
-    game.map = res.map;
-  }
-  game.phase = None;
-  before != (game.result, game.duration, game.map.clone(), game.phase.clone())
 }
 
 /// 禁用階段：已經看過上一場的計分面板、或地圖換了，就是新的一場。被禁英雄只加不減（每秒讀一次，偶爾漏一隻）

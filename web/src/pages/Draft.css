@@ -64,6 +64,8 @@
 
 .slot.empty .role-svg { color: var(--role); opacity: 0.55; }
 .slot.me .role-svg { color: var(--accent); }
+/* 「我要玩」的職責圖示用職責顏色 */
+.seg.my-role .role-svg { color: var(--role); }
 .draft .seg button { display: inline-flex; align-items: center; gap: 0.3rem; }
 .draft .seg button .role-svg { opacity: 0.85; }
 

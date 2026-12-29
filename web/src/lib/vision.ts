@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { loadMeta, loadRelations, type Meta, type Relations, type Role } from '../data/stats.ts'
 import { isDesktop } from './desktop.ts'
-import { recordMatch } from './history.ts'
 
 export type VisionSlot = { hero: string | null; sure: boolean }
 export type VisionMatch = {
@@ -26,10 +25,6 @@ export type VisionMatch = {
   board: boolean
   /** 第幾場 */
   game: number
-  /** 比賽結果（比賽結束畫面） */
-  result?: 'win' | 'loss' | 'draw' | null
-  /** 對戰時間（秒，賽後總結畫面） */
-  duration?: number | null
   /** 預選畫面：自己的職責（英雄格只有那區亮著） */
   myRole: Role | null
   /** 預選畫面：隊友的偏好英雄（第一個是自己） */
@@ -178,16 +173,9 @@ export function useAutoTier(page: string, toTier: (low: string) => string, apply
   return match
 }
 
-let recording = false
-
 /** 桌面版一開就啟動辨識（不管停在哪一頁，按 Tab 都會辨識；結果到陣容推薦頁再填入） */
 export function bootVision() {
   if (!isDesktop) return
-  // 對戰紀錄：每次辨識結果更新就寫進這場的紀錄（不管停在哪一頁）。改設定也會再呼叫這裡，只訂閱一次
-  if (!recording) {
-    recording = true
-    onVisionMatch(recordMatch)
-  }
   Promise.all([loadMeta(), loadRelations().catch(() => null)]).then(([meta, rel]) => configure(meta, rel, getVisionSettings()), () => {})
 }
 

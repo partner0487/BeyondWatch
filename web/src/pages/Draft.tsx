@@ -529,9 +529,9 @@ export default function Draft() {
         </label>
         <div className="field">
           <span id="my-role">{tr('我要玩', 'I play')}</span>
-          <div className="seg" role="radiogroup" aria-labelledby="my-role">
+          <div className="seg my-role" role="radiogroup" aria-labelledby="my-role">
             {(['auto', ...ROLE_ORDER] as MyRole[]).map((r) => (
-              <button key={r} role="radio" aria-checked={myRole === r} onClick={() => setMyRole(r)}>
+              <button key={r} role="radio" aria-checked={myRole === r} onClick={() => setMyRole(r)} className={r === 'auto' ? undefined : `role-${r}`}>
                 {r !== 'auto' && <RoleIcon role={r} size={15} />}
                 {r === 'auto' ? tr('不限', 'Any') : ROLE_LABEL[r]}
               </button>

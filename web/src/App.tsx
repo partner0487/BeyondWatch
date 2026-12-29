@@ -10,7 +10,6 @@ import Bans from './pages/Bans.tsx'
 import Draft from './pages/Draft.tsx'
 import Hero from './pages/Hero.tsx'
 import Heroes from './pages/Heroes.tsx'
-import History from './pages/History.tsx'
 import Landing from './pages/Landing.tsx'
 import Player from './pages/Player.tsx'
 
@@ -31,7 +30,6 @@ export default function App() {
           <Route path="bans" element={<Bans />} />
           <Route path="player" element={<Player />} />
           <Route path="player/:id" element={<Player />} />
-          <Route path="history" element={<History />} />
         </Route>
       </Routes>
     </BrowserRouter>
