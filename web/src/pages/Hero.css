@@ -165,10 +165,12 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 .hp-rel li.open .hp-rel-btn { background: rgb(var(--fg-rgb) / 0.05); }
 .hp-rel-name { flex: 1; font-size: 1.02rem; font-weight: 600; }
 .hp-rel-s {
-  flex: none; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
-  color: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
+  flex: none; padding: 0.1rem 0.55rem; border-radius: 5px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; line-height: 1.5;
+  color: var(--c);
 }
-.hp-rel-s.s2 { background: color-mix(in srgb, var(--c) 18%, transparent); }
+/* 強的一級：實心底＋深色字，清楚好讀；弱的一級只有顏色字 */
+.hp-rel-s.s2 { background: var(--c); color: #0d111b; }
+html[data-theme='light'] .hp-rel-s.s2 { color: #fff; }
 .hp-rel.good { --c: var(--good); }
 .hp-rel.bad { --c: var(--bad); }
 .hp-rel.syn { --c: var(--accent); }
