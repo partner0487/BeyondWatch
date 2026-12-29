@@ -99,7 +99,9 @@ export type Perks = { updatedAt: string; source: string; heroes: Record<string, 
 export const loadPerks = () => localized<Perks>('perks.json')
 
 /** 英雄技能（官網，scraper/abilities.ts）；icon 是白色剪影、透明背景，要放在深色底上 */
-export type Ability = { name: string; desc: string; icon: string; ult?: true }
+/** key：預設按鍵；cd：冷卻秒數（兩者來自社群 Wiki，可能沒有） */
+export type AbilityKey = 'primary' | 'secondary' | 'ability1' | 'ability2' | 'ultimate' | 'jump' | 'crouch' | 'melee' | 'passive'
+export type Ability = { name: string; desc: string; icon: string; ult?: true; key?: AbilityKey; cd?: number }
 export type Abilities = { updatedAt: string; source: string; heroes: Record<string, Ability[]> }
 export const loadAbilities = () => localized<Abilities>('abilities.json')
 export const perkIcon = (id: string) => `https://owperks.com/perks-icons/${id}.webp`

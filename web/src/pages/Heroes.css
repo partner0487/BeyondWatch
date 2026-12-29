@@ -195,6 +195,23 @@
 .ability-icon.on { opacity: 1; box-shadow: 0 0 0 2px var(--hero, var(--accent)); }
 .ability-icon.is-ult.on { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 2px var(--hero, var(--accent)); }
 .ability-icon img { width: 28px; height: 28px; object-fit: contain; pointer-events: none; }
+.ability-icon { position: relative; }
+/* 角落的按鍵短標 */
+.ability-key {
+  position: absolute;
+  right: -3px;
+  bottom: -4px;
+  padding: 0 0.22rem;
+  border-radius: 4px;
+  background: #11141b;
+  color: #e9ecf2;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.35;
+  pointer-events: none;
+}
+.ability-meta { color: var(--muted); font-size: 0.74rem; font-weight: 400; }
 .ability-info { min-height: 2.6rem; }
 .ability-name { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; font-weight: 600; }
 .ult-tag {

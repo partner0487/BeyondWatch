@@ -57,6 +57,7 @@
 | 威能投票 | [OWPerks](https://owperks.com/zh-TW) | 每天 |
 | 英雄改動 | [暴雪官方更新說明](https://overwatch.blizzard.com/zh-tw/news/patch-notes/) | 每 6 小時 |
 | 英雄技能、大招圖示 | [暴雪官方英雄介紹](https://overwatch.blizzard.com/zh-tw/heroes/)（技能經 OverFast API） | 每天 |
+| 技能預設按鍵、冷卻時間 | 社群整理的公開資料（英文，改版後可能晚幾天更新） | 每天 |
 | 玩家常玩英雄、牌位 | [OverFast API](https://github.com/TeKrop/overfast-api)（讀暴雪官網的公開生涯資料） | 登入時、之後每 15 分鐘 |
 
 - GitHub Actions 每天台灣 04:00 更新，輸出到 `web/public/data/`，有變動才 commit
