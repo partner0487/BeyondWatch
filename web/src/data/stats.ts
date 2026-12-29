@@ -97,6 +97,11 @@ export type Perk = { id: string; name: string; desc: string; pct: number }
 export type HeroPerks = { minor: Perk[]; major: Perk[] }
 export type Perks = { updatedAt: string; source: string; heroes: Record<string, HeroPerks> }
 export const loadPerks = () => localized<Perks>('perks.json')
+
+/** 英雄技能（官網，scraper/abilities.ts）；icon 是白色剪影、透明背景，要放在深色底上 */
+export type Ability = { name: string; desc: string; icon: string; ult?: true }
+export type Abilities = { updatedAt: string; source: string; heroes: Record<string, Ability[]> }
+export const loadAbilities = () => localized<Abilities>('abilities.json')
 export const perkIcon = (id: string) => `https://owperks.com/perks-icons/${id}.webp`
 
 /** Overpicker 的克制、配合、地圖分數與英雄分級（scraper/overpicker.ts 每天產生） */

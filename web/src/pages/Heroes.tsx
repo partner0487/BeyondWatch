@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL, tierForLowest } from '../data/labels.ts'
 import { RankRange } from '../components/RankRange.tsx'
 import { useAutoTier } from '../lib/vision.ts'
-import { loadMeta, loadOverpicker, loadPatches, loadPerks, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Patches, type Perks, type Query, type Tier } from '../data/stats.ts'
+import { loadAbilities, loadMeta, loadOverpicker, loadPatches, loadPerks, loadStats, type Abilities, type Hero, type HeroStat, type Meta, type Overpicker, type Patches, type Perks, type Query, type Tier } from '../data/stats.ts'
 import PatchChanges, { ChangeEntries } from '../components/PatchChanges.tsx'
 import { heroChanges, VERDICT_LABEL, type PatchMode } from '../lib/patches.ts'
 import PerkPicks from '../components/PerkPicks.tsx'
@@ -52,6 +52,7 @@ export default function Heroes() {
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [perks, setPerks] = useState<Perks | null>(null)
+  const [abilities, setAbilities] = useState<Abilities | null>(null)
   const [patches, setPatches] = useState<Patches | null>(null)
   /** 點開看威能的英雄 */
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
@@ -107,6 +108,7 @@ export default function Heroes() {
     loadOverpicker().then(setOp, () => {})
     // 威能也是附加資訊：讀不到就不能點開
     loadPerks().then(setPerks, () => {})
+    loadAbilities().then(setAbilities, () => {})
     // 這個版本的改動：讀不到就不顯示「改動」
     loadPatches().then(setPatches, () => {})
   }, [])
@@ -197,7 +199,7 @@ export default function Heroes() {
             {t('官方統計的勝率、選用率、禁用率', 'Official win, pick and ban rates')}
             {perks && (
               <>
-                {t('；點英雄看推薦威能（', '; click a hero for recommended perks (')}
+                {t('；點英雄看技能和推薦威能（', '; click a hero for abilities and recommended perks (')}
                 <a href={t('https://owperks.com/zh-TW', 'https://owperks.com/en')} target="_blank" rel="noreferrer">
                   OWPerks
                 </a>
@@ -370,7 +372,8 @@ export default function Heroes() {
               {rows.map((r, i) => {
                 const hp = perks?.heroes[r.hero.id]
                 const hc = changedBy.get(r.hero.id)
-                const can = Boolean(hp || hc)
+                const ha = abilities?.heroes[r.hero.id]
+                const can = Boolean(hp || hc || ha?.length)
                 const open = can && opened.has(r.hero.id)
                 const onKey = (e: KeyboardEvent) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -391,11 +394,7 @@ export default function Heroes() {
                     can
                       ? open
                         ? t('收合', 'Collapse')
-                        : hp && hc
-                          ? t('點開看推薦威能和改動', 'Show perks and changes')
-                          : hp
-                            ? t('點開看推薦威能', 'Show perks')
-                            : t('點開看改動', 'Show changes')
+                        : t('點開看技能、推薦威能和改動', 'Show abilities, perks and changes')
                       : undefined
                   }
                 >
@@ -440,8 +439,29 @@ export default function Heroes() {
                 {open && (
                   <tr className="perk-tr" style={{ '--hero': r.hero.color } as CSSProperties}>
                     <td colSpan={4 + (tiers ? 1 : 0) + (isComp ? 1 : 0)}>
+                      {ha && ha.length > 0 && (
+                        <div className="perk-panel row-abilities">
+                          <span className="perk-panel-title">{t('技能', 'Abilities')}</span>
+                          <ul className="ability-list">
+                            {ha.map((a) => (
+                              <li key={a.name} className={a.ult ? 'is-ult' : undefined}>
+                                <span className="ability-icon">
+                                  <img src={a.icon} alt="" loading="lazy" />
+                                </span>
+                                <div>
+                                  <span className="ability-name">
+                                    {a.name}
+                                    {a.ult && <span className="ult-tag">{t('大招', 'Ultimate')}</span>}
+                                  </span>
+                                  <p>{a.desc}</p>
+                                </div>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                       {hp && (
-                        <div className="perk-panel">
+                        <div className={`perk-panel${ha?.length ? ' row-next' : ''}`}>
                           <span className="perk-panel-title">
                             {t('推薦威能', 'Recommended perks')} <em>{t('OWPerks 社群投票', 'OWPerks community votes')}</em>
                           </span>
