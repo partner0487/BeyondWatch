@@ -439,6 +439,7 @@ export default function Heroes() {
                 {open && (
                   <tr className="perk-tr" style={{ '--hero': r.hero.color } as CSSProperties}>
                     <td colSpan={4 + (tiers ? 1 : 0) + (isComp ? 1 : 0)}>
+                      <div className="hero-detail">
                       {ha && ha.length > 0 && (
                         <div className="perk-panel row-abilities">
                           <span className="perk-panel-title">{t('技能', 'Abilities')}</span>
@@ -461,7 +462,7 @@ export default function Heroes() {
                         </div>
                       )}
                       {hp && (
-                        <div className={`perk-panel${ha?.length ? ' row-next' : ''}`}>
+                        <div className="perk-panel row-perks">
                           <span className="perk-panel-title">
                             {t('推薦威能', 'Recommended perks')} <em>{t('OWPerks 社群投票', 'OWPerks community votes')}</em>
                           </span>
@@ -477,6 +478,7 @@ export default function Heroes() {
                           <ChangeEntries h={hc} />
                         </div>
                       )}
+                      </div>
                     </td>
                   </tr>
                 )}
