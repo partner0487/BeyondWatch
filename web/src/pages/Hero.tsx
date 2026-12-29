@@ -284,8 +284,9 @@ export default function Hero() {
       </div>
 
       {idx && (
-        <Box id="counters" title={t('克制與配合', 'Counters & synergy')} note={t('資料來自 Overpicker；點英雄看他的頁面', 'From Overpicker; click a hero to open their page')}>
-          <div className="hp-rels">
+        <Box id="counters" title={t('克制與配合', 'Counters & synergy')} note={t('資料來自 Overpicker；點一下看原因，點頭像進那位英雄的頁面', 'From Overpicker; click for the reason, click the portrait to open that hero')}>
+          {/* 換英雄時重設展開狀態 */}
+          <div className="hp-rels" key={id}>
             <RelList title={t('克制', 'Counters')} hint={t(`對面有這些英雄時，適合選${hero.name}`, `Pick ${hero.name} into these`)} list={beats} search={search} tone="good" />
             <RelList title={t('被克制', 'Countered by')} hint={t(`對面有這些英雄時，玩${hero.name}要小心`, `Be careful on ${hero.name} into these`)} list={beatenBy} search={search} tone="bad" />
             <RelList title={t('搭配', 'Synergy')} hint={t(`隊友有這些英雄時，跟${hero.name}配合好`, `Teammates that work well with ${hero.name}`)} list={synergy} search={search} tone="syn" />
@@ -354,6 +355,14 @@ const STRENGTH: Record<string, [string, string]> = {
 }
 
 function RelList({ title, hint, list, search, tone }: { title: string; hint: string; list: { hero: HeroT; s: number; reason: string | null }[]; search: string; tone: string }) {
+  /** 展開看原因的英雄 */
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
+  const toggle = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
   return (
     <div className={`hp-rel ${tone}`}>
       <span className="hp-sub">{title}</span>
@@ -362,16 +371,24 @@ function RelList({ title, hint, list, search, tone }: { title: string; hint: str
         <p className="muted">—</p>
       ) : (
         <ul>
-          {list.map(({ hero, s, reason }) => (
-            <li key={hero.id}>
-              <Link to={`/heroes/${hero.id}${search}`}>
-                <img src={hero.portrait} alt="" width="34" height="34" loading="lazy" />
-                <span className="hp-rel-name">{hero.name}</span>
-                <span className={`hp-rel-s s${Math.min(2, s)}`}>{STRENGTH[tone][Math.min(2, s) - 1]}</span>
-              </Link>
-              {reason && <p>{reason}</p>}
-            </li>
-          ))}
+          {list.map(({ hero, s, reason }) => {
+            const shown = open.has(hero.id)
+            return (
+              <li key={hero.id} className={shown ? 'open' : undefined}>
+                <div className="hp-rel-row">
+                  <Link to={`/heroes/${hero.id}${search}`} className="hp-rel-face" title={t(`看${hero.name}的英雄頁`, `Open ${hero.name}`)}>
+                    <img src={hero.portrait} alt={hero.name} width="40" height="40" loading="lazy" />
+                  </Link>
+                  <button type="button" className="hp-rel-btn" onClick={() => toggle(hero.id)} aria-expanded={shown} disabled={!reason}>
+                    <span className="hp-rel-name">{hero.name}</span>
+                    <span className={`hp-rel-s s${Math.min(2, s)}`}>{STRENGTH[tone][Math.min(2, s) - 1]}</span>
+                    <span className="hp-rel-chev" aria-hidden="true">{reason ? (shown ? '▾' : '▸') : ''}</span>
+                  </button>
+                </div>
+                {reason && shown && <p>{reason}</p>}
+              </li>
+            )
+          })}
         </ul>
       )}
     </div>
