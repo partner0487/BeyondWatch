@@ -54,7 +54,9 @@ export default function Hero() {
   const [patches, setPatches] = useState<Patches | null>(null)
   const [data, setData] = useState<{ key: string; v: Loaded } | null>(null)
   /** 地圖勝率要看的模式；all = 全部 */
-  const [mapMode, setMapMode] = useState('all')
+  // 地圖篩選記住是哪位英雄的：換英雄就回到「全部」
+  const [mapSel, setMapSel] = useState({ id, mode: 'all' })
+  const mapMode = mapSel.id === id ? mapSel.mode : 'all'
 
   useEffect(() => {
     loadMeta().then(setMeta, () => {})
@@ -64,6 +66,11 @@ export default function Hero() {
     loadAbilities().then(setAbilities, () => {})
     loadPatches().then(setPatches, () => {})
   }, [])
+
+  // 從克制區點頭像換到別的英雄：回到新英雄頁最上面（同一個頁面元件，瀏覽器不會自己捲回去）
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [id])
 
   const key = `${id}|${input}|${region}`
   useEffect(() => {
@@ -224,7 +231,7 @@ export default function Hero() {
 
       {ha && ha.length > 0 && (
         <Box id="abilities" title={t('技能', 'Abilities')} className="row-abilities">
-          <AbilityTabs list={ha} />
+          <AbilityTabs key={id} list={ha} />
         </Box>
       )}
 
@@ -245,7 +252,7 @@ export default function Hero() {
             </>
           }
         >
-          <PerkPicks perks={hp} />
+          <PerkPicks key={id} perks={hp} />
         </Box>
       )}
 
@@ -286,7 +293,7 @@ export default function Hero() {
             <>
               <div className="hp-mode-filter" role="radiogroup" aria-label={t('地圖模式', 'Map mode')}>
                 {['all', ...mapModes].map((m) => (
-                  <button key={m} type="button" role="radio" aria-checked={mapMode === m} onClick={() => setMapMode(m)}>
+                  <button key={m} type="button" role="radio" aria-checked={mapMode === m} onClick={() => setMapSel({ id, mode: m })}>
                     {m !== 'all' && <ModeIcon mode={m} />}
                     {m === 'all' ? t('全部', 'All') : (MAP_MODE_LABEL[m] ?? m)}
                   </button>
