@@ -277,9 +277,9 @@ export default function Hero() {
       {idx && (
         <Box id="counters" title={t('克制與配合', 'Counters & synergy')} note={t('資料來自 Overpicker；點英雄看他的頁面', 'From Overpicker; click a hero to open their page')}>
           <div className="hp-rels">
-            <RelList title={t(`${hero.name}克制的英雄`, `${hero.name} is strong against`)} hint={t(`對面有這些英雄時，適合選${hero.name}`, `Pick ${hero.name} into these`)} list={beats} search={search} tone="good" />
-            <RelList title={t(`克制${hero.name}的英雄`, `Strong against ${hero.name}`)} hint={t(`對面有這些英雄時，玩${hero.name}要小心`, `Be careful on ${hero.name} into these`)} list={beatenBy} search={search} tone="bad" />
-            <RelList title={t('好搭檔', 'Good teammates')} hint={t(`隊友有這些英雄時，跟${hero.name}配合好`, `Teammates that work well with ${hero.name}`)} list={synergy} search={search} tone="syn" />
+            <RelList title={t('克制', 'Counters')} hint={t(`對面有這些英雄時，適合選${hero.name}`, `Pick ${hero.name} into these`)} list={beats} search={search} tone="good" />
+            <RelList title={t('被克制', 'Countered by')} hint={t(`對面有這些英雄時，玩${hero.name}要小心`, `Be careful on ${hero.name} into these`)} list={beatenBy} search={search} tone="bad" />
+            <RelList title={t('搭配', 'Synergy')} hint={t(`隊友有這些英雄時，跟${hero.name}配合好`, `Teammates that work well with ${hero.name}`)} list={synergy} search={search} tone="syn" />
           </div>
         </Box>
       )}
