@@ -41,6 +41,12 @@ const UP = /(提高|增加|提升|延長|加快|加大|擴大|上升|增為|增�
 const DOWN = /(降低|減少|縮短|下降|減慢|縮小|減為|減至|降至|降為|reduce[sd]?|decrease[sd]?|lower(?:s|ed)?|shorten(?:s|ed)?)/i
 /** 數值越小越好的：冷卻、施放時間、擴散、所需時間或次數、自己受到的傷害… */
 const LOW_GOOD = /(冷卻|cooldown|施放時間|cast time|擴散(?!治療)|spread|恢復時間|recovery|充能時間|charge time|裝填時間|reload time|延遲|delay|準備時間|wind-?up|鎖定時間|lock[- ]?on|所需|需要|required|time to|shots to|hits to|自身|self|受到的傷害|damage taken|消耗|cost|易傷|vulnerab)/i
+/** 多了使用限制 */
+const ONLY = /(現在只有|只有.{1,12}才(能|會)|需要.{1,8}(才能|來造成)|現在僅|僅能|now only|only (when|while|if)\b)/i
+/** 「不再」後面接的是壞處：拿掉就有利 */
+const NO_LONGER_BAD = /(受到|被|中斷|打斷|自身|自己|消耗|interrupt|take[sn]?\b|taking|self|cost)/i
+/** 「不再」後面接的是好處：拿掉就不利 */
+const NO_LONGER_GOOD = /(重置|縮短|減少|降低|提供|給予|造成|回復|治療|穿透|爆擊|免疫|reset|reduce|grant|provide|deal|heal|pierc|crit|immun)/i
 /** 上面那些字出現了但其實越大越好：「冷卻時間的縮短幅度」「冷卻縮減的比率」「擴散恢復速率」 */
 const HIGH_GOOD = /((縮短|縮減|減少|降低)的?(幅度|量|比率|比例))|reduction|速率|\brate\b/i
 
@@ -51,8 +57,16 @@ const HIGH_GOOD = /((縮短|縮減|減少|降低)的?(幅度|量|比率|比例))
  */
 export function itemDir(t: string): -1 | 0 | 1 {
   if (t in PATCH_OVERRIDES.items) return PATCH_OVERRIDES.items[t]
-  // 「不再…」「no longer」：拿掉某個效果，好壞要看是什麼，不猜
-  if (/不再|no longer/i.test(t)) return 0
+  // 「現在只有…才能」「now only」：多了限制，不利
+  if (ONLY.test(t)) return -1
+  // 「不再…」「no longer」：拿掉的是壞處（受到傷害、被打斷…）就有利，拿掉的是好處（重置、縮短冷卻、提供、造成…）就不利，其他不猜
+  const no = t.match(/不再(.*)|no longer(.*)/i)
+  if (no) {
+    const rest = no[1] ?? no[2] ?? ''
+    if (NO_LONGER_BAD.test(rest)) return 1
+    if (NO_LONGER_GOOD.test(rest)) return -1
+    return 0
+  }
   const from = t.search(/從|由|\bfrom\b/i)
   const head = from >= 0 ? t.slice(0, from) : t
   // 中文的方向字在「從」後面（「延長的時間從 0.5 秒縮短至 0.4 秒」看「縮短」）；英文在 from 前面
