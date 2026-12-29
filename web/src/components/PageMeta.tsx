@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
+import { loadMeta } from '../data/stats.ts'
 import { isEn, t } from '../lib/i18n.ts'
 
 const SITE = 'https://beyond-watch.vercel.app'
@@ -66,27 +67,57 @@ function setMeta(attr: 'name' | 'property', key: string, content: string) {
   el.content = content
 }
 
+/** 英雄個別頁 /heroes/:id 的標題與說明 */
+function heroPage(name: string) {
+  return {
+    title: t(`${name} 勝率、克制、技能與威能｜${BRAND}`, `${name} Win Rate, Counters, Abilities & Perks | ${BRAND}`),
+    description: t(
+      `鬥陣特攻 ${name} 的各牌位勝率、選用率、禁用率，擅長地圖，克制與被克制的英雄、好搭檔，技能說明、推薦威能與這個版本的改動。`,
+      `Overwatch ${name}: win, pick and ban rates by rank, best maps, who ${name} counters and is countered by, good teammates, abilities, recommended perks and this season's changes.`,
+    ),
+  }
+}
+
+function apply(page: { title: string; description: string }, path: string) {
+  document.title = page.title
+  setMeta('name', 'description', page.description)
+  setMeta('property', 'og:locale', isEn ? 'en_US' : 'zh_TW')
+  setMeta('property', 'og:title', page.title)
+  setMeta('property', 'og:description', page.description)
+  setMeta('property', 'og:url', SITE + path)
+  setMeta('name', 'twitter:title', page.title)
+  setMeta('name', 'twitter:description', page.description)
+  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'canonical'
+    document.head.appendChild(link)
+  }
+  link.href = SITE + path
+}
+
 /** 換頁時更新 <title>、description、canonical 與 Open Graph */
 export default function PageMeta() {
   const { pathname } = useLocation()
   useEffect(() => {
-    const base = pathname.startsWith('/player') ? '/player' : pathname.replace(/\/+$/, '') || '/'
-    const page = PAGES[base] ?? PAGES['/']
-    document.title = page.title
-    setMeta('name', 'description', page.description)
-    setMeta('property', 'og:locale', isEn ? 'en_US' : 'zh_TW')
-    setMeta('property', 'og:title', page.title)
-    setMeta('property', 'og:description', page.description)
-    setMeta('property', 'og:url', SITE + (base === '/' ? '/' : base))
-    setMeta('name', 'twitter:title', page.title)
-    setMeta('name', 'twitter:description', page.description)
-    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-    if (!link) {
-      link = document.createElement('link')
-      link.rel = 'canonical'
-      document.head.appendChild(link)
+    const hero = /^\/heroes\/([a-z0-9-]+)\/?$/.exec(pathname)?.[1]
+    if (hero) {
+      let alive = true
+      const path = `/heroes/${hero}`
+      apply(PAGES['/heroes'], path)
+      loadMeta().then(
+        (m) => {
+          const h = m.heroes.find((x) => x.id === hero)
+          if (alive && h) apply(heroPage(h.name), path)
+        },
+        () => {},
+      )
+      return () => {
+        alive = false
+      }
     }
-    link.href = SITE + (base === '/' ? '/' : base)
+    const base = pathname.startsWith('/player') ? '/player' : pathname.replace(/\/+$/, '') || '/'
+    apply(PAGES[base] ?? PAGES['/'], base === '/' ? '/' : base)
   }, [pathname])
   return null
 }

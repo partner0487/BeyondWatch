@@ -8,6 +8,7 @@ import VisionNav from './components/VisionNav.tsx'
 import { isDesktop } from './lib/desktop.ts'
 import Bans from './pages/Bans.tsx'
 import Draft from './pages/Draft.tsx'
+import Hero from './pages/Hero.tsx'
 import Heroes from './pages/Heroes.tsx'
 import Landing from './pages/Landing.tsx'
 import Player from './pages/Player.tsx'
@@ -24,6 +25,7 @@ export default function App() {
         <Route index element={<Landing />} />
         <Route element={<Layout />}>
           <Route path="heroes" element={<Heroes />} />
+          <Route path="heroes/:id" element={<Hero />} />
           <Route path="draft" element={isDesktop ? null : <Draft />} />
           <Route path="bans" element={<Bans />} />
           <Route path="player" element={<Player />} />

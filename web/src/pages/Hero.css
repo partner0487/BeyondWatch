@@ -1,0 +1,74 @@
+/* 英雄個別頁 /heroes/:id */
+.hero-page { display: grid; gap: 1rem; padding-bottom: 2rem; }
+.hero-page .perk-panel { margin-left: 0; max-width: none; padding: 0.8rem 1rem; gap: 0.6rem; }
+.hero-page .perk-panel-title { font-size: 0.9rem; }
+
+.hp-back { justify-self: start; color: var(--muted); font-size: 0.85rem; text-decoration: none; }
+.hp-back:hover { color: var(--text); }
+
+.hp-head { display: flex; align-items: center; gap: 1rem; }
+.hp-portrait {
+  width: 96px; height: 96px; border-radius: 12px; object-fit: cover;
+  background: var(--sunken); box-shadow: 0 0 0 3px var(--hero, var(--accent));
+}
+.hp-title { display: grid; gap: 0.35rem; }
+.hp-title h1 { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin: 0; font-size: 1.9rem; line-height: 1.1; }
+.hp-title h1 .tier-badge { font-size: 0.9rem; }
+.hp-title h1 .changed-badge { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
+.hp-title .sub { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+
+.hp-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.hp-card {
+  display: grid; gap: 0.15rem; padding: 0.7rem 0.9rem; border-radius: 8px;
+  background: var(--sunken); border-top: 3px solid var(--line);
+}
+.hp-card.good { border-top-color: var(--good); }
+.hp-card.bad { border-top-color: var(--bad); }
+.hp-card-label { font-size: 0.78rem; color: var(--muted); }
+.hp-card strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.hp-card.good strong { color: var(--good); }
+.hp-card.bad strong { color: var(--bad); }
+.hp-card-sub { font-size: 0.75rem; color: var(--muted); }
+
+.hp-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.hp-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.hp-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.75rem; padding: 0 0.4rem 0.3rem; }
+.hp-table td { padding: 0.28rem 0.4rem; border-top: 1px solid var(--line); }
+.hp-rank { display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+
+.hp-sub { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.3rem; }
+.hp-maps { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.hp-map-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.85rem; }
+.hp-map-list li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.25rem 0; border-top: 1px solid var(--line); }
+.hp-map-list em { margin-left: 0.35rem; font-style: normal; font-size: 0.72rem; color: var(--muted); }
+.hp-map-list .good { color: var(--good); font-variant-numeric: tabular-nums; }
+.hp-map-list .bad { color: var(--bad); font-variant-numeric: tabular-nums; }
+
+.hp-rels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.hp-rel .hp-sub { font-weight: 600; font-size: 0.8rem; }
+.hp-rel.good .hp-sub { color: var(--good); }
+.hp-rel.bad .hp-sub { color: var(--bad); }
+.hp-rel.syn .hp-sub { color: var(--accent); }
+.hp-rel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.hp-rel li { display: grid; gap: 0.15rem; }
+.hp-rel a { display: flex; align-items: center; gap: 0.5rem; color: inherit; text-decoration: none; border-radius: 6px; padding: 0.15rem; }
+.hp-rel a:hover { background: rgb(var(--fg-rgb) / 0.06); }
+.hp-rel img { width: 32px; height: 32px; border-radius: 6px; object-fit: cover; }
+.hp-rel-name { flex: 1; font-size: 0.88rem; }
+.hp-rel-s { font-size: 0.55rem; letter-spacing: 1px; opacity: 0.8; }
+.hp-rel.good .hp-rel-s { color: var(--good); }
+.hp-rel.bad .hp-rel-s { color: var(--bad); }
+.hp-rel.syn .hp-rel-s { color: var(--accent); }
+.hp-rel li p { margin: 0 0 0 2.6rem; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+
+.hp-note { font-size: 0.75rem; }
+
+@media (max-width: 900px) {
+  .hp-grid, .hp-rels { grid-template-columns: 1fr; }
+  .hp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .hp-portrait { width: 64px; height: 64px; }
+  .hp-title h1 { font-size: 1.4rem; }
+  .hp-maps { grid-template-columns: 1fr; }
+}

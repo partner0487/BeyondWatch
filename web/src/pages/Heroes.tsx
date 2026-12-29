@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL, tierForLowest } from '../data/labels.ts'
 import { RankRange } from '../components/RankRange.tsx'
 import { useAutoTier } from '../lib/vision.ts'
@@ -9,6 +9,7 @@ import { heroChanges, VERDICT_LABEL, type PatchMode } from '../lib/patches.ts'
 import PerkPicks from '../components/PerkPicks.tsx'
 import AbilityTabs from '../components/AbilityTabs.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
+import { Bar, Seg, WinBar } from '../components/StatBars.tsx'
 import './Heroes.css'
 import { isEn, LANG, t } from '../lib/i18n.ts'
 
@@ -441,6 +442,9 @@ export default function Heroes() {
                   <tr className="perk-tr" style={{ '--hero': r.hero.color } as CSSProperties}>
                     <td colSpan={4 + (tiers ? 1 : 0) + (isComp ? 1 : 0)}>
                       <div className="hero-detail">
+                      <Link className="hero-page-link" to={`/heroes/${r.hero.id}`}>
+                        {t(`${r.hero.name} 完整英雄頁：各牌位、地圖、克制 →`, `${r.hero.name} hero page: ranks, maps, counters →`)}
+                      </Link>
                       {ha && ha.length > 0 && (
                         <div className="perk-panel row-abilities">
                           <span className="perk-panel-title">{t('技能', 'Abilities')}</span>
@@ -477,58 +481,5 @@ export default function Heroes() {
         </div>
       )}
     </section>
-  )
-}
-
-function Seg({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string
-  value: string
-  options: Record<string, string>
-  onChange: (v: string) => void
-}) {
-  return (
-    <div className="field">
-      <span id={`seg-${label}`}>{label}</span>
-      <div className="seg" role="radiogroup" aria-labelledby={`seg-${label}`}>
-        {Object.entries(options).map(([k, v]) => (
-          <button key={k} role="radio" aria-checked={value === k} onClick={() => onChange(k)}>
-            {v}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-const fmt = (v: number | null) => (v == null ? '—' : `${v.toFixed(1)}%`)
-
-/** 勝率：以 50% 為中心往左（低）或往右（高）長，±8% 畫滿 */
-function WinBar({ v }: { v: number | null }) {
-  const diff = v == null ? 0 : v - 50
-  const w = Math.min(Math.abs(diff) / 8, 1) * 50
-  const tone = v == null ? '' : diff >= 2 ? 'good' : diff <= -2 ? 'bad' : 'even'
-  return (
-    <div className={`metric win ${tone}`}>
-      <span className="val">{fmt(v)}</span>
-      <span className="track diverge">
-        <i style={diff >= 0 ? { left: '50%', width: `${w}%` } : { right: '50%', width: `${w}%` }} />
-      </span>
-    </div>
-  )
-}
-
-function Bar({ v, max, kind }: { v: number | null; max: number; kind: string }) {
-  return (
-    <div className={`metric ${kind}`}>
-      <span className="val">{fmt(v)}</span>
-      <span className="track">
-        <i style={{ width: `${((v ?? 0) / max) * 100}%` }} />
-      </span>
-    </div>
   )
 }
