@@ -177,13 +177,21 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 .hp-rel-s.s2 { background: var(--c); color: #0d111b; }
 html[data-theme='light'] .hp-rel-s.s2 { color: #fff; }
 .hp-rel { container-type: inline-size; }
-/* 英文的強度字比較長：欄位窄時把強度標籤放到名字下面，名字才有空間 */
-@container (max-width: 24rem) {
+/* 欄位放不下「名字＋強度標籤」一行時，把標籤整個移到名字下面（不讓名字或標籤從中間斷開）。
+   切換點是全部英雄頁量出來最寬的一列再留一點空間：中文約 17.4rem、英文約 23.75rem。
+   沒底色的弱一級標籤拿掉左內距，跟名字切齊。 */
+@container (max-width: 18rem) {
+  html:not(:lang(en)) .hp-rel-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.4rem; row-gap: 0.15rem; }
+  html:not(:lang(en)) .hp-rel-name { grid-column: 1; }
+  html:not(:lang(en)) .hp-rel-s { grid-column: 1; grid-row: 2; justify-self: start; padding: 0.05rem 0.45rem; font-size: 0.8rem; }
+  html:not(:lang(en)) .hp-rel-chev { grid-column: 2; grid-row: 1 / 3; }
+  html:not(:lang(en)) .hp-rel-s:not(.s2) { padding-left: 0; }
+}
+@container (max-width: 24.5rem) {
   html:lang(en) .hp-rel-btn { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.4rem; row-gap: 0.15rem; }
   html:lang(en) .hp-rel-name { grid-column: 1; }
   html:lang(en) .hp-rel-s { grid-column: 1; grid-row: 2; justify-self: start; padding: 0.05rem 0.45rem; font-size: 0.8rem; }
   html:lang(en) .hp-rel-chev { grid-column: 2; grid-row: 1 / 3; }
-  /* 沒有底色的弱一級標籤：拿掉左內距，跟名字切齊 */
   html:lang(en) .hp-rel-s:not(.s2) { padding-left: 0; }
 }
 .hp-rel.good { --c: var(--good); }
