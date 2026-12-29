@@ -30,6 +30,7 @@
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
 .stats-table { width: 100%; border-collapse: collapse; min-width: 640px; }
 .stats-table th {
+  white-space: nowrap;
   position: sticky;
   top: 0;
   padding: 0.7rem 1rem;
@@ -52,6 +53,13 @@
 
 .col-rank { width: 3rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: center !important; }
 .col-num { width: 22%; }
+/* 中等寬度：數字欄不固定比例，讓英雄欄夠寬；長條至少留一段看得見 */
+@media (max-width: 1100px) { .col-num { width: auto; } }
+@media (min-width: 761px) { .metric .track { min-width: 36px; } }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .stats-table th, .stats-table td { padding-left: 0.6rem; padding-right: 0.6rem; }
+  .metric { grid-template-columns: 3.6rem 1fr; gap: 0.5rem; }
+}
 .col-tier { width: 72px; text-align: center; }
 .stats-table th.col-tier button { justify-content: center; width: 100%; }
 .tier-badge {
@@ -79,9 +87,10 @@
   background: color-mix(in srgb, var(--hero) 35%, var(--bg));
   box-shadow: inset 0 0 0 1px rgb(var(--fg-rgb) / 0.08);
 }
-.hero-cell strong { display: block; font-weight: 500; }
-.hero-cell .sub { font-size: 0.75rem; color: var(--muted); }
-.hero-cell .sub em { font-style: normal; opacity: 0.7; }
+.hero-cell strong { display: block; font-weight: 500; white-space: nowrap; }
+.hero-cell .sub { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.hero-cell .sub em { font-style: normal; }
+.changed-badge.badge-sub { display: none; }
 .hero-cell .sub .role-svg { color: var(--role); margin-right: 0.25rem; vertical-align: -0.15em; }
 
 /* 數值＋長條 */
@@ -106,14 +115,19 @@
   .field select { min-width: 0; width: 100%; }
   .field:has(select) { flex: 1 1 40%; }
   .search { width: 100%; }
+}
+/* 表格的手機排列：760px 以下數值和長條上下疊、收起名次欄，才放得下 */
+@media (max-width: 760px) {
   .stats-table { min-width: 0; }
-  .stats-table th, .stats-table td { padding: 0.5rem 0.4rem; }
-  .col-rank { width: 1.8rem; }
+  .stats-table th, .stats-table td { padding: 0.5rem 0.3rem; }
+  .col-rank { display: none; }
+  .changed-badge.badge-name { display: none; }
+  .changed-badge.badge-sub { display: inline; margin-left: 0.35rem; }
   .col-num { width: auto; }
   .col-tier { width: 40px; padding-left: 2px !important; padding-right: 2px !important; }
   .tier-badge { width: 24px; height: 24px; font-size: 13px; border-radius: 6px; }
-  .hero-cell { gap: 0.5rem; }
-  .hero-cell img { width: 36px; height: 36px; }
+  .hero-cell { gap: 0.45rem; }
+  .hero-cell img { width: 34px; height: 34px; }
   .hero-cell .sub em { display: none; }
   .metric { grid-template-columns: 1fr; gap: 0.25rem; }
   .metric .val { text-align: left; font-size: 0.9rem; }

@@ -374,14 +374,21 @@ export default function Heroes() {
                         <strong>
                           <Link to={to} onClick={(e) => e.stopPropagation()}>{r.hero.name}</Link>
                           {hc && (
-                            <span className={`changed-badge v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
+                            <span className={`changed-badge badge-name v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
                               {VERDICT_LABEL[hc.verdict]}
                             </span>
                           )}
                         </strong>
                         <span className={`sub role-${r.hero.role}`}>
                           <RoleIcon role={r.hero.role} size={13} ring={false} />
-                          {ROLE_LABEL[r.hero.role]} ‧ {SUBROLE_LABEL[r.hero.subrole] ?? r.hero.subrole}
+                          {ROLE_LABEL[r.hero.role]}
+                          <em> ‧ {SUBROLE_LABEL[r.hero.subrole] ?? r.hero.subrole}</em>
+                          {/* 手機上改動標籤放這一行，名字那行才不會太寬 */}
+                          {hc && (
+                            <span className={`changed-badge badge-sub v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
+                              {VERDICT_LABEL[hc.verdict]}
+                            </span>
+                          )}
                         </span>
                       </div>
                     </div>

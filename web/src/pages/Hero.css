@@ -214,9 +214,17 @@ html[data-theme='light'] .hp-rel-s.s2 { color: #fff; }
 }
 @media (max-width: 900px) {
   .hp-grid, .hp-rels { grid-template-columns: 1fr; }
-  .hp-map-body .hp-map-list { height: auto; min-height: 0; overflow: visible; }
+  /* 上下疊放時地圖區沒有牌位區可以對齊，改成固定高度在框裡捲動 */
+  .hp-map-body .hp-map-list { height: auto; min-height: 0; max-height: 24rem; }
 }
 @media (max-width: 560px) {
+  /* 威能：手機上一個威能一整行，次要／主要放上面當小標 */
+  .hero-page .perk-row { flex-direction: column; align-items: stretch; gap: 0.35rem; }
+  .hero-page .perk-type { width: auto; }
+  .hero-page .perk-pair { grid-template-columns: 1fr; }
+  .hero-page .perk img { width: 32px; height: 32px; }
+  .hero-page .perk-head { flex-direction: row; align-items: baseline; gap: 0.4rem; }
+  .hp-perk-vote { display: block; margin: 0.25rem 0 0; }
   .hp-banner { padding: 0.9rem 1rem; }
   .hp-portrait { width: 72px; height: 72px; }
   .hp-title h1 { font-size: 1.5rem; }
