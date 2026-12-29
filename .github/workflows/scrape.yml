@@ -37,6 +37,6 @@ jobs:
           if git diff --quiet -- web/public/data/stats web/public/data/overpicker.json web/public/data/perks.json web/public/data/abilities.json web/public/data/abilities.en.json && [ "$(git diff --numstat -- web/public/data/meta.json | awk '{print $1+$2}')" -le 2 ]; then
             echo "數據沒有變動"; exit 0
           fi
-          git add web/public/data
+          git add web/public/data web/public/abilities
           git commit -m "更新英雄數據 $(date -u +%Y-%m-%d)"
           git push

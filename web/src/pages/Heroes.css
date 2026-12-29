@@ -175,7 +175,10 @@
   .hero-detail { margin-left: 0; }
 }
 /* 技能：一排圖示，點了在下面顯示那個技能的說明 */
-.ability-icons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ability-icons { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
+.ability-group { display: grid; gap: 0.25rem; }
+.ability-form { color: var(--muted); font-size: 0.7rem; }
+.ability-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .ability-icon {
   display: grid;
   place-items: center;
