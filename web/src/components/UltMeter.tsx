@@ -43,7 +43,7 @@ export default function UltMeter({ onFire }: Props) {
     }
     const onMove = (e: PointerEvent) => {
       const el = ref.current
-      if (!el) return
+      if (!el || firingRef.current) return // 施放後固定在大招，不再跟著滑鼠退回 %
       const r = el.getBoundingClientRect()
       const cx = r.left + r.width / 2
       const cy = r.top + r.height / 2
@@ -65,7 +65,7 @@ export default function UltMeter({ onFire }: Props) {
     let raf = 0
     const tick = () => {
       setShown((v) => {
-        const goal = target.current
+        const goal = firingRef.current ? 100 : target.current
         if (Math.abs(goal - v) < 0.5) return goal
         return v + (goal - v) * 0.2
       })
