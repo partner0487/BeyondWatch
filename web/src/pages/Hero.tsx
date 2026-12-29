@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import AbilityTabs from '../components/AbilityTabs.tsx'
 import { ChangeEntries } from '../components/PatchChanges.tsx'
@@ -144,42 +144,73 @@ export default function Hero() {
   const hp = perks?.heroes[id]
   const search = params.toString() ? `?${params}` : ''
 
+  const sections = [
+    { id: 'stats', label: t('數據', 'Stats') },
+    ...(idx ? [{ id: 'counters', label: t('克制與配合', 'Counters') }] : []),
+    ...(ha?.length ? [{ id: 'abilities', label: t('技能', 'Abilities') }] : []),
+    ...(hp ? [{ id: 'perks', label: t('推薦威能', 'Perks') }] : []),
+    ...(changes ? [{ id: 'changes', label: t('改動', 'Changes') }] : []),
+  ]
+  const jump = (sid: string) => document.getElementById(`hp-${sid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const roleRank = (n: number | null) => (n ? t(`${ROLE_LABEL[hero.role]}第 ${n} / ${sameRole.length}`, `#${n} of ${sameRole.length} ${ROLE_LABEL[hero.role]}`) : null)
+  const winTone = all?.[0] == null ? '' : all[0] >= 52 ? 'good' : all[0] <= 48 ? 'bad' : ''
+
   return (
     <section className="hero-page" style={{ '--hero': hero.color } as CSSProperties}>
-      <Link className="hp-back" to={`/heroes${search}`}>
-        {t('← 英雄數據', '← Hero Stats')}
-      </Link>
-
-      <header className="hp-head">
-        <img className="hp-portrait" src={hero.portrait} alt="" width="96" height="96" />
-        <div className="hp-title">
-          <h1>
-            {hero.name}
-            {tier && <span className={`tier-badge t-${tier}`} title={t('Overpicker 分級', 'Overpicker tier')}>{tier}</span>}
-            {changes && <span className={`changed-badge v-${changes.verdict}`}>{VERDICT_LABEL[changes.verdict]}</span>}
-          </h1>
-          <span className={`sub role-${hero.role}`}>
-            <RoleIcon role={hero.role} size={15} ring={false} />
-            {ROLE_LABEL[hero.role]} ‧ {SUBROLE_LABEL[hero.subrole] ?? hero.subrole}
-          </span>
+      <div className="hp-banner">
+        <Link className="hp-back" to={`/heroes${search}`}>
+          {t('← 英雄數據', '← Hero Stats')}
+        </Link>
+        <div className="hp-banner-main">
+          <img className="hp-portrait" src={hero.portrait} alt="" width="104" height="104" />
+          <div className="hp-title">
+            <h1>{hero.name}</h1>
+            <span className={`sub role-${hero.role}`}>
+              <RoleIcon role={hero.role} size={15} ring={false} />
+              {ROLE_LABEL[hero.role]} ‧ {SUBROLE_LABEL[hero.subrole] ?? hero.subrole}
+            </span>
+            <div className="hp-badges">
+              {tier && (
+                <span className="hp-badge">
+                  <span className={`tier-badge t-${tier}`}>{tier}</span>
+                  {t('Overpicker 分級', 'Overpicker tier')}
+                </span>
+              )}
+              {changes && (
+                <button type="button" className={`hp-badge changed v-${changes.verdict}`} onClick={() => jump('changes')}>
+                  {t(`這個版本${VERDICT_LABEL[changes.verdict]}`, `${VERDICT_LABEL[changes.verdict]} this season`)}
+                </button>
+              )}
+            </div>
+          </div>
+          <dl className="hp-stats">
+            <Stat label={t('勝率', 'Win rate')} value={pct(all?.[0])} sub={roleRank(winRank)} tone={winTone} />
+            <Stat label={t('選用率', 'Pick rate')} value={pct(all?.[1])} sub={roleRank(pickRank)} />
+            <Stat label={t('禁用率', 'Ban rate')} value={pct(all?.[2])} />
+            <Stat label={t('快速對戰勝率', 'Quick Play win')} value={pct(loaded?.qp?.[0])} sub={loaded?.qp?.[1] != null ? t(`選用率 ${pct(loaded.qp[1])}`, `Pick ${pct(loaded.qp[1])}`) : null} />
+          </dl>
         </div>
-      </header>
-
-      <div className="filters">
-        <Seg label={t('裝置', 'Input')} value={input} options={INPUT_LABEL} onChange={(v) => set('input', v)} />
-        <Seg label={t('地區', 'Region')} value={region} options={REGION_LABEL} onChange={(v) => set('region', v)} />
+        <p className="hp-banner-note">
+          {t('競技對戰、所有牌位', 'Competitive, all ranks')} ‧ {INPUT_LABEL[input]} ‧ {REGION_LABEL[region]}
+        </p>
       </div>
 
-      <div className="hp-cards">
-        <StatCard label={t('競技勝率', 'Comp win rate')} value={pct(all?.[0])} sub={winRank ? t(`${ROLE_LABEL[hero.role]}第 ${winRank} / ${sameRole.length}`, `#${winRank} of ${sameRole.length} ${ROLE_LABEL[hero.role]}`) : null} tone={all?.[0] == null ? '' : all[0] >= 52 ? 'good' : all[0] <= 48 ? 'bad' : ''} />
-        <StatCard label={t('競技選用率', 'Comp pick rate')} value={pct(all?.[1])} sub={pickRank ? t(`${ROLE_LABEL[hero.role]}第 ${pickRank} / ${sameRole.length}`, `#${pickRank} of ${sameRole.length} ${ROLE_LABEL[hero.role]}`) : null} />
-        <StatCard label={t('競技禁用率', 'Comp ban rate')} value={pct(all?.[2])} />
-        <StatCard label={t('快速對戰勝率', 'Quick Play win rate')} value={pct(loaded?.qp?.[0])} sub={loaded?.qp?.[1] != null ? t(`選用率 ${pct(loaded.qp[1])}`, `Pick rate ${pct(loaded.qp[1])}`) : undefined} />
+      <div className="hp-bar">
+        <nav className="hp-tabs" aria-label={t('英雄頁區塊', 'Sections')}>
+          {sections.map((x) => (
+            <button key={x.id} type="button" onClick={() => jump(x.id)}>
+              {x.label}
+            </button>
+          ))}
+        </nav>
+        <div className="hp-filters">
+          <Seg label={t('裝置', 'Input')} value={input} options={INPUT_LABEL} onChange={(v) => set('input', v)} />
+          <Seg label={t('地區', 'Region')} value={region} options={REGION_LABEL} onChange={(v) => set('region', v)} />
+        </div>
       </div>
 
-      <div className="hp-grid">
-        <div className="perk-panel">
-          <span className="perk-panel-title">{t('各牌位（競技）', 'By rank (Competitive)')}</span>
+      <div className="hp-grid" id="hp-stats">
+        <Box title={t('各牌位', 'By rank')} note={t('競技對戰', 'Competitive')}>
           <table className="hp-table">
             <thead>
               <tr>
@@ -191,25 +222,24 @@ export default function Hero() {
             </thead>
             <tbody>
               {SINGLE_TIERS.map((tr) => {
-                const s = loaded?.tiers[tr]
+                const st = loaded?.tiers[tr]
                 return (
                   <tr key={tr}>
                     <td className="hp-rank">
                       <img src={`/ranks/${tr}.png`} alt="" width="22" height="22" />
                       {TIER_LABEL[tr]}
                     </td>
-                    <td><WinBar v={s?.[0] ?? null} /></td>
-                    <td><Bar v={s?.[1] ?? null} max={maxPick} kind="pick" /></td>
-                    <td><Bar v={s?.[2] ?? null} max={maxBan} kind="ban" /></td>
+                    <td><WinBar v={st?.[0] ?? null} /></td>
+                    <td><Bar v={st?.[1] ?? null} max={maxPick} kind="pick" /></td>
+                    <td><Bar v={st?.[2] ?? null} max={maxBan} kind="ban" /></td>
                   </tr>
                 )
               })}
             </tbody>
           </table>
-        </div>
+        </Box>
 
-        <div className="perk-panel">
-          <span className="perk-panel-title">{t('地圖勝率（競技）', 'Map win rates (Competitive)')}</span>
+        <Box title={t('地圖勝率', 'Map win rates')} note={t('競技對戰、所有牌位', 'Competitive, all ranks')}>
           {maps.length === 0 ? (
             <p className="muted">{loaded ? t('沒有地圖數據。', 'No map data.') : t('讀取中…', 'Loading…')}</p>
           ) : (
@@ -218,63 +248,69 @@ export default function Hero() {
               {worstMaps.length > 0 && <MapList title={t('最不擅長', 'Worst')} list={worstMaps} mapById={mapById} />}
             </div>
           )}
-        </div>
+        </Box>
       </div>
 
       {idx && (
-        <div className="perk-panel">
-          <span className="perk-panel-title">
-            {t('克制與配合', 'Counters & synergy')} <em>{t('Overpicker 分數；點英雄看他的頁面', 'Overpicker scores; click a hero to open their page')}</em>
-          </span>
+        <Box id="counters" title={t('克制與配合', 'Counters & synergy')} note={t('Overpicker 分數；點英雄看他的頁面', 'Overpicker scores; click a hero to open their page')}>
           <div className="hp-rels">
             <RelList title={t(`${hero.name} 克制`, `${hero.name} counters`)} list={beats} search={search} tone="good" />
             <RelList title={t(`克制 ${hero.name}`, `Counters ${hero.name}`)} list={beatenBy} search={search} tone="bad" />
             <RelList title={t('好搭檔', 'Good with')} list={synergy} search={search} tone="syn" />
           </div>
-        </div>
+        </Box>
       )}
 
       {ha && ha.length > 0 && (
-        <div className="perk-panel row-abilities">
-          <span className="perk-panel-title">{t('技能', 'Abilities')}</span>
+        <Box id="abilities" title={t('技能', 'Abilities')} className="row-abilities">
           <AbilityTabs list={ha} />
-        </div>
+        </Box>
       )}
 
       {hp && (
-        <div className="perk-panel">
-          <span className="perk-panel-title">
-            {t('推薦威能', 'Recommended perks')} <em>{t('OWPerks 社群投票', 'OWPerks community votes')}</em>
-          </span>
+        <Box id="perks" title={t('推薦威能', 'Recommended perks')} note={t('OWPerks 社群投票', 'OWPerks community votes')}>
           <PerkPicks perks={hp} />
-        </div>
+        </Box>
       )}
 
       {changes && (
-        <div className="perk-panel row-changes">
-          <span className="perk-panel-title">
-            {t('這個版本的改動', 'Changes this season')}{' '}
-            <em>{t(`依數值變化自動判斷${VERDICT_LABEL[changes.verdict]}，僅供參考`, `Auto-detected as ${VERDICT_LABEL[changes.verdict].toLowerCase()} from the numbers; only a guide`)}</em>
-          </span>
+        <Box
+          id="changes"
+          title={t('這個版本的改動', 'Changes this season')}
+          note={t(`依數值變化自動判斷${VERDICT_LABEL[changes.verdict]}，僅供參考`, `Auto-detected as ${VERDICT_LABEL[changes.verdict].toLowerCase()} from the numbers; only a guide`)}
+          className="row-changes"
+        >
           <ChangeEntries h={changes} />
-        </div>
+        </Box>
       )}
 
       <p className="hp-note muted">
-        {t('勝率、選用率、禁用率來自官方英雄數據（', 'Win, pick and ban rates from official hero statistics (')}
-        {INPUT_LABEL[input]} ‧ {REGION_LABEL[region]}
-        {t('）；走勢圖會在累積幾天數據後加上。', '); trend charts will be added once a few days of data are collected.')}
+        {t('勝率、選用率、禁用率來自官方英雄數據；走勢圖會在累積幾天數據後加上。', 'Win, pick and ban rates from official hero statistics; trend charts will be added once a few days of data are collected.')}
       </p>
     </section>
   )
 }
 
-function StatCard({ label, value, sub, tone = '' }: { label: string; value: string; sub?: string | null | false; tone?: string }) {
+function Box({ id, title, note, className = '', children }: { id?: string; title: string; note?: string; className?: string; children: ReactNode }) {
   return (
-    <div className={`hp-card ${tone}`}>
-      <span className="hp-card-label">{label}</span>
-      <strong>{value}</strong>
-      {sub && <span className="hp-card-sub">{sub}</span>}
+    <section className="hp-box" id={id ? `hp-${id}` : undefined}>
+      <header className="hp-box-head">
+        <h2>{title}</h2>
+        {note && <em>{note}</em>}
+      </header>
+      <div className={`hp-box-body ${className}`}>{children}</div>
+    </section>
+  )
+}
+
+function Stat({ label, value, sub, tone = '' }: { label: string; value: string; sub?: string | null; tone?: string }) {
+  return (
+    <div className={`hp-stat ${tone}`}>
+      <dt>{label}</dt>
+      <dd>
+        <strong>{value}</strong>
+        {sub && <span>{sub}</span>}
+      </dd>
     </div>
   )
 }

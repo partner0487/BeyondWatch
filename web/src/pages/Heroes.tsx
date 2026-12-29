@@ -1,13 +1,11 @@
-import { Fragment, useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { INPUT_LABEL, MODE_LABEL, opTierKey, REGION_LABEL, ROLE_LABEL, ROLE_ORDER, SUBROLE_LABEL, TIER_LABEL, tierForLowest } from '../data/labels.ts'
 import { RankRange } from '../components/RankRange.tsx'
 import { useAutoTier } from '../lib/vision.ts'
-import { loadAbilities, loadMeta, loadOverpicker, loadPatches, loadPerks, loadStats, type Abilities, type Hero, type HeroStat, type Meta, type Overpicker, type Patches, type Perks, type Query, type Tier } from '../data/stats.ts'
-import PatchChanges, { ChangeEntries } from '../components/PatchChanges.tsx'
+import { loadMeta, loadOverpicker, loadPatches, loadStats, type Hero, type HeroStat, type Meta, type Overpicker, type Patches, type Query, type Tier } from '../data/stats.ts'
+import PatchChanges from '../components/PatchChanges.tsx'
 import { heroChanges, VERDICT_LABEL, type PatchMode } from '../lib/patches.ts'
-import PerkPicks from '../components/PerkPicks.tsx'
-import AbilityTabs from '../components/AbilityTabs.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import { Bar, Seg, WinBar } from '../components/StatBars.tsx'
 import './Heroes.css'
@@ -53,17 +51,8 @@ export default function Heroes() {
   const [loaded, setLoaded] = useState<{ key: string; data: Record<string, HeroStat> | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [perks, setPerks] = useState<Perks | null>(null)
-  const [abilities, setAbilities] = useState<Abilities | null>(null)
   const [patches, setPatches] = useState<Patches | null>(null)
-  /** 點開看威能的英雄 */
-  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set())
-  const toggleOpen = (id: string) =>
-    setOpened((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(id)) next.add(id)
-      return next
-    })
+  const navigate = useNavigate()
 
   /** 網址參數 → 篩選條件（不合法的值退回預設） */
   const get = (k: Param): string => {
@@ -108,15 +97,15 @@ export default function Heroes() {
     loadMeta().then(setMeta, (e: Error) => setError(e.message))
     // 分級是附加資訊：讀不到就不顯示那一欄
     loadOverpicker().then(setOp, () => {})
-    // 威能也是附加資訊：讀不到就不能點開
-    loadPerks().then(setPerks, () => {})
-    loadAbilities().then(setAbilities, () => {})
     // 這個版本的改動：讀不到就不顯示「改動」
     loadPatches().then(setPatches, () => {})
   }, [])
 
   // 條件變了而新數據還沒回來時，stats 是 undefined（顯示載入中）
   const statsKey = [f.input, f.mode, f.region, f.tier, f.map].join('|')
+  /** 英雄頁沿用裝置與地區（預設值不帶） */
+  const heroParams = [f.input !== DEFAULTS.input && `input=${f.input}`, f.region !== DEFAULTS.region && `region=${f.region}`].filter(Boolean)
+  const heroQuery = heroParams.length ? `?${heroParams.join('&')}` : ''
   const stats = loaded?.key === statsKey ? loaded.data : undefined
   useEffect(() => {
     let alive = true
@@ -178,7 +167,6 @@ export default function Heroes() {
   const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h]) ?? []), [meta])
   const changes = useMemo(() => (patches ? heroChanges(patches, f.pm, heroById) : []), [patches, f.pm, heroById])
   /** 數據表上標「改動」的英雄（數據是 5v5 的） */
-  // 表格是 5v5 數據：展開時列出這隻英雄這個版本的 5v5 改動
   const changedBy = useMemo(
     () => new Map(patches ? heroChanges(patches, '5v5', heroById).flatMap((h) => (h.hero ? [[h.hero.id, h] as const] : [])) : []),
     [patches, heroById],
@@ -199,15 +187,7 @@ export default function Heroes() {
           <h1>{t('英雄數據', 'Hero Stats')}</h1>
           <p className="muted">
             {t('官方統計的勝率、選用率、禁用率', 'Official win, pick and ban rates')}
-            {perks && (
-              <>
-                {t('；點英雄看技能和推薦威能（', '; click a hero for abilities and recommended perks (')}
-                <a href={t('https://owperks.com/zh-TW', 'https://owperks.com/en')} target="_blank" rel="noreferrer">
-                  OWPerks
-                </a>
-                {t(' 社群投票）', ' community votes)')}
-              </>
-            )}
+            {t('；點英雄看各牌位、地圖、克制、技能與推薦威能', '; click a hero for ranks, maps, counters, abilities and perks')}
             {meta && <> ‧ {t('更新於', 'Updated')} {new Date(meta.updatedAt).toLocaleString(LANG, { dateStyle: 'medium', timeStyle: 'short' })}</>}
           </p>
         </div>
@@ -372,33 +352,19 @@ export default function Heroes() {
             </thead>
             <tbody>
               {rows.map((r, i) => {
-                const hp = perks?.heroes[r.hero.id]
                 const hc = changedBy.get(r.hero.id)
-                const ha = abilities?.heroes[r.hero.id]
-                const can = Boolean(hp || hc || ha?.length)
-                const open = can && opened.has(r.hero.id)
+                const to = `/heroes/${r.hero.id}${heroQuery}`
                 const onKey = (e: KeyboardEvent) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    toggleOpen(r.hero.id)
-                  }
+                  if (e.key === 'Enter') navigate(to)
                 }
                 return (
-                <Fragment key={r.hero.id}>
                 <tr
+                  key={r.hero.id}
                   style={{ '--hero': r.hero.color } as CSSProperties}
-                  className={can ? `expandable${open ? ' open' : ''}` : undefined}
-                  onClick={can ? () => toggleOpen(r.hero.id) : undefined}
-                  onKeyDown={can ? onKey : undefined}
-                  tabIndex={can ? 0 : undefined}
-                  aria-expanded={can ? open : undefined}
-                  title={
-                    can
-                      ? open
-                        ? t('收合', 'Collapse')
-                        : t('點開看技能、推薦威能和改動', 'Show abilities, perks and changes')
-                      : undefined
-                  }
+                  className="linked"
+                  onClick={() => navigate(to)}
+                  onKeyDown={onKey}
+                  title={t(`看 ${r.hero.name} 的各牌位、地圖、克制、技能與威能`, `${r.hero.name}: ranks, maps, counters, abilities and perks`)}
                 >
                   <td className="col-rank">{i + 1}</td>
                   <td className="col-hero">
@@ -406,10 +372,9 @@ export default function Heroes() {
                       <img src={r.hero.portrait} alt="" width="44" height="44" loading="lazy" />
                       <div>
                         <strong>
-                          {r.hero.name}
-                          {can && <span className="chev" aria-hidden="true">{open ? '▾' : '▸'}</span>}
+                          <Link to={to} onClick={(e) => e.stopPropagation()}>{r.hero.name}</Link>
                           {hc && (
-                            <span className={`changed-badge v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}，點開看改動`, `${VERDICT_LABEL[hc.verdict]} this season — click to see changes`)}>
+                            <span className={`changed-badge v-${hc.verdict}`} title={t(`這個版本${VERDICT_LABEL[hc.verdict]}`, `${VERDICT_LABEL[hc.verdict]} this season`)}>
                               {VERDICT_LABEL[hc.verdict]}
                             </span>
                           )}
@@ -438,41 +403,6 @@ export default function Heroes() {
                     </td>
                   )}
                 </tr>
-                {open && (
-                  <tr className="perk-tr" style={{ '--hero': r.hero.color } as CSSProperties}>
-                    <td colSpan={4 + (tiers ? 1 : 0) + (isComp ? 1 : 0)}>
-                      <div className="hero-detail">
-                      <Link className="hero-page-link" to={`/heroes/${r.hero.id}`}>
-                        {t(`${r.hero.name} 完整英雄頁：各牌位、地圖、克制 →`, `${r.hero.name} hero page: ranks, maps, counters →`)}
-                      </Link>
-                      {ha && ha.length > 0 && (
-                        <div className="perk-panel row-abilities">
-                          <span className="perk-panel-title">{t('技能', 'Abilities')}</span>
-                          <AbilityTabs list={ha} />
-                        </div>
-                      )}
-                      {hp && (
-                        <div className="perk-panel row-perks">
-                          <span className="perk-panel-title">
-                            {t('推薦威能', 'Recommended perks')} <em>{t('OWPerks 社群投票', 'OWPerks community votes')}</em>
-                          </span>
-                          <PerkPicks perks={hp} />
-                        </div>
-                      )}
-                      {hc && (
-                        <div className="perk-panel row-changes">
-                          <span className="perk-panel-title">
-                            {t('這個版本的改動', 'Changes this season')}{' '}
-                            <em>{t(`依數值變化自動判斷${VERDICT_LABEL[hc.verdict]}，僅供參考`, `Auto-detected as ${VERDICT_LABEL[hc.verdict].toLowerCase()} from the numbers; only a guide`)}</em>
-                          </span>
-                          <ChangeEntries h={hc} />
-                        </div>
-                      )}
-                      </div>
-                    </td>
-                  </tr>
-                )}
-                </Fragment>
                 )
               })}
             </tbody>
