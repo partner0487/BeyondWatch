@@ -91,10 +91,21 @@
 }
 .site-footer a { color: var(--muted); }
 
+/* 手機、平板（觸控、沒有滑鼠）和很窄的視窗：桌面版只有 Windows 能裝，「開啟桌面版」「下載桌面版」用不到，收起來；
+   右邊剩登入、語言、主題、音效四顆，才放得進字標旁邊同一行 */
+@media (hover: none) and (pointer: coarse), (max-width: 480px) {
+  html:not(.is-desktop) .topbar-right > .od,
+  html:not(.is-desktop) .topbar-right > .download-btn { display: none; }
+}
 /* 放不下時選單換到第二行（網站右邊按鈕比桌面版多，比較早換行） */
 @media (max-width: 860px) {
   html:not(.is-desktop) .topbar { flex-wrap: wrap; height: auto; gap: 0 1rem; padding-top: 0.5rem; }
   html:not(.is-desktop) .topbar nav { order: 3; width: 100%; margin: 0.25rem -0.5rem 0.4rem; }
+}
+/* 很窄的手機：選單四項擠一點，360px 寬也放得下不用左右滑 */
+@media (max-width: 420px) {
+  .topbar nav { gap: 0.1rem; }
+  .topbar nav a { padding: 0.45rem 0.5rem; }
 }
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; height: auto; gap: 0 1rem; padding-top: 0.5rem; }
