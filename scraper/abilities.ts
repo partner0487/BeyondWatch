@@ -82,7 +82,8 @@ async function wikiAbilities(heroName: string): Promise<Map<string, WikiAbility>
     const ult = type.startsWith('ultimate')
     let key: Key | undefined = WIKI_KEY[field('key').toLowerCase()]
     if (ult) key = 'ultimate'
-    if (!key && type.startsWith('passive')) key = 'passive'
+    // 被動技能一律算被動（例如巴蒂斯特機動長靴寫了蹲下、禪亞塔猛踢寫了近戰）
+    if (type.startsWith('passive')) key = 'passive'
     if (!key && type.startsWith('weapon')) key = 'primary'
     const form: Form | undefined = /\bmech\b/.test(type) ? 'mech' : /\bpilot\b/.test(type) ? 'pilot'
       : /omnic form/.test(type) ? 'omnic' : /nemesis form/.test(type) ? 'nemesis' : undefined

@@ -15,9 +15,10 @@ const KEY_LABEL: Record<AbilityKey, string> = {
 }
 /** 圖示角落的短標：只標實體按鍵，主要／次要攻擊和被動看下面的說明 */
 const KEY_SHORT: Partial<Record<AbilityKey, string>> = { ability1: 'Shift', ability2: 'E', ultimate: 'Q', crouch: 'Ctrl', melee: 'V' }
-/** 排序：被動 → 主要、次要攻擊 → 技能 1 → 技能 2 → 大招 → 其他 */
-const KEY_ORDER: AbilityKey[] = ['passive', 'primary', 'secondary', 'ability1', 'ability2', 'ultimate', 'crouch', 'melee']
-const rank = (a: Ability) => (a.key ? KEY_ORDER.indexOf(a.key) : KEY_ORDER.length)
+/** 排序：被動 → 主要、次要攻擊 → 技能 1 → 技能 2 → 蹲下、近戰（例如火爆鋼球的 Ctrl）→ 大招 */
+const KEY_ORDER: AbilityKey[] = ['passive', 'primary', 'secondary', 'ability1', 'ability2', 'crouch', 'melee', 'ultimate']
+// 不知道按鍵的技能（例如 Doctrine 的兩個技能）放在大招前面
+const rank = (a: Ability) => (a.key ? KEY_ORDER.indexOf(a.key) : KEY_ORDER.indexOf('ultimate') - 0.5)
 /** 從 Wiki 補的技能圖存在網站裡（相對路徑），官網的是完整網址 */
 const iconSrc = (u: string) => (/^https?:/.test(u) ? u : `${import.meta.env.BASE_URL}${u}`)
 
