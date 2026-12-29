@@ -97,7 +97,11 @@
 .metric { display: grid; grid-template-columns: 4.2rem 1fr; align-items: center; gap: 0.6rem; }
 .metric .val { font-variant-numeric: tabular-nums; text-align: right; }
 .track { position: relative; height: 6px; border-radius: 3px; background: rgb(var(--fg-rgb) / 0.07); overflow: hidden; }
-.track i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; background: var(--accent-fill); transition: width 0.3s ease; }
+.track i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 3px; background: var(--accent-fill); transition: width 0.3s ease, left 0.3s ease; transform-origin: left; animation: bar-grow 0.3s ease; }
+/* 新出現的長條也從 0 長出來（同一位英雄留在表上則用寬度過渡），切換角色、牌位、地圖都有動畫 */
+.track i.neg { transform-origin: right; }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .track i { animation: none; transition: none; } }
 .track.diverge::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgb(var(--fg-rgb) / 0.3); }
 .metric.win.good .val { color: var(--good); }
 .metric.win.bad .val { color: var(--bad); }

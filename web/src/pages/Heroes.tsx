@@ -350,7 +350,8 @@ export default function Heroes() {
                 )}
               </tr>
             </thead>
-            <tbody>
+            {/* 換角色、模式、牌位、地圖時整個表重建，長條每次都從 0 長出來；排序不重建 */}
+            <tbody key={`${statsKey}|${f.role}`}>
               {rows.map((r, i) => {
                 const hc = changedBy.get(r.hero.id)
                 const to = `/heroes/${r.hero.id}${heroQuery}`

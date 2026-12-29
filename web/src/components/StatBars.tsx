@@ -35,7 +35,7 @@ export function WinBar({ v }: { v: number | null }) {
     <div className={`metric win ${tone}`}>
       <span className="val">{fmt(v)}</span>
       <span className="track diverge">
-        <i style={diff >= 0 ? { left: '50%', width: `${w}%` } : { right: '50%', width: `${w}%` }} />
+        <i className={diff < 0 ? 'neg' : undefined} style={{ left: diff >= 0 ? '50%' : `${50 - w}%`, width: `${w}%` }} />
       </span>
     </div>
   )
