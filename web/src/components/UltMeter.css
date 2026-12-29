@@ -28,6 +28,8 @@
 
 .um-key circle { fill: #141a28; stroke: rgba(255, 255, 255, 0.85); stroke-width: 2.5; }
 .um-key text { fill: #fff; font: 600 20px 'Teko', sans-serif; text-anchor: middle; }
+/* 手機沒有 Q 鍵 */
+@media (hover: none) { .um-key { display: none; } }
 
 /* 充滿：環發光、大招圖示彈出、虛線圈旋轉 */
 .ult-meter.is-ready { filter: drop-shadow(0 0 14px var(--ult-glow)); transform: scale(1.05); }

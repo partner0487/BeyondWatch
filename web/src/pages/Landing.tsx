@@ -10,6 +10,9 @@ import { isEn, t } from '../lib/i18n.ts'
 // 只在程式剛開啟時檢查一次；之後從導覽列回到首頁就照常顯示
 let launchChecked = false
 
+/** 沒有滑鼠的裝置（手機、平板）：大招自動充能，點一下進入 */
+const touchOnly = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
+
 export default function Landing() {
   const navigate = useNavigate()
   // 桌面版剛開啟：略過開場或遊戲正在跑就直接進陣容推薦，檢查完之前不畫開場畫面（避免閃一下）
@@ -46,7 +49,9 @@ export default function Landing() {
       <div className="landing-ult">
         <UltMeter onFire={() => navigate('/draft')} />
         <p className="landing-hint">
-          {isEn ? (
+          {touchOnly ? (
+            t('點一下進入', 'Tap to enter')
+          ) : isEn ? (
             <>
               Move your mouse to the ultimate; when it’s full, click or press <kbd>Q</kbd> to enter
             </>

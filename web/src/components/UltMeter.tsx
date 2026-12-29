@@ -115,6 +115,18 @@ export default function UltMeter({ onFire }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [fire])
 
+  // 手機（沒有滑鼠）：點畫面任何地方都進入，按鈕、連結（例如音效開關）除外
+  useEffect(() => {
+    if (!window.matchMedia('(hover: none)').matches) return
+    const onTap = (e: MouseEvent) => {
+      const hit = (e.target as Element | null)?.closest('button, a')
+      if (hit && hit !== ref.current) return
+      fire()
+    }
+    window.addEventListener('click', onTap)
+    return () => window.removeEventListener('click', onTap)
+  }, [fire])
+
   const lit = Math.round((shown / 100) * SEGMENTS)
   const pct = Math.floor(shown)
 
