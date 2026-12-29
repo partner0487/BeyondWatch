@@ -288,7 +288,7 @@ export default function Hero() {
           {/* 換英雄時重設展開狀態 */}
           <div className="hp-rels" key={id}>
             <RelList title={t('對位優勢', 'Favorable matchups')} hint={t(`對面有這些英雄時，適合選${hero.name}`, `Pick ${hero.name} into these`)} list={beats} search={search} tone="good" />
-            <RelList title={t('被克制', 'Countered by')} hint={t(`對面有這些英雄時，玩${hero.name}要小心`, `Be careful on ${hero.name} into these`)} list={beatenBy} search={search} tone="bad" />
+            <RelList title={t('對位劣勢', 'Unfavorable matchups')} hint={t(`對面有這些英雄時，玩${hero.name}要小心`, `Be careful on ${hero.name} into these`)} list={beatenBy} search={search} tone="bad" />
             <RelList title={t('搭配', 'Synergy')} hint={t(`隊友有這些英雄時，跟${hero.name}配合好`, `Teammates that work well with ${hero.name}`)} list={synergy} search={search} tone="syn" />
           </div>
         </Box>
