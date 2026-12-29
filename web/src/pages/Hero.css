@@ -110,15 +110,15 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 .hp-sub { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.35rem; }
 .hp-mode-filter { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .hp-mode-filter button {
-  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 999px;
-  border: 1px solid var(--box-line); background: none; color: var(--muted); font: inherit; font-size: 0.8rem; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.32rem 0.7rem; border-radius: 999px;
+  border: 1px solid var(--box-line); background: none; color: var(--muted); font: inherit; font-size: 0.86rem; cursor: pointer;
 }
 .hp-mode-filter button:hover { color: var(--strong); }
 .hp-mode-filter button[aria-checked='true'] { color: var(--strong); border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: rgba(249, 158, 26, 0.14); }
 .hp-mode-filter button[aria-checked='true'] .mode-icon { background: var(--accent); }
-.hp-mode-filter .mode-icon { width: 15px; height: 15px; }
+.hp-mode-filter .mode-icon { width: 16px; height: 16px; }
 .hp-map-list {
-  list-style: none; margin: 0; padding: 0 0.3rem 0 0; font-size: 0.86rem;
+  list-style: none; margin: 0; padding: 0 0.3rem 0 0; font-size: 0.98rem;
   display: grid; grid-template-columns: 1fr; align-content: start;
 }
 /* 地圖區跟牌位區底部對齊：地圖區不撐高那一列，清單在框裡捲動 */
@@ -127,13 +127,13 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 .hp-box-body { flex: 1; }
 .hp-map-body { min-height: 0; grid-template-rows: auto 1fr; }
 .hp-map-body .hp-map-list { height: 0; min-height: 100%; overflow-y: auto; scrollbar-width: thin; }
-.hp-map-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.38rem 0; border-top: 1px solid var(--box-line); }
-.hp-map-rank { flex: none; width: 1.4rem; color: var(--muted); font-size: 0.75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.hp-map-list li { display: flex; align-items: center; gap: 0.55rem; padding: 0.45rem 0; border-top: 1px solid var(--box-line); }
+.hp-map-rank { flex: none; width: 1.5rem; color: var(--muted); font-size: 0.82rem; text-align: right; font-variant-numeric: tabular-nums; }
 .hp-map-win { margin-left: auto; }
 .hp-map-name { flex: 1; display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; overflow: hidden; white-space: nowrap; }
-.hp-map-name em { font-style: normal; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+.hp-map-name em { font-style: normal; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
 .mode-icon {
-  flex: none; width: 18px; height: 18px; background: var(--muted);
+  flex: none; width: 20px; height: 20px; background: var(--muted);
   -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
 }
 .hp-map-list li > span:last-child { font-variant-numeric: tabular-nums; }
