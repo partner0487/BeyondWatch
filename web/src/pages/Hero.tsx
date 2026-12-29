@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Link, useParams, useSearchParams } from 'react-router'
 import AbilityTabs from '../components/AbilityTabs.tsx'
 import { ChangeEntries } from '../components/PatchChanges.tsx'
+import ModeIcon from '../components/ModeIcon.tsx'
 import PerkPicks from '../components/PerkPicks.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import { Bar, Seg, WinBar } from '../components/StatBars.tsx'
@@ -415,12 +416,6 @@ function RelList({ title, hint, list, search, tone }: { title: string; hint: str
       )}
     </div>
   )
-}
-
-/** 地圖模式圖示（控制、護送、混合、推進、閃擊點），用遮罩上色，深淺色都看得清楚 */
-function ModeIcon({ mode }: { mode: string }) {
-  const label = MAP_MODE_LABEL[mode] ?? mode
-  return <span className="mode-icon" role="img" aria-label={label} title={label} style={{ '--icon': `url(/modes/${mode}.png)` } as CSSProperties} />
 }
 
 /** 名字固定一行：放不下就縮小字（最小 70%），不換行 */

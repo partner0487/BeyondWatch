@@ -143,10 +143,6 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 .hp-map-win { margin-left: auto; }
 .hp-map-name { flex: 1; display: inline-flex; align-items: center; gap: 0.45rem; min-width: 0; overflow: hidden; white-space: nowrap; }
 .hp-map-name em { font-style: normal; font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
-.mode-icon {
-  flex: none; width: 20px; height: 20px; background: var(--muted);
-  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
-}
 .hp-map-list li > span:last-child { font-variant-numeric: tabular-nums; }
 .hp-map-list .good { color: var(--good); }
 .hp-map-list .bad { color: var(--bad); }

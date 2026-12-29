@@ -373,6 +373,165 @@ pub fn read_ban_screen(r: &Ocr, v: &View, heroes: &[MapNames]) -> Option<BanScre
 }
 
 /// 只留下字母、數字、中日文字，英文轉小寫（比對用）
+/// 比賽結果
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Outcome {
+  Win,
+  Loss,
+  Draw,
+}
+
+/// 比賽結束讀到的結果；map、secs 只有賽後總結畫面有
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResultScreen {
+  pub outcome: Outcome,
+  /// 賽後總結畫面（讀一次就算）；false 是比賽剛結束中間的大字（要連續兩次）
+  pub summary: bool,
+  pub map: Option<String>,
+  /// 對戰時間（秒）
+  pub secs: Option<u32>,
+}
+
+/// 賽後總結畫面（1080p）：上方一條深色橫條，左上大字「勝利／落敗／平手」，旁邊兩行小字「地圖名」「對戰時間 10:42」
+const RESULT_TITLE: (f64, f64, usize, usize) = (30.0, 18.0, 190, 95);
+const RESULT_MAP: (f64, f64, usize, usize) = (190.0, 30.0, 420, 36);
+const RESULT_TIME: (f64, f64, usize, usize) = (190.0, 60.0, 420, 36);
+/// 深色橫條中間沒字的一段：用來先判斷是不是總結畫面，不是就不用跑文字辨識
+const RESULT_BAR: (f64, f64, usize, usize) = (640.0, 15.0, 480, 100);
+/// 比賽剛結束畫面中間的大字「勝利！」（下面的「最終比數」是細空心斜體，讀不出來，改由呼叫端連續兩次讀到才算）
+const FINAL_BIG: (f64, f64, usize, usize) = (560.0, 330.0, 800, 240);
+
+/// 讀到的字是哪種結果（繁中、簡中、英文）
+pub fn match_outcome(line: &str) -> Option<Outcome> {
+  let t: String = norm(line).into_iter().collect();
+  if t.contains("勝利") || t.contains("胜利") || t.contains("victory") {
+    Some(Outcome::Win)
+  } else if t.contains("落敗") || t.contains("失敗") || t.contains("失败") || t.contains("落败") || t.contains("defeat") {
+    Some(Outcome::Loss)
+  } else if t.contains("平手") || t.contains("平局") || t.contains("draw") {
+    Some(Outcome::Draw)
+  } else {
+    None
+  }
+}
+
+/// 「對戰時間 10:42」→ 642 秒。冒號常被漏掉或讀成點、空白，1、0 常被讀成 I、O：
+/// 只看數字，最後兩位是秒
+pub fn match_duration(line: &str) -> Option<u32> {
+  let digits: String = line
+    .chars()
+    .filter_map(|c| match c {
+      'I' | 'l' | '|' => Some('1'),
+      'O' | 'o' => Some('0'),
+      c if c.is_ascii_digit() => Some(c),
+      _ => None,
+    })
+    .collect();
+  if !(3..=4).contains(&digits.len()) {
+    return None;
+  }
+  let (m, s) = digits.split_at(digits.len() - 2);
+  let (m, s): (u32, u32) = (m.parse().ok()?, s.parse().ok()?);
+  (s < 60 && (1..90).contains(&m)).then_some(m * 60 + s)
+}
+
+/// 總結畫面上方是一整條深色、很平的橫條
+pub fn looks_like_summary(v: &View) -> bool {
+  let (x, y, w, h) = RESULT_BAR;
+  let img = v.get(x, y, w, h);
+  let n = (img.w * img.h) as f64;
+  let lum: Vec<f64> = img.d.chunks_exact(3).map(|p| p[0] as f64 * 0.3 + p[1] as f64 * 0.59 + p[2] as f64 * 0.11).collect();
+  let mean = lum.iter().sum::<f64>() / n;
+  let var = lum.iter().map(|l| (l - mean).powi(2)).sum::<f64>() / n;
+  mean < 45.0 && var.sqrt() < 18.0
+}
+
+/// 深底上的亮字（任何顏色：勝利是青色、落敗是紅色）轉成白底黑字；小字放大 scale 倍
+fn bright_text(v: &View, (x, y, w, h): (f64, f64, usize, usize), scale: usize) -> Rgb {
+  let img = v.get(x, y, w, h);
+  let img = if scale > 1 { img.resize(img.w * scale, img.h * scale) } else { img };
+  ink(&img, |[r, g, b]| ramp(r.max(g).max(b) as f64, 90.0, 160.0))
+}
+
+/// 中間的大字顏色不定、背景是遊戲畫面：只留「又亮又有顏色」或「很白」的像素
+fn big_text(v: &View) -> Rgb {
+  let (x, y, w, h) = FINAL_BIG;
+  let img = v.get(x, y, w, h);
+  let img = img.resize(img.w / 2, img.h / 2);
+  ink(&img, |[r, g, b]| {
+    let (lo, hi) = (r.min(g).min(b) as f64, r.max(g).max(b) as f64);
+    (ramp(hi, 190.0, 235.0) * ramp(hi - lo, 70.0, 120.0)).max(ramp(lo, 215.0, 245.0))
+  })
+}
+
+/// 開發用：BW_RESULT_SAVE=<資料夾> 時把送去辨識的圖存下來
+fn save_debug(name: &str, img: &Rgb) {
+  if let Ok(dir) = std::env::var("BW_RESULT_SAVE") {
+    let _ = img.to_image().save(std::path::Path::new(&dir).join(format!("{name}.png")));
+  }
+}
+
+#[cfg(windows)]
+pub fn read_result(r: &Ocr, v: &View, maps: &[MapNames]) -> Option<ResultScreen> {
+  let debug = std::env::var("BW_RESULT_DEBUG").is_ok();
+  // 賽後總結畫面：左上大字＋地圖、對戰時間
+  if looks_like_summary(v) {
+    let mut outcome = None;
+    save_debug("title", &bright_text(v, RESULT_TITLE, 1));
+    r.read_with(&bright_text(v, RESULT_TITLE, 1), |s| {
+      if debug {
+        eprintln!("result title OCR: {s:?}");
+      }
+      outcome = match_outcome(s);
+      outcome.is_some()
+    });
+    if let Some(outcome) = outcome {
+      let (mut map, mut secs) = (None, None);
+      // 地圖名是粗體白字，門檻低會糊成一團：先試只留很白的，再試寬鬆的
+      for (i, img) in [white_text(v, RESULT_MAP, 2), bright_text(v, RESULT_MAP, 2)].iter().enumerate() {
+        save_debug(&format!("map{i}"), img);
+        r.read_with(img, |s| {
+          if debug {
+            eprintln!("result map OCR {i}: {s:?}");
+          }
+          map = match_map(s, maps).map(|m| m.0);
+          map.is_some()
+        });
+        if map.is_some() {
+          break;
+        }
+      }
+      save_debug("time", &bright_text(v, RESULT_TIME, 2));
+      r.read_with(&bright_text(v, RESULT_TIME, 2), |s| {
+        if debug {
+          eprintln!("result time OCR: {s:?}");
+        }
+        secs = match_duration(s);
+        secs.is_some()
+      });
+      return Some(ResultScreen { outcome, summary: true, map, secs });
+    }
+  }
+  // 比賽剛結束：中間大字（呼叫端要連續兩次讀到同一個結果才算）。
+  // 對戰中每秒都會看這塊：亮色像素太少（沒字）或太多（爆炸、閃光）就不跑文字辨識
+  let big = big_text(v);
+  save_debug("big", &big);
+  let ink_ratio = big.d.chunks_exact(3).filter(|p| p[0] < 128).count() as f64 / (big.w * big.h) as f64;
+  if !(0.01..0.3).contains(&ink_ratio) {
+    return None;
+  }
+  let mut outcome = None;
+  r.read_with(&big, |s| {
+    if debug {
+      eprintln!("final big OCR: {s:?}");
+    }
+    outcome = match_outcome(s);
+    outcome.is_some()
+  });
+  outcome.map(|outcome| ResultScreen { outcome, summary: false, map: None, secs: None })
+}
+
 fn norm(s: &str) -> Vec<char> {
   s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()
 }
@@ -423,6 +582,27 @@ pub fn match_map(line: &str, maps: &[MapNames]) -> Option<(String, f64)> {
 
 #[cfg(test)]
 mod tests {
+  #[test]
+  fn outcome_words() {
+    assert_eq!(match_outcome("勝 利"), Some(Outcome::Win));
+    assert_eq!(match_outcome("勝利!"), Some(Outcome::Win));
+    assert_eq!(match_outcome("胜利"), Some(Outcome::Win));
+    assert_eq!(match_outcome("VICTORY!"), Some(Outcome::Win));
+    assert_eq!(match_outcome("落敗"), Some(Outcome::Loss));
+    assert_eq!(match_outcome("DEFEAT"), Some(Outcome::Loss));
+    assert_eq!(match_outcome("平手"), Some(Outcome::Draw));
+    assert_eq!(match_outcome("即將離開對戰"), None);
+  }
+
+  #[test]
+  fn duration() {
+    assert_eq!(match_duration("對戰時間 10:42"), Some(642));
+    assert_eq!(match_duration("間 1042"), Some(642));
+    assert_eq!(match_duration("IO 42"), Some(642));
+    assert_eq!(match_duration("對戰時間 9:05"), Some(545));
+    assert_eq!(match_duration("42"), None);
+  }
+
   use super::*;
 
   fn maps() -> Vec<MapNames> {

@@ -16,6 +16,8 @@ const links = [
   { to: '/heroes', label: t('英雄數據', 'Heroes') },
   { to: '/bans', label: t('禁用推薦', 'Bans') },
   { to: '/player', label: t('玩家數據', 'Player') },
+  // 對戰紀錄只有桌面版有（網站沒有畫面辨識）
+  ...(isDesktop ? [{ to: '/history', label: t('對戰紀錄', 'History') }] : []),
 ]
 
 export default function Layout() {

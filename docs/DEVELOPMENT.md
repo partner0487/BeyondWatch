@@ -48,6 +48,7 @@ python vision/rank_badges.py                  # 從 vision/rank_badges.png 裁�
 python vision/build_assets.py Rank_ref.mp4    # 重建 desktop/src-tauri/assets/vision.pack（參考錄影不進 git）
 cd desktop/src-tauri
 cargo run --release --example analyze -- ../../web/public/data/meta.json 截圖.png   # 離線辨識截圖
+cargo run --release --example result -- ../../web/public/data/meta.json 截圖.png    # 離線辨識比賽結果（勝利／落敗／平手、對戰時間）；BW_RESULT_DEBUG=1 印出讀到的字
 ```
 
 模板來源：`vision/faces/`（計分面板頭像，`unknown__*` 是還沒選英雄的「?」）、`vision/cards/`（選角卡）、`vision/ranks/`（牌位徽章）。

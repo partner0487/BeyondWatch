@@ -1,0 +1,5 @@
+/* 地圖模式圖示（官方圖示當遮罩，顏色跟著 background） */
+.mode-icon {
+  flex: none; width: 20px; height: 20px; background: var(--muted);
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat;
+}

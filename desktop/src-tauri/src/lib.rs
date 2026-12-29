@@ -75,6 +75,25 @@ fn open_path(args: &[String]) -> Option<String> {
 struct PendingOpen(Mutex<Option<String>>);
 
 /// 網頁載入後拿一次啟動網址要跳的頁面
+/// 對戰紀錄匯出：寫到「下載」資料夾（檔名帶日期，重複就加編號），然後在檔案總管裡選取它。回傳檔案路徑
+#[tauri::command]
+fn history_export(app: tauri::AppHandle, content: String, date: String) -> Result<String, String> {
+  use tauri::Manager;
+  use tauri_plugin_opener::OpenerExt;
+  // 日期由網頁給（本地時間），只留數字和 -，避免奇怪的檔名
+  let date: String = date.chars().filter(|c| c.is_ascii_digit() || *c == '-').take(10).collect();
+  let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+  let mut path = dir.join(format!("BeyondWatch-history-{date}.json"));
+  let mut n = 2;
+  while path.exists() {
+    path = dir.join(format!("BeyondWatch-history-{date}-{n}.json"));
+    n += 1;
+  }
+  std::fs::write(&path, content).map_err(|e| e.to_string())?;
+  let _ = app.opener().reveal_item_in_dir(&path);
+  Ok(path.to_string_lossy().into_owned())
+}
+
 #[tauri::command]
 fn take_open_path(state: tauri::State<PendingOpen>) -> Option<String> {
   state.0.lock().unwrap().take()
@@ -210,6 +229,7 @@ pub fn run() {
       vision::vision_open_folder,
       vision::overlay_preview,
       take_open_path,
+      history_export,
     ])
     .run(tauri::generate_context!())
     .expect("error while building tauri application");
