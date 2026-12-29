@@ -29,6 +29,9 @@ jobs:
       # 英雄技能（官網，經 OverFast）：同上
       - run: node scraper/abilities.ts
         continue-on-error: true
+      # 官方數據每日快照（history/，畫走勢用；跟上一份一樣就不存）
+      - run: node scraper/history.ts
+        continue-on-error: true
       - name: 有變動才 commit
         run: |
           git config user.name "github-actions[bot]"
@@ -37,6 +40,6 @@ jobs:
           if git diff --quiet -- web/public/data/stats web/public/data/overpicker.json web/public/data/perks.json web/public/data/abilities.json web/public/data/abilities.en.json && [ "$(git diff --numstat -- web/public/data/meta.json | awk '{print $1+$2}')" -le 2 ]; then
             echo "數據沒有變動"; exit 0
           fi
-          git add web/public/data web/public/abilities
+          git add web/public/data web/public/abilities history
           git commit -m "更新英雄數據 $(date -u +%Y-%m-%d)"
           git push

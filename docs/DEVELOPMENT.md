@@ -11,6 +11,7 @@ cd web && npm install && npm run dev
 ```bash
 node scraper/scrape.ts        # 官方數據（會順便算牌位區間）
 node scraper/overpicker.ts    # 克制、配合、地圖、分級
+node scraper/history.ts       # 官方數據每日快照，存到 history/（不部署，之後畫走勢用；數據沒變不存）
 node scraper/owperks.ts       # 威能（中、英文各一份：perks.json、perks.en.json）
 node scraper/patches.ts       # 這個版本的英雄改動（官方更新說明，中、英文各一份；GitHub Actions 每 6 小時）
 node scraper/abilities.ts     # 英雄技能（官網，經 OverFast；中、英文各一份；按鍵和冷卻另外從社群 Wiki 補）
