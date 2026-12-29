@@ -108,10 +108,14 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 #hp-stats { scroll-margin-top: 4.5rem; }
 
 .hp-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0.9rem; align-items: start; }
-.hp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.hp-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; table-layout: fixed; }
 .hp-table th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.74rem; padding: 0 0.4rem 0.35rem; }
 .hp-table td { padding: 0.32rem 0.4rem; border-top: 1px solid var(--box-line); }
 .hp-table tbody tr:hover td { background: rgb(var(--fg-rgb) / 0.03); }
+/* 欄寬固定：牌位欄固定，三個數字欄平分剩下的，長條跟著縮，不會把禁用率擠出框 */
+.hp-table th:first-child { width: 8.5rem; }
+.hp-table .metric { grid-template-columns: 3.4rem minmax(0, 1fr); gap: 0.45rem; }
+.hp-table .metric .track { min-width: 0; }
 .hp-rank { display: flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
 
 .hp-sub { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 0.35rem; }
