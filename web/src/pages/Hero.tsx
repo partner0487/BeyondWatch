@@ -145,11 +145,11 @@ export default function Hero() {
   const search = params.toString() ? `?${params}` : ''
 
   const sections = [
-    { id: 'stats', label: t('數據', 'Stats') },
-    ...(idx ? [{ id: 'counters', label: t('克制與配合', 'Counters') }] : []),
+    ...(changes ? [{ id: 'changes', label: t('版本改動', 'Changes') }] : []),
     ...(ha?.length ? [{ id: 'abilities', label: t('技能', 'Abilities') }] : []),
     ...(hp ? [{ id: 'perks', label: t('推薦威能', 'Perks') }] : []),
-    ...(changes ? [{ id: 'changes', label: t('改動', 'Changes') }] : []),
+    { id: 'stats', label: t('各牌位／地圖', 'Ranks & maps') },
+    ...(idx ? [{ id: 'counters', label: t('克制與配合', 'Counters') }] : []),
   ]
   const jump = (sid: string) => document.getElementById(`hp-${sid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const roleRank = (n: number | null) => (n ? t(`${ROLE_LABEL[hero.role]}第 ${n} / ${sameRole.length}`, `#${n} of ${sameRole.length} ${ROLE_LABEL[hero.role]}`) : null)
@@ -209,6 +209,29 @@ export default function Hero() {
         </div>
       </div>
 
+      {changes && (
+        <Box
+          id="changes"
+          title={t('版本改動', 'Changes this season')}
+          note={t(`依數值變化自動判斷${VERDICT_LABEL[changes.verdict]}，僅供參考`, `Auto-detected as ${VERDICT_LABEL[changes.verdict].toLowerCase()} from the numbers; only a guide`)}
+          className="row-changes"
+        >
+          <ChangeEntries h={changes} />
+        </Box>
+      )}
+
+      {ha && ha.length > 0 && (
+        <Box id="abilities" title={t('技能', 'Abilities')} className="row-abilities">
+          <AbilityTabs list={ha} />
+        </Box>
+      )}
+
+      {hp && (
+        <Box id="perks" title={t('推薦威能', 'Recommended perks')} note={t('OWPerks 社群投票', 'OWPerks community votes')}>
+          <PerkPicks perks={hp} />
+        </Box>
+      )}
+
       <div className="hp-grid" id="hp-stats">
         <Box title={t('各牌位', 'By rank')} note={t('競技對戰', 'Competitive')}>
           <table className="hp-table">
@@ -252,35 +275,12 @@ export default function Hero() {
       </div>
 
       {idx && (
-        <Box id="counters" title={t('克制與配合', 'Counters & synergy')} note={t('Overpicker 分數；點英雄看他的頁面', 'Overpicker scores; click a hero to open their page')}>
+        <Box id="counters" title={t('克制與配合', 'Counters & synergy')} note={t('資料來自 Overpicker；點英雄看他的頁面', 'From Overpicker; click a hero to open their page')}>
           <div className="hp-rels">
-            <RelList title={t(`${hero.name} 克制`, `${hero.name} counters`)} list={beats} search={search} tone="good" />
-            <RelList title={t(`克制 ${hero.name}`, `Counters ${hero.name}`)} list={beatenBy} search={search} tone="bad" />
-            <RelList title={t('好搭檔', 'Good with')} list={synergy} search={search} tone="syn" />
+            <RelList title={t(`${hero.name}克制的英雄`, `${hero.name} is strong against`)} hint={t(`對面有這些英雄時，適合選${hero.name}`, `Pick ${hero.name} into these`)} list={beats} search={search} tone="good" />
+            <RelList title={t(`克制${hero.name}的英雄`, `Strong against ${hero.name}`)} hint={t(`對面有這些英雄時，玩${hero.name}要小心`, `Be careful on ${hero.name} into these`)} list={beatenBy} search={search} tone="bad" />
+            <RelList title={t('好搭檔', 'Good teammates')} hint={t(`隊友有這些英雄時，跟${hero.name}配合好`, `Teammates that work well with ${hero.name}`)} list={synergy} search={search} tone="syn" />
           </div>
-        </Box>
-      )}
-
-      {ha && ha.length > 0 && (
-        <Box id="abilities" title={t('技能', 'Abilities')} className="row-abilities">
-          <AbilityTabs list={ha} />
-        </Box>
-      )}
-
-      {hp && (
-        <Box id="perks" title={t('推薦威能', 'Recommended perks')} note={t('OWPerks 社群投票', 'OWPerks community votes')}>
-          <PerkPicks perks={hp} />
-        </Box>
-      )}
-
-      {changes && (
-        <Box
-          id="changes"
-          title={t('這個版本的改動', 'Changes this season')}
-          note={t(`依數值變化自動判斷${VERDICT_LABEL[changes.verdict]}，僅供參考`, `Auto-detected as ${VERDICT_LABEL[changes.verdict].toLowerCase()} from the numbers; only a guide`)}
-          className="row-changes"
-        >
-          <ChangeEntries h={changes} />
         </Box>
       )}
 
@@ -324,9 +324,9 @@ function MapList({ title, list, mapById }: { title: string; list: { id: string; 
           const map = mapById.get(m.id)
           return (
             <li key={m.id}>
-              <span>
+              <span className="hp-map-name">
+                {map && <ModeIcon mode={map.mode} />}
                 {map?.name ?? m.id}
-                {map && <em>{MAP_MODE_LABEL[map.mode] ?? map.mode}</em>}
               </span>
               <span className={m.win >= 52 ? 'good' : m.win <= 48 ? 'bad' : ''}>{pct(m.win)}</span>
             </li>
@@ -337,20 +337,28 @@ function MapList({ title, list, mapById }: { title: string; list: { id: string; 
   )
 }
 
-function RelList({ title, list, search, tone }: { title: string; list: { hero: HeroT; s: number; reason: string | null }[]; search: string; tone: string }) {
+/** 克制、配合的強度（Overpicker 1～2）用文字標籤，比圓點直觀 */
+const STRENGTH: Record<string, [string, string]> = {
+  good: [t('略佔優勢', 'Slight edge'), t('大幅克制', 'Hard counter')],
+  bad: [t('略居劣勢', 'Slight disadvantage'), t('被大幅克制', 'Hard countered')],
+  syn: [t('配合不錯', 'Works well'), t('非常搭', 'Great combo')],
+}
+
+function RelList({ title, hint, list, search, tone }: { title: string; hint: string; list: { hero: HeroT; s: number; reason: string | null }[]; search: string; tone: string }) {
   return (
     <div className={`hp-rel ${tone}`}>
       <span className="hp-sub">{title}</span>
+      <span className="hp-rel-hint">{hint}</span>
       {list.length === 0 ? (
         <p className="muted">—</p>
       ) : (
         <ul>
           {list.map(({ hero, s, reason }) => (
             <li key={hero.id}>
-              <Link to={`/heroes/${hero.id}${search}`} title={reason ?? undefined}>
-                <img src={hero.portrait} alt="" width="32" height="32" loading="lazy" />
+              <Link to={`/heroes/${hero.id}${search}`}>
+                <img src={hero.portrait} alt="" width="34" height="34" loading="lazy" />
                 <span className="hp-rel-name">{hero.name}</span>
-                <span className="hp-rel-s" aria-label={t(`強度 ${s}`, `Strength ${s}`)}>{'●'.repeat(s)}</span>
+                <span className={`hp-rel-s s${Math.min(2, s)}`}>{STRENGTH[tone][Math.min(2, s) - 1]}</span>
               </Link>
               {reason && <p>{reason}</p>}
             </li>
@@ -359,4 +367,10 @@ function RelList({ title, list, search, tone }: { title: string; list: { hero: H
       )}
     </div>
   )
+}
+
+/** 地圖模式圖示（控制、護送、混合、推進、閃擊點），用遮罩上色，深淺色都看得清楚 */
+function ModeIcon({ mode }: { mode: string }) {
+  const label = MAP_MODE_LABEL[mode] ?? mode
+  return <span className="mode-icon" role="img" aria-label={label} title={label} style={{ '--icon': `url(/modes/${mode}.png)` } as CSSProperties} />
 }
