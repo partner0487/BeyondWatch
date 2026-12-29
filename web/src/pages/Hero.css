@@ -24,8 +24,8 @@ html[data-theme='light'] .hero-page {
   border-radius: 14px;
   border: 1px solid var(--box-line);
   background:
-    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--hero) 42%, transparent) 0%, transparent 60%),
-    linear-gradient(100deg, color-mix(in srgb, var(--hero) 22%, var(--banner-base)) 0%, var(--banner-base) 70%);
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--hero) 26%, transparent) 0%, transparent 60%),
+    linear-gradient(100deg, color-mix(in srgb, var(--hero) 16%, var(--banner-base)) 0%, var(--banner-base) 70%);
   overflow: hidden;
 }
 html[data-theme='light'] .hp-banner {
@@ -33,8 +33,13 @@ html[data-theme='light'] .hp-banner {
     radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--hero) 26%, transparent) 0%, transparent 60%),
     linear-gradient(100deg, color-mix(in srgb, var(--hero) 12%, #fff) 0%, #fff 70%);
 }
-.hp-back { justify-self: start; color: var(--muted); font-size: 0.82rem; text-decoration: none; }
-.hp-back:hover { color: var(--text); }
+.hp-back {
+  justify-self: start; padding: 0.2rem 0.6rem; border-radius: 999px;
+  background: rgb(0 0 0 / 0.35); color: var(--text); font-size: 0.82rem; text-decoration: none;
+}
+.hp-back:hover { background: rgb(0 0 0 / 0.5); color: var(--strong); }
+html[data-theme='light'] .hp-back { background: rgb(255 255 255 / 0.8); box-shadow: 0 0 0 1px var(--box-line); }
+html[data-theme='light'] .hp-back:hover { background: #fff; }
 .hp-banner-main { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
 .hp-portrait {
   width: 104px; height: 104px; border-radius: 14px; object-fit: cover;
@@ -48,13 +53,15 @@ html[data-theme='light'] .hp-banner {
 .hp-badge {
   display: inline-flex; align-items: center; gap: 0.4rem;
   padding: 0.2rem 0.6rem 0.2rem 0.25rem; border-radius: 999px;
-  background: rgb(var(--fg-rgb) / 0.08); color: var(--text);
-  font: inherit; font-size: 0.78rem; border: 0;
+  background: rgb(0 0 0 / 0.38); color: var(--strong);
+  font: inherit; font-size: 0.8rem; font-weight: 600; border: 0;
 }
+html[data-theme='light'] .hp-badge { background: rgb(255 255 255 / 0.85); box-shadow: 0 0 0 1px var(--box-line); }
+html[data-theme='light'] .hp-badge.changed { background: color-mix(in srgb, var(--v) 12%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v) 50%, transparent); }
 .hp-badge .tier-badge { font-size: 0.78rem; }
 .hp-badge.changed {
   padding-left: 0.6rem; cursor: pointer; font-weight: 700;
-  background: color-mix(in srgb, var(--v) 16%, transparent);
+  background: color-mix(in srgb, var(--v) 22%, rgb(0 0 0 / 0.55));
   color: var(--v);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--v) 50%, transparent);
 }
