@@ -64,6 +64,13 @@
 .icon-btn:hover { color: var(--strong); background: rgb(var(--fg-rgb) / 0.1); }
 .icon-btn[aria-pressed='true'] { color: var(--accent); border-color: rgba(249, 158, 26, 0.5); background: rgba(249, 158, 26, 0.12); }
 /* 視窗變窄時依序收起：按鈕文字 → 字標只留圖示 */
+/* 網站右邊按鈕比桌面版多（登入、開啟桌面版、下載），比較早收：按鈕只留圖示、字標只留 ICON */
+@media (max-width: 1340px) {
+  html:not(.is-desktop) .topbar .bw-word { display: none; }
+  html:not(.is-desktop) .topbar { gap: 1rem; }
+  html:not(.is-desktop) .icon-btn span { display: none; }
+  html:not(.is-desktop) .icon-btn { padding: 0 0.5rem; }
+}
 @media (max-width: 1180px) {
   .topbar { gap: 1rem; }
   .topbar nav a { padding: 0.45rem 0.65rem; }
