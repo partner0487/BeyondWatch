@@ -377,7 +377,7 @@ function RelList({ title, hint, list, search, tone }: { title: string; hint: str
               <li key={hero.id} className={shown ? 'open' : undefined}>
                 <div className="hp-rel-row">
                   <Link to={`/heroes/${hero.id}${search}`} className="hp-rel-face" title={t(`看${hero.name}的英雄頁`, `Open ${hero.name}`)}>
-                    <img src={hero.portrait} alt={hero.name} width="40" height="40" loading="lazy" />
+                    <img src={hero.portrait} alt={hero.name} width="46" height="46" loading="lazy" />
                   </Link>
                   <button type="button" className="hp-rel-btn" onClick={() => toggle(hero.id)} aria-expanded={shown} disabled={!reason}>
                     <span className="hp-rel-name">{hero.name}</span>
