@@ -183,6 +183,8 @@ html[data-theme='light'] .hp-rel-s.s2 { color: #fff; }
   html:lang(en) .hp-rel-name { grid-column: 1; }
   html:lang(en) .hp-rel-s { grid-column: 1; grid-row: 2; justify-self: start; padding: 0.05rem 0.45rem; font-size: 0.8rem; }
   html:lang(en) .hp-rel-chev { grid-column: 2; grid-row: 1 / 3; }
+  /* 沒有底色的弱一級標籤：拿掉左內距，跟名字切齊 */
+  html:lang(en) .hp-rel-s:not(.s2) { padding-left: 0; }
 }
 .hp-rel.good { --c: var(--good); }
 .hp-rel.bad { --c: var(--bad); }
