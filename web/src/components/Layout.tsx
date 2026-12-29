@@ -23,7 +23,7 @@ export default function Layout() {
   return (
     <>
       <header className="topbar">
-        <NavLink to="/" className="brand" aria-label={t('BeyondWatch 首頁', 'BeyondWatch home')}>
+        <NavLink to="/" className="brand" aria-label={t('超越手錶 BeyondWatch 首頁', 'BeyondWatch home')}>
           <Brand />
         </NavLink>
         <nav>
@@ -71,7 +71,7 @@ export default function Layout() {
           </>
         ) : (
           <>
-            BeyondWatch 為玩家自製網站，與暴雪娛樂（Blizzard Entertainment）無關。英雄數據來自{' '}
+            超越手錶 BeyondWatch 為玩家自製網站，與暴雪娛樂（Blizzard Entertainment）無關。英雄數據來自{' '}
             <a href="https://overwatch.blizzard.com/zh-tw/rates/" target="_blank" rel="noreferrer">鬥陣特攻官方英雄數據</a>
             ；遊戲名稱、英雄名稱與圖示為暴雪娛樂所有。
           </>

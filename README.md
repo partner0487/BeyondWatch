@@ -1,8 +1,8 @@
 <p align="center"><img src="assets-src/icon/icon.png" alt="BeyondWatch" width="128"></p>
 
-<h1 align="center">BeyondWatch</h1>
+<h1 align="center">BeyondWatch（超越手錶）</h1>
 
-<p align="center">鬥陣特攻（Overwatch）輔助網站與桌面工具：陣容推薦、英雄數據、競技禁用推薦。</p>
+<p align="center">鬥陣特攻（Overwatch）輔助網站與桌面工具：陣容推薦、英雄數據、競技禁用推薦。<br>名字來自台灣玩家對 Overwatch 的暱稱「超越手錶」。</p>
 
 <p align="center"><a href="https://beyond-watch.vercel.app">網站</a> ‧ <a href="https://beyond-watch.vercel.app/download/BeyondWatch-setup.exe">下載桌面版（Windows）</a> ‧ <a href="https://github.com/partner0487/BeyondWatch/releases">歷次版本</a></p>
 

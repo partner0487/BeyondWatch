@@ -3,14 +3,15 @@ import { useLocation } from 'react-router'
 import { isEn, t } from '../lib/i18n.ts'
 
 const SITE = 'https://beyond-watch.vercel.app'
-const BRAND = t('BeyondWatch 鬥陣特攻', 'BeyondWatch Overwatch')
+/** 中文介面用中文名稱「超越手錶」（台灣玩家把 Overwatch 叫超越手錶，BeyondWatch 就是它的翻譯） */
+const BRAND = t('超越手錶 BeyondWatch', 'BeyondWatch Overwatch')
 
 /** 每頁的標題與說明（Google 搜尋結果、分享預覽用） */
 const PAGES_ZH: Record<string, { title: string; description: string }> = {
   '/': {
-    title: 'BeyondWatch｜鬥陣特攻陣容推薦、英雄數據、克制與禁用推薦',
+    title: '超越手錶 BeyondWatch｜鬥陣特攻陣容推薦、英雄數據、克制與禁用推薦',
     description:
-      '鬥陣特攻（Overwatch）輔助網站與桌面工具：依敵我陣容、地圖與牌位推薦英雄與威能，官方勝率、選用率、禁用率與 S～D 分級，競技禁用推薦，桌面版自動辨識計分面板。',
+      '超越手錶 BeyondWatch 是鬥陣特攻（Overwatch）輔助網站與桌面工具：依敵我陣容、地圖與牌位推薦英雄與威能，官方勝率、選用率、禁用率與 S～D 分級，競技禁用推薦，桌面版自動辨識計分面板。',
   },
   '/draft': {
     title: `陣容推薦（克制、配合、地圖）｜${BRAND}`,
