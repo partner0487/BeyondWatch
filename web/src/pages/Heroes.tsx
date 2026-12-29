@@ -7,6 +7,7 @@ import { loadAbilities, loadMeta, loadOverpicker, loadPatches, loadPerks, loadSt
 import PatchChanges, { ChangeEntries } from '../components/PatchChanges.tsx'
 import { heroChanges, VERDICT_LABEL, type PatchMode } from '../lib/patches.ts'
 import PerkPicks from '../components/PerkPicks.tsx'
+import AbilityTabs from '../components/AbilityTabs.tsx'
 import RoleIcon from '../components/RoleIcon.tsx'
 import './Heroes.css'
 import { isEn, LANG, t } from '../lib/i18n.ts'
@@ -443,22 +444,7 @@ export default function Heroes() {
                       {ha && ha.length > 0 && (
                         <div className="perk-panel row-abilities">
                           <span className="perk-panel-title">{t('技能', 'Abilities')}</span>
-                          <ul className="ability-list">
-                            {ha.map((a) => (
-                              <li key={a.name} className={a.ult ? 'is-ult' : undefined}>
-                                <span className="ability-icon">
-                                  <img src={a.icon} alt="" loading="lazy" />
-                                </span>
-                                <div>
-                                  <span className="ability-name">
-                                    {a.name}
-                                    {a.ult && <span className="ult-tag">{t('大招', 'Ultimate')}</span>}
-                                  </span>
-                                  <p>{a.desc}</p>
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
+                          <AbilityTabs list={ha} />
                         </div>
                       )}
                       {hp && (
