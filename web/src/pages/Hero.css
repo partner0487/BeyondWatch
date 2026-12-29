@@ -141,23 +141,23 @@ html[data-theme='light'] .hp-stats { background: rgb(255 255 255 / 0.75); box-sh
 .hp-map-list .bad { color: var(--bad); }
 
 .hp-rels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; }
-.hp-rel .hp-sub { font-weight: 700; font-size: 0.86rem; padding-bottom: 0.35rem; margin-bottom: 0.35rem; border-bottom: 2px solid var(--c); color: var(--c); }
+.hp-rel .hp-sub { font-weight: 700; font-size: 1rem; padding-bottom: 0.35rem; margin-bottom: 0.35rem; border-bottom: 2px solid var(--c); color: var(--c); }
 .hp-rel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2rem; }
 .hp-rel li { display: grid; gap: 0.1rem; padding: 0.15rem 0; }
 .hp-rel a { display: flex; align-items: center; gap: 0.55rem; color: inherit; text-decoration: none; border-radius: 7px; padding: 0.2rem; }
 .hp-rel a:hover { background: rgb(var(--fg-rgb) / 0.06); }
-.hp-rel img { width: 34px; height: 34px; border-radius: 7px; object-fit: cover; background: rgb(var(--fg-rgb) / 0.06); }
-.hp-rel-name { flex: 1; font-size: 0.9rem; font-weight: 600; }
+.hp-rel img { width: 40px; height: 40px; border-radius: 7px; object-fit: cover; background: rgb(var(--fg-rgb) / 0.06); }
+.hp-rel-name { flex: 1; font-size: 1.02rem; font-weight: 600; }
 .hp-rel-s {
-  flex: none; padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+  flex: none; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; white-space: nowrap;
   color: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
 }
 .hp-rel-s.s2 { background: color-mix(in srgb, var(--c) 18%, transparent); }
 .hp-rel.good { --c: var(--good); }
 .hp-rel.bad { --c: var(--bad); }
 .hp-rel.syn { --c: var(--accent); }
-.hp-rel-hint { display: block; margin: -0.1rem 0 0.4rem; font-size: 0.74rem; color: var(--muted); }
-.hp-rel li p { margin: 0 0 0 2.95rem; font-size: 0.75rem; color: var(--muted); line-height: 1.4; }
+.hp-rel-hint { display: block; margin: -0.1rem 0 0.5rem; font-size: 0.84rem; color: var(--muted); }
+.hp-rel li p { margin: 0 0 0 3.35rem; font-size: 0.86rem; color: var(--muted); line-height: 1.4; }
 
 .hp-note { font-size: 0.75rem; }
 
