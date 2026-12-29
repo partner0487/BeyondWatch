@@ -204,12 +204,9 @@ html[data-theme='light'] .hp-rel-s.s2 { color: #fff; }
 .hero-page .perk img { width: 38px; height: 38px; }
 .hero-page .perk-desc { font-size: 0.85rem; line-height: 1.45; -webkit-line-clamp: unset; }
 .hero-page .perk.dim { opacity: 0.6; }
-.hp-perk-vote { margin: 0.2rem 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; justify-content: flex-end; font-size: 0.86rem; color: var(--muted); }
-.hp-perk-vote a {
-  padding: 0.25rem 0.7rem; border-radius: 999px; font-weight: 600; text-decoration: none;
-  color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
-}
-.hp-perk-vote a:hover { background: rgba(249, 158, 26, 0.12); }
+.hp-perk-vote { margin-left: 0.8rem; }
+.hp-perk-vote a { margin-left: 0.3rem; color: var(--accent); font-weight: 600; text-decoration: none; }
+.hp-perk-vote a:hover { text-decoration: underline; }
 
 @media (max-width: 1000px) {
   .hp-stats { margin-left: 0; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }

@@ -229,15 +229,23 @@ export default function Hero() {
       )}
 
       {hp && (
-        <Box id="perks" title={t('推薦威能', 'Recommended perks')} note={t('OWPerks 社群投票', 'OWPerks community votes')}>
+        <Box
+          id="perks"
+          title={t('推薦威能', 'Recommended perks')}
+          note={
+            <>
+              {t('OWPerks 社群投票', 'OWPerks community votes')}
+              <span className="hp-perk-vote">
+                {t('不符合你的習慣？', 'Not how you play?')}
+                {/* OWPerks 首頁每位英雄有錨點，代號用底線（jetpack_cat） */}
+                <a href={`${t('https://owperks.com/zh-TW', 'https://owperks.com/en')}#${id.replace(/-/g, '_')}`} target="_blank" rel="noreferrer">
+                  {t(`前往 OWPerks 幫${hero.name}投票`, `Vote for ${hero.name} on OWPerks`)} ↗
+                </a>
+              </span>
+            </>
+          }
+        >
           <PerkPicks perks={hp} />
-          <p className="hp-perk-vote">
-            {t('不符合你的習慣？', 'Not how you play?')}
-            {/* OWPerks 首頁每位英雄有錨點，代號用底線（jetpack_cat） */}
-            <a href={`${t('https://owperks.com/zh-TW', 'https://owperks.com/en')}#${id.replace(/-/g, '_')}`} target="_blank" rel="noreferrer">
-              {t(`前往 OWPerks 幫${hero.name}投票`, `Vote for ${hero.name} on OWPerks`)} ↗
-            </a>
-          </p>
         </Box>
       )}
 
@@ -308,7 +316,7 @@ export default function Hero() {
   )
 }
 
-function Box({ id, title, note, className = '', children }: { id?: string; title: string; note?: string; className?: string; children: ReactNode }) {
+function Box({ id, title, note, className = '', children }: { id?: string; title: string; note?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section className="hp-box" id={id ? `hp-${id}` : undefined}>
       <header className="hp-box-head">
