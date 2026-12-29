@@ -7,8 +7,10 @@ import { setPool, getPool } from './pool.ts'
 import { overfast, overfastError } from './overfast.ts'
 
 const KEY = 'bw-player'
-/** 多久自動重新讀一次 */
-const REFRESH_MS = 6 * 3600 * 1000
+/** 資料超過多久就在背景重新讀（不管現在在哪一頁）；暴雪官網每場打完才更新，OverFast 也會快取一段時間 */
+const REFRESH_MS = 15 * 60 * 1000
+/** 多久檢查一次要不要重新讀 */
+const CHECK_MS = 60 * 1000
 /** 常用英雄最多幾隻、佔遊玩時間至少多少才算 */
 const MAX_HEROES = 8
 const MIN_SHARE = 0.05
@@ -141,7 +143,7 @@ export function logoutPlayer() {
   write(null)
 }
 
-/** 開啟時：登入過而且資料舊了，背景重新讀一次 */
+/** 登入過而且資料舊了，背景重新讀一次 */
 export function refreshPlayerIfStale() {
   const p = read()
   if (!p || busy || Date.now() - p.fetchedAt < REFRESH_MS) return
@@ -149,6 +151,16 @@ export function refreshPlayerIfStale() {
   loadPlayer(p.tag)
     .catch(() => {})
     .finally(() => (busy = false))
+}
+
+/** 開啟時讀一次，之後每分鐘檢查、切回視窗時也檢查：資料舊了就在背景重新讀，停在陣容推薦也會更新 */
+export function startPlayerAutoRefresh() {
+  refreshPlayerIfStale()
+  setInterval(refreshPlayerIfStale, CHECK_MS)
+  window.addEventListener('focus', refreshPlayerIfStale)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshPlayerIfStale()
+  })
 }
 
 /** 常用英雄是不是還是 BattleTag 自動帶入的那組 */

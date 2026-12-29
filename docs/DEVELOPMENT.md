@@ -13,6 +13,7 @@ node scraper/scrape.ts        # 官方數據（會順便算牌位區間）
 node scraper/overpicker.ts    # 克制、配合、地圖、分級
 node scraper/owperks.ts       # 威能（中、英文各一份：perks.json、perks.en.json）
 node scraper/patches.ts       # 這個版本的英雄改動（官方更新說明，中、英文各一份；GitHub Actions 每 6 小時）
+node scraper/ult-icons.ts     # 開場大招環的大招圖示（官網技能圖示；出新英雄時在檔案裡加大招名稱再跑）
 cd scraper && npm install && node import-relations.ts   # 推薦原因（先改 relations-source.ts 的 COMMIT；另產生英文版 relations.en.json）
 ```
 

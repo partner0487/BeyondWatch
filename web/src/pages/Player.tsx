@@ -78,6 +78,8 @@ export default function Player() {
 
   // 沒選模式時：先看競技，沒打過競技就換快速
   const want = mode ?? 'competitive'
+  // 自己的資料在背景更新後（me.fetchedAt 變了），這頁也跟著重讀
+  const fresh = isMe ? me.fetchedAt : 0
   const key = tag ? `${tag}|${want}` : ''
   useEffect(() => {
     if (!tag) return
@@ -98,12 +100,13 @@ export default function Player() {
         // 自動挑模式：競技沒資料就看快速
         const empty = v.state === 'ok' && !Object.keys(v.stats?.heroes ?? {}).length
         if (empty && mode === null && want === 'competitive') setMode('quickplay')
-        else setData({ key, v })
+        // 背景重讀失敗時保留原本顯示的資料
+        else setData((prev) => (prev?.key === key && prev.v.state === 'ok' && v.state === 'error' ? prev : { key, v }))
       })
     return () => {
       alive = false
     }
-  }, [tag, want, key, mode])
+  }, [tag, want, key, mode, fresh])
 
   const loaded: Loaded = data?.key === key ? data.v : { state: 'loading' }
   const heroById = useMemo(() => new Map(meta?.heroes.map((h) => [h.id, h])), [meta])

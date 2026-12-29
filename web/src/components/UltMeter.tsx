@@ -4,14 +4,16 @@ import './UltMeter.css'
 import { t } from '../lib/i18n.ts'
 
 const SEGMENTS = 36
-const ULT_COUNT = 32
-const ultSrc = (n: number) => `${import.meta.env.BASE_URL}ult/${String(n).padStart(2, '0')}.png`
+const ULT_DIR = `${import.meta.env.BASE_URL}ult/`
+const ultSrc = (id: string) => `${ULT_DIR}${id}.png`
 
-/** 換一個跟上次不同的大招圖 */
-function randomUlt(prev: number) {
-  let n = prev
-  while (n === prev) n = 1 + Math.floor(Math.random() * ULT_COUNT)
-  return n
+/** 換一個跟上次不同的大招圖（圖示清單由 scraper/ult-icons.ts 產生） */
+function randomUlt(list: string[], prev: string | null) {
+  if (!list.length) return null
+  if (list.length === 1) return list[0]
+  let id = prev
+  while (id === prev) id = list[Math.floor(Math.random() * list.length)]
+  return id
 }
 
 type Props = { onFire: () => void }
@@ -24,12 +26,23 @@ export default function UltMeter({ onFire }: Props) {
   const ref = useRef<HTMLButtonElement>(null)
   const target = useRef(0)
   const [shown, setShown] = useState(0) // 畫面上的百分比（平滑追上 target）
-  const [ult, setUlt] = useState(() => randomUlt(0))
+  const ults = useRef<string[]>([])
+  const [ult, setUlt] = useState<string | null>(null)
   const [firing, setFiring] = useState(false)
   const firingRef = useRef(false)
   const ready = shown >= 100
 
   // 滑鼠距離 → 充能目標值
+  useEffect(() => {
+    fetch(`${ULT_DIR}index.json`)
+      .then((r) => r.json())
+      .then((list: string[]) => {
+        ults.current = Array.isArray(list) ? list : []
+        setUlt((p) => p ?? randomUlt(ults.current, null))
+      })
+      .catch(() => {})
+  }, [])
+
   useEffect(() => {
     sound.preload()
     const touchOnly = window.matchMedia('(hover: none)').matches
@@ -79,7 +92,7 @@ export default function UltMeter({ onFire }: Props) {
   const wasReady = useRef(false)
   useEffect(() => {
     if (ready && !wasReady.current) {
-      setUlt((p) => randomUlt(p))
+      setUlt((p) => randomUlt(ults.current, p))
       if (!firingRef.current) sound.ready()
     }
     wasReady.current = ready
@@ -125,7 +138,7 @@ export default function UltMeter({ onFire }: Props) {
           ))}
         </g>
         <circle className="um-dash" r="51" />
-        {ready ? (
+        {ready && ult ? (
           <image key={ult} className="um-icon" href={ultSrc(ult)} x="-36" y="-36" width="72" height="72" />
         ) : (
           <text className="um-pct" y="12">
