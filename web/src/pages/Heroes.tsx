@@ -350,8 +350,8 @@ export default function Heroes() {
                 )}
               </tr>
             </thead>
-            {/* 換角色、模式、牌位、地圖時整個表重建，長條每次都從 0 長出來；排序不重建 */}
-            <tbody key={`${statsKey}|${f.role}`}>
+            {/* 列用名次當 key：換角色、牌位、地圖、排序時同一個位置的長條從舊數值滑到新數值 */}
+            <tbody>
               {rows.map((r, i) => {
                 const hc = changedBy.get(r.hero.id)
                 const to = `/heroes/${r.hero.id}${heroQuery}`
@@ -360,7 +360,7 @@ export default function Heroes() {
                 }
                 return (
                 <tr
-                  key={r.hero.id}
+                  key={i}
                   style={{ '--hero': r.hero.color } as CSSProperties}
                   className="linked"
                   onClick={() => navigate(to)}
